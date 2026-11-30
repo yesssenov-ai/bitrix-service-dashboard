@@ -114,6 +114,14 @@ a{color:var(--info);text-decoration:none}
 .projhead:hover{background:var(--surface-2)}
 .projhead .caret{font-size:10px}
 .projhead .pj-ttl{font-size:14px;font-weight:700;letter-spacing:-.1px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.projhead .pj-co{font-size:11.5px;color:var(--text-2);flex-shrink:1;min-width:0;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj-st{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;flex-shrink:0;border:1px solid var(--line-2);color:var(--text-3)}
+.pj-st.active{color:var(--accent);border-color:var(--accent)}.pj-st.done{color:#2e7d32;border-color:#2e7d32}.pj-st.cancelled{text-decoration:line-through}
+.pj-card{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);cursor:pointer;flex-shrink:0}
+.pj-card:hover{border-color:var(--accent);color:var(--accent)}
+.pj-warn{font-size:10.5px;color:#b26a00;flex-shrink:0}
+.pjf-row{display:flex;gap:10px}.pjf-row>div{flex:1;display:flex;flex-direction:column;gap:6px}
+.pj-info{font-size:12px;color:var(--text-3);padding:2px 16px 10px 44px}
 .projhead .pj-meta{font-size:11.5px;color:var(--text-3);flex-shrink:0;font-variant-numeric:tabular-nums}
 .projhead .pj-sum{font-weight:700;font-size:13.5px;letter-spacing:-.2px;flex-shrink:0;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}.projhead .pj-sum small{font-weight:600;color:var(--text-3);font-size:10.5px}
 .projcos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:12px 14px 14px;background:color-mix(in srgb,var(--surface-2) 35%,var(--surface))}
@@ -358,7 +366,11 @@ a{color:var(--info);text-decoration:none}
 <div class="view wrap" id="v-proj">
   <div style="display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap">
     <div class="search" style="max-width:420px;flex:1 1 280px;margin:0"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="projSearch" placeholder="Поиск проекта или компании…"></div>
+    <select id="projStatus" class="selbox" style="max-width:170px" onchange="renderProjView()" title="Статус проекта">
+      <option value="">Все статусы</option><option value="active">В работе</option><option value="frozen">Заморожен</option><option value="done">Завершён</option><option value="cancelled">Отменён</option>
+    </select>
     <button class="treecol" id="projCollapseBtn" type="button" onclick="toggleCollapseAll()">−</button>
+    <a class="mini-btn" href="/api/kam/projects/export.xlsx" title="Все видимые вам проекты с компанией, статусом, бюджетом, сроками и суммами сделок">⬇ Excel</a>
   </div>
   <div id="projbody"><div class="spin">Загрузка…</div></div>
 </div>
@@ -392,6 +404,7 @@ a{color:var(--info);text-decoration:none}
     <button class="mini-btn" type="button" onclick="admExpandAll(true)">Развернуть всё</button>
     <button class="mini-btn" type="button" onclick="admExpandAll(false)">Свернуть всё</button>
   </div>
+  <div id="admProj"></div>
   <div id="admBody"><div class="spin">Загрузка…</div></div>
 </div>
 
@@ -403,6 +416,29 @@ a{color:var(--info);text-decoration:none}
     <div class="ks-lab" id="ksLabel">Название</div>
     <input id="ksInput" class="ks-inp" placeholder="Введите название…" autocomplete="off" onkeydown="if(event.key==='Enter')slideSave();if(event.key==='Escape')closeSlide()">
     <div class="ks-act"><button class="ks-cancel" type="button" onclick="closeSlide()">Отмена</button><button class="ks-save" id="ksSave" type="button" onclick="slideSave()">Создать</button></div>
+  </div>
+</div>
+<div id="pjSlide" class="ks-wrap" style="display:none">
+  <div class="ks-bd" onclick="closeProjCard()"></div>
+  <div class="ks-panel" style="overflow:auto">
+    <div class="ks-h"><span id="pjTitle">Проект</span><button class="ks-x" type="button" onclick="closeProjCard()">✕</button></div>
+    <div class="ks-sub" id="pjSub"></div>
+    <div class="ks-lab">Компания проекта</div>
+    <select id="pjCompany" class="ks-inp"></select>
+    <div class="ks-lab">Статус</div>
+    <select id="pjStatusSel" class="ks-inp"></select>
+    <div class="pjf-row">
+      <div><div class="ks-lab">Бюджет</div><input id="pjBudget" class="ks-inp" inputmode="decimal" placeholder="Напр. 250000000"></div>
+      <div style="flex:0 0 96px"><div class="ks-lab">Валюта</div><select id="pjCur" class="ks-inp"><option>KZT</option><option>USD</option><option>EUR</option><option>RUB</option></select></div>
+    </div>
+    <div class="pjf-row">
+      <div><div class="ks-lab">Начало</div><input id="pjStart" type="date" class="ks-inp"></div>
+      <div><div class="ks-lab">Окончание</div><input id="pjEnd" type="date" class="ks-inp"></div>
+    </div>
+    <div class="ks-lab">Примечание</div>
+    <textarea id="pjNote" class="ks-inp" rows="4" style="resize:vertical"></textarea>
+    <div class="ks-sub" id="pjMeta" style="font-size:11px"></div>
+    <div class="ks-act"><button class="ks-cancel" type="button" onclick="closeProjCard()">Отмена</button><button class="ks-save" id="pjSave" type="button" onclick="saveProjCard()">Сохранить</button></div>
   </div>
 </div>
 <div id="cmtSlide" class="ks-wrap" style="display:none">
@@ -552,8 +588,15 @@ function unitOpts(cid,cur){ const base=['',...(window._unitsByCo[cid]||[])]; if(
   return base.map(n=>`<option value="${esc(n)}" ${cur===n?'selected':''}>${n===''?'— без подразделения —':esc(n)}</option>`).join(''); }
 window._projOpts=null;
 async function ensureProjOpts(){ if(window._projOpts)return; try{ const r=await fetch('/api/kam/project-options',{credentials:'include',cache:'no-store'}).then(r=>r.json()); window._projOpts=r.options||[]; }catch(e){ window._projOpts=[]; } }
-function projOpts(cur){ let h='<option value="">— вне проекта —</option>'; let has=false;
-  (window._projOpts||[]).forEach(o=>{ const sel=o.value===cur; if(sel)has=true; h+=`<option value="${esc(o.id)}" ${sel?'selected':''}>${esc(o.value)}</option>`; });
+// Список проектов сделки — только проекты компании этой сделки (+ текущий проект сделки);
+// проекты, ещё не привязанные ни к одной компании, — отдельной группой внизу.
+function projOpts(cur,cid){ let h='<option value="">— вне проекта —</option>'; let has=false; cid=cid!=null?String(cid):null;
+  const all=window._projOpts||[];
+  const opt=o=>{ const sel=o.value===cur; if(sel)has=true; return `<option value="${esc(o.id)}" ${sel?'selected':''}>${esc(o.value)}</option>`; };
+  const mine=all.filter(o=>cid==null||String(o.companyId||'')===cid||o.value===cur);
+  const free=cid==null?[]:all.filter(o=>!o.companyId&&o.value!==cur);
+  h+=mine.map(opt).join('');
+  if(free.length)h+=`<optgroup label="Без компании">${free.map(opt).join('')}</optgroup>`;
   if(cur&&!has)h+=`<option value="" selected>${esc(cur)} (не в списке)</option>`; return h; }
 function dealRow(dl){ const ph=dl.phase||(dl.post?'post':'pre'); const pm={pre:['до','pre'],post:['после','post'],failed:['провал','fail']}[ph]||['до','pre']; return `<div class="drow" data-ph="${ph}" data-t="${esc(((dl.title||'')+' '+(dl.company||'')+' '+(dl.project||'')).toLowerCase())}">
   <div class="dr-main">
@@ -564,7 +607,7 @@ function dealRow(dl){ const ph=dl.phase||(dl.post?'post':'pre'); const pm={pre:[
     <span class="sum">${dl.sumMln}<small> млн</small></span>
   </div>
   <div class="dr-ctl">
-    <label class="dctl"><span>Проект</span><div class="selwrap"><select class="selbox prj" onchange="setDealProject(${dl.dealId},this.value)">${projOpts(dl.project)}</select><button class="addbtn" type="button" title="Создать проект" onclick="openCreateProject(${dl.companyId},${dl.dealId},this)">＋</button></div></label>
+    <label class="dctl"><span>Проект</span><div class="selwrap"><select class="selbox prj" onchange="setDealProject(${dl.dealId},this.value)">${projOpts(dl.project,dl.companyId)}</select><button class="addbtn" type="button" title="Создать проект" onclick="openCreateProject(${dl.companyId},${dl.dealId},this)">＋</button></div></label>
     <label class="dctl"><span>Подразделение</span><div class="selwrap"><select class="selbox" onchange="setDeal(${dl.dealId},this.value)">${unitOpts(dl.companyId,dl.unit)}</select><button class="addbtn" type="button" title="Создать подразделение" onclick="openCreateUnit(${dl.companyId},${dl.dealId},this)">＋</button></div></label>
     <label class="dctl" style="flex:0 1 170px"><span>Срок покупки</span><input type="date" class="selbox dt" value="${dl.planned||''}" onchange="setDealPlanned(${dl.dealId},this.value)"></label>
     <button class="mini-btn" type="button" title="Комментарии (в Битрикс)" onclick="openDealComments(${dl.dealId},${jarg(dl.title)})">Коммент</button>
@@ -665,15 +708,25 @@ async function renderProjView(force){
     if(an!==bn)return an?1:-1;
     return (a.name||'').localeCompare(b.name||'','ru');
   });
-  if(!projects.length){ root.innerHTML='<div class="empty">Проектов нет</div>'; return; }
-  root.innerHTML=projects.map((p,pi)=>`
-    <div class="projblock" data-pn="${esc((p.name||'').toLowerCase())}">
+  const stF=(document.getElementById('projStatus')||{}).value||'';
+  const shown=stF?projects.filter(p=>p.meta&&p.meta.status===stF):projects;
+  if(!shown.length){ root.innerHTML='<div class="empty">Проектов нет</div>'; return; }
+  const money=(v,c)=>v==null?'':(Number(v)/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн '+(c==='KZT'?'₸':c);
+  const dt=s=>s?s.split('-').reverse().join('.'):'';
+  root.innerHTML=shown.map((p,pi)=>{ const m=p.meta; const info=m?[m.budget!=null?'бюджет '+money(m.budget,m.currency):'',(m.start||m.end)?('сроки '+(dt(m.start)||'…')+' — '+(dt(m.end)||'…')):'',m.note?esc(m.note.length>90?m.note.slice(0,90)+'…':m.note):''].filter(Boolean).join(' · '):'';
+    return `
+    <div class="projblock" data-pn="${esc(((p.name||'')+' '+((m&&m.companyName)||'')).toLowerCase())}">
       <div class="projhead" onclick="toggleProjBlock(this)">
         <span class="caret ${pi===0?'open':''}">▶</span>
         <span class="pj-ttl">${esc(p.name)}</span>
+        ${m?`<span class="pj-co" title="Компания проекта">🏢 ${m.companyName?esc(m.companyName):'<i>компания не указана</i>'}</span>`:''}
+        ${m&&m.conflict?'<span class="pj-warn" title="Сделки проекта есть у нескольких компаний — проверьте компанию проекта">⚠ сделки у разных компаний</span>':''}
+        ${m?`<span class="pj-st ${esc(m.status)}">${esc(m.statusLabel)}</span>`:''}
         <span class="pj-meta">${p.companiesCount} комп. · ${p.dealsCount} сд.</span>
         <span class="pj-sum">${p.sumMln}<small> млн ₸</small></span>
+        ${m?`<button class="pj-card" type="button" onclick="event.stopPropagation();openProjCard('${esc(m.id)}')">Карточка</button>`:''}
       </div>
+      ${info?`<div class="pj-info">${info}</div>`:''}
       <div class="projcos ${pi===0?'':'hide'}">
         ${(p.companies||[]).map(c=>`
           <div class="pcard pco" data-cn="${esc((c.name||'').toLowerCase())}" data-type="company" data-key="${esc(c.id)}" onclick="toggleProj(this,${jarg(p.name)})">
@@ -684,7 +737,7 @@ async function renderProjView(force){
             <div class="pdeals" style="display:none" onclick="event.stopPropagation()"></div>
           </div>`).join('')||'<div class="empty" style="margin:6px 0">Компаний нет</div>'}
       </div>
-    </div>`).join('');
+    </div>`; }).join('');
   const s=document.getElementById('projSearch');
   if(s&&!s._wired){ s._wired=1; s.addEventListener('input',()=>projFilter(s.value)); }
 }
@@ -774,6 +827,61 @@ function openCreateUnit(companyId,dealId,btn){ openSlide({kind:'unit',companyId,
 function openCreateProject(companyId,dealId,btn){ openSlide({kind:'project',companyId,dealId,btn,
   title:'Новый проект', label:'Название проекта', placeholder:'Напр. Модернизация ЦОФ 2026',
   sub:'Создастся значение «В рамках проекта» в Битриксе и сразу привяжется к этой сделке.'}); }
+// ── Карточка проекта (реестр ЦУП: компания, статус, бюджет, сроки) ───────────
+let _pjId=null, _pjOrig=null;
+async function companiesForCard(){ if(!TREE){ try{ TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); }catch(e){ return []; } }
+  const out=[]; (TREE.groups||[]).forEach(g=>(g.companies||[]).forEach(c=>out.push({id:String(c.id),name:c.name,group:g.name})));
+  return out.sort((a,b)=>a.name.localeCompare(b.name,'ru')); }
+async function openProjCard(id){
+  _pjId=id; const sl=document.getElementById('pjSlide'); sl.style.display='block';
+  document.getElementById('pjTitle').textContent='Загрузка…'; document.getElementById('pjSub').textContent='';
+  let d; try{ d=await fetch('/api/kam/project/'+encodeURIComponent(id),{credentials:'include',cache:'no-store'}).then(r=>r.json()); }catch(e){ d={error:'Ошибка связи'}; }
+  if(!d.project){ toast(d.error||'Не удалось открыть'); closeProjCard(); return; }
+  const p=d.project; _pjOrig=p;
+  document.getElementById('pjTitle').textContent=p.name;
+  document.getElementById('pjSub').textContent=p.conflict?'⚠ Сделки этого проекта есть у нескольких компаний — укажите, чей это проект.':(p.bind==='auto'?'Компания определена автоматически по сделкам — при необходимости поменяйте.':'');
+  const cos=await companiesForCard();
+  if(p.companyId&&!cos.some(c=>c.id===String(p.companyId)))cos.unshift({id:String(p.companyId),name:p.companyName||('#'+p.companyId)});
+  document.getElementById('pjCompany').innerHTML='<option value="">— не указана —</option>'+cos.map(c=>`<option value="${esc(c.id)}" ${String(p.companyId)===c.id?'selected':''}>${esc(c.name)}${c.group&&c.group!=='Без группы'?' · '+esc(c.group):''}</option>`).join('');
+  document.getElementById('pjStatusSel').innerHTML=Object.entries(d.statuses||{}).map(([k,v])=>`<option value="${k}" ${p.status===k?'selected':''}>${esc(v)}</option>`).join('');
+  document.getElementById('pjBudget').value=p.budget!=null?p.budget:'';
+  document.getElementById('pjCur').value=p.currency||'KZT';
+  document.getElementById('pjStart').value=p.start||''; document.getElementById('pjEnd').value=p.end||'';
+  document.getElementById('pjNote').value=p.note||'';
+  document.getElementById('pjMeta').textContent=p.updatedBy?('Изменено: '+p.updatedBy+(p.updatedAt?' · '+fmtDate(p.updatedAt):'')):'';
+}
+function closeProjCard(){ document.getElementById('pjSlide').style.display='none'; _pjId=null; _pjOrig=null; }
+async function saveProjCard(){
+  if(!_pjId)return; const o=_pjOrig||{}; const body={};
+  const v=id=>document.getElementById(id).value;
+  if(v('pjCompany')!==String(o.companyId||''))body.companyId=v('pjCompany')||null;
+  if(v('pjStatusSel')!==o.status)body.status=v('pjStatusSel');
+  if(String(v('pjBudget')).trim()!==(o.budget!=null?String(o.budget):''))body.budget=v('pjBudget').trim();
+  if(v('pjCur')!==(o.currency||'KZT'))body.currency=v('pjCur');
+  if(v('pjStart')!==(o.start||''))body.start=v('pjStart'); if(v('pjEnd')!==(o.end||''))body.end=v('pjEnd');
+  if(v('pjNote')!==(o.note||''))body.note=v('pjNote');
+  if(!Object.keys(body).length){ closeProjCard(); return; }
+  const b=document.getElementById('pjSave'); b.disabled=true; b.textContent='Сохраняю…';
+  try{
+    const r=await fetch('/api/kam/project/'+encodeURIComponent(_pjId),{method:'PUT',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({})); if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status));
+    if(body.companyId!==undefined&&window._projOpts){ const op=window._projOpts.find(x=>x.id===String(_pjId)); if(op)op.companyId=body.companyId; }
+    toast('Карточка проекта сохранена'); closeProjCard(); PTREE=null;
+    if(document.getElementById('v-proj').classList.contains('on')||document.getElementById('projbody').offsetParent)renderProjView(true);
+    if(document.getElementById('admProj')&&document.getElementById('admProj').offsetParent)renderAdmProjects();
+  }catch(e){ toast('Ошибка: '+e.message); }
+  finally{ b.disabled=false; b.textContent='Сохранить'; }
+}
+// Админка: проекты без компании или со сделками у разных компаний.
+async function renderAdmProjects(){
+  const box=document.getElementById('admProj'); if(!box)return;
+  let d; try{ d=await fetch('/api/kam/projects/review',{credentials:'include',cache:'no-store'}).then(r=>r.json()); }catch(e){ box.innerHTML=''; return; }
+  const it=d.items||[];
+  if(!it.length){ box.innerHTML='<div style="font-size:12px;color:var(--text-3);margin-bottom:12px">✓ Все проекты привязаны к компаниям.</div>'; return; }
+  box.innerHTML=`<div class="adm-grp" style="margin-bottom:14px"><div class="adm-grp-h"><span class="ttype g">Проекты</span><span class="gn">На разбор: компания проекта<span class="adm-cnt">${it.length}</span></span></div>
+    ${it.map(p=>`<div class="arow"><span class="an">${esc(p.name)}<span style="font-size:11px;color:var(--text-3)"> · ${p.companyId?('сейчас: '+esc(p.companyName||p.companyId)):'компания не указана'}${p.dealCompanies.length?(' · сделки у: '+p.dealCompanies.map(c=>esc(c.name||c.id)+' ('+c.deals+')').join(', ')):' · сделок нет'}</span></span>
+      <button class="mini-btn" onclick="openProjCard('${esc(p.id)}')">Указать компанию</button></div>`).join('')}</div>`;
+}
 // ── Комментарии к сделке / проекту (п.5) ────────────────────────────────────
 let _cmtCtx=null;
 function closeCmt(){ const s=document.getElementById('cmtSlide'); if(s)s.style.display='none'; _cmtCtx=null; }
@@ -827,11 +935,12 @@ async function slideSave(){
     } else {
       const r=await apiKam('/project-create',{companyId:c.companyId,name,dealId:c.dealId});
       if(r.id){ window._projOpts=window._projOpts||[];
-        if(!window._projOpts.some(o=>o.id===r.id))window._projOpts.push({id:r.id,value:r.value||name});
+        const ex=window._projOpts.find(o=>o.id===r.id);
+        if(!ex)window._projOpts.push({id:r.id,value:r.value||name,companyId:r.otherCompany?null:String(c.companyId)}); else if(!ex.companyId&&!r.otherCompany)ex.companyId=String(c.companyId);
         window._projOpts.sort((a,b)=>a.value.localeCompare(b.value,'ru'));
-        if(c.btn){ const sel=c.btn.parentNode.querySelector('select'); if(sel)sel.innerHTML=projOpts(r.value||name); } }
+        if(c.btn){ const sel=c.btn.parentNode.querySelector('select'); if(sel)sel.innerHTML=projOpts(r.value||name,c.companyId); } }
       PTREE=null;
-      toast(r.existed?'Проект уже был — привязан к сделке':'Проект создан и привязан');
+      toast(r.otherCompany?('Проект с таким названием уже есть у компании «'+r.otherCompany+'» — сделка привязана к нему'):r.existed?'Проект уже был — привязан к сделке':'Проект создан и привязан к компании');
     }
     closeSlide();
   }catch(e){ toast('Ошибка: '+(e.message||e)); sv.disabled=false; sv.textContent='Создать'; }
@@ -1106,7 +1215,7 @@ function toggleTreeCollapse(){
 function go(v){ document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.getElementById('admBtn').classList.toggle('acc',v==='adm');
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('on')); document.getElementById('v-'+v).classList.add('on');
-  if(v==='proj')renderProjView(); if(v==='kam')renderKamView(); if(v==='adm')renderAdm(); if(v==='stage')renderStageView(); if(v==='an')renderAnalytics(); }
+  if(v==='proj')renderProjView(); if(v==='kam')renderKamView(); if(v==='adm'){renderAdm();renderAdmProjects();} if(v==='stage')renderStageView(); if(v==='an')renderAnalytics(); }
 document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
 document.getElementById('themeBtn').addEventListener('click',()=>{const d=document.documentElement;const dark=d.getAttribute('data-theme')!=='dark';d.setAttribute('data-theme',dark?'dark':'light');try{localStorage.setItem('pls-theme',dark?'dark':'light')}catch(e){}});
 document.getElementById('admBtn').addEventListener('click',()=>go('adm'));

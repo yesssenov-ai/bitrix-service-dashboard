@@ -132,6 +132,7 @@ const TABLE_META = {
   ticketsmodule_licenses_geo:           { tier: 'LIC', desc: 'карта лицензий ГМК: недропользователи' },
   ticketsmodule_nct_drafts:             { tier: 'NKT', desc: 'НКТ: черновики регистрации товаров' },
   ticketsmodule_bonus_tariff_categories:{ tier: 'BONUS', desc: 'бонусы инженеров: тарифные категории' },
+  ticketsmodule_kam_projects:           { tier: ['SALE', 'PROJ', 'STATS'], desc: 'РЕЕСТР ПРОЕКТОВ КАМ: enum_id (ID значения поля сделки «В рамках проекта»), name (= ticketsmodule_stat_deals.project_tag), company_id/company_name (КОМПАНИЯ ПРОЕКТА), status (active=в работе, frozen=заморожен, done=завершён, cancelled=отменён), budget+currency, start_date, end_date, note, conflict (сделки проекта у нескольких компаний), archived (удалён в Битриксе — исключай). «Проекты компании X» → WHERE company_name ILIKE; суммы/сделки проекта — JOIN ticketsmodule_stat_deals ON project_tag = name' },
   ticketsmodule_project_clients:        { tier: 'PROJ', desc: 'проекты (БДМ): справочник клиент→БДМ→группа' },
   ticketsmodule_logistics_notified:     { tier: 'LOG', desc: 'логистика: уже уведомлённые заказы' },
 

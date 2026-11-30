@@ -15,6 +15,7 @@ const { requireAuth } = require('../auth');
 const { b24 } = require('../bitrix');
 const { memo } = require('../cache');
 const kam = require('../kam-calc');
+const kp = require('../kam-projects');
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'coordinator'];
 const VIEW_ROLES = ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head'];
@@ -77,8 +78,55 @@ router.get('/units', requireAuth(VIEW_ROLES), async (req, res) => {
   try { res.json(await kam.listUnits(req.query.company || '')); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Опции проекта для выпадающего списка сделки + компания проекта из реестра ЦУП
+// (на клиенте список фильтруется по компании сделки).
 router.get('/project-options', requireAuth(VIEW_ROLES), async (req, res) => {
-  try { res.json({ options: await kam.listProjectOptions() }); } catch (e) { res.status(500).json({ error: e.message }); }
+  try {
+    const opts = await kam.listProjectOptions();
+    let reg = {};
+    try { (await kp.all()).forEach(p => { reg[p.id] = p; }); } catch (e) { /* без реестра — общий список */ }
+    res.json({ options: opts.map(o => ({ id: o.id, value: o.value, companyId: reg[o.id] ? reg[o.id].companyId : null, status: reg[o.id] ? reg[o.id].status : null })) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Реестр проектов: компания проекта + карточка (статус, бюджет, сроки) ──────
+router.get('/projects/review', requireAuth(ADMIN_ROLES), async (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json({ items: await kp.needReview(), statuses: kp.STATUSES }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/projects/export.xlsx', requireAuth(VIEW_ROLES), async (req, res) => {
+  try {
+    const full = ADMIN_ROLES.includes(req.user.role);
+    const userBid = req.user.bitrix_user_id ? parseInt(req.user.bitrix_user_id, 10) : null;
+    const buf = kp.exportXlsx(await kam.getProjectTree({ full, userBid }));
+    const name = 'Проекты КАМ ' + new Date().toISOString().slice(0, 10) + '.xlsx';
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(name));
+    res.send(buf);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/project/:id', requireAuth(VIEW_ROLES), async (req, res) => {
+  try { const p = await kp.get(req.params.id); if (!p) return res.status(404).json({ error: 'Проект не найден' }); res.json({ project: p, statuses: kp.STATUSES }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Править карточку: админ/координатор — любую; КАМ — проект своей компании, и перенести
+// можно только в свою компанию.
+router.put('/project/:id', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+  try {
+    const cur = await kp.get(req.params.id);
+    if (!cur) return res.status(404).json({ error: 'Проект не найден' });
+    const b = req.body || {};
+    const bid = req.user.bitrix_user_id, role = req.user.role;
+    if (!ADMIN_ROLES.includes(role)) {
+      if (!cur.companyId || !(await kam.canManageCompany(bid, role, cur.companyId)))
+        return res.status(403).json({ error: 'Менять можно только проекты своих компаний (где вы назначены КАМ)' });
+      if (b.companyId !== undefined && !(b.companyId && await kam.canManageCompany(bid, role, b.companyId)))
+        return res.status(403).json({ error: 'Перенести проект можно только в свою компанию' });
+    }
+    const p = await kp.update(req.params.id, b, req.user && req.user.username);
+    require('../cache').bust('kam:');
+    res.json({ ok: true, project: p });
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Аналитика КАМ (вкладка «Аналитика»): скоуп как у дерева (админ — всё, КАМ — свои).
 router.get('/analytics', requireAuth(VIEW_ROLES), async (req, res) => {
@@ -129,6 +177,12 @@ router.post('/project-create', requireAuth(VIEW_ROLES), express.json(), async (r
     if (!(await kam.canManageCompany(req.user.bitrix_user_id, req.user.role, companyId)))
       return res.status(403).json({ error: 'Проекты можно создавать только своим компаниям (где вы назначены КАМ)' });
     const created = await kam.createProject(name, req.user && req.user.username);
+    if (created.id) {
+      const cn = await require('../kam-projects').get(created.id).catch(() => null);
+      if (created.existed && cn && cn.companyId && String(cn.companyId) !== String(companyId)) created.otherCompany = cn.companyName || cn.companyId;
+      await kp.bindOnCreate(created.id, created.value || name, companyId, null, req.user && req.user.username);
+      kp.sync(true).catch(() => {});
+    }
     if (dealId && created.id) { try { await kam.setDealProject(dealId, created.id, req.user && req.user.username); } catch (e) { /* назначит пользователь из списка */ } }
     res.json(created);
   } catch (e) { res.status(500).json({ error: e.message }); }

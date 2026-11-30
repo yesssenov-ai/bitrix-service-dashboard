@@ -276,6 +276,21 @@ async function getProjectTree(scope) {
     return { name: pname, companies, companiesCount: companies.length, dealsCount: dc, sumMln: mln(sm), sum: sm };
   }).filter(p => p.companies.length).sort((a, b) => b.sum - a.sum);
 
+  // Реестр проектов (компания проекта + карточка). Проекты без сделок, но с компанией,
+  // тоже показываем — под их компанией (иначе только что созданный проект не виден).
+  let reg = {};
+  try { reg = await require('./kam-projects').byName(); } catch (e) { console.warn('kam projects registry:', e.message); }
+  const seen = new Set(out.map(p => p.name));
+  for (const m of Object.values(reg)) {
+    if (seen.has(m.name) || !m.companyId) continue;
+    const gk = (coGroup[m.companyId] || {}).name;
+    if (uid != null && !ownsCompany(gk, m.companyId, uid)) continue;
+    const ek = effKam(assign, { groupKey: gk, companyId: m.companyId });
+    out.push({ name: m.name, companies: [{ id: m.companyId, name: m.companyName || ('Компания #' + m.companyId), group: gk, kam: ek.bid, kamName: uname(ek.bid), inherited: !!ek.inherited, count: 0, sum: 0, pre: 0, post: 0, sumMln: 0 }],
+      companiesCount: 1, dealsCount: 0, sumMln: 0, sum: 0 });
+  }
+  out.forEach(p => { p.meta = reg[p.name] || null; });
+
   return { projects: out, scoped: uid != null };
 }
 
@@ -516,7 +531,7 @@ async function listProjectOptions() {
   try {
     const { result } = await b24('crm.deal.userfield.list', { filter: { FIELD_NAME: PROJECT_FIELD } });
     const f = (result || [])[0];
-    const opts = ((f && f.LIST) || []).map(it => ({ id: String(it.ID), value: it.VALUE }))
+    const opts = ((f && f.LIST) || []).map(it => ({ id: String(it.ID), value: it.VALUE, companyId: null }))
       .filter(o => o.value && !NO_PROJECT_RE.test(String(o.value).trim()))
       .sort((a, b) => a.value.localeCompare(b.value, 'ru'));
     projOptCache = opts; projOptAt = Date.now();
