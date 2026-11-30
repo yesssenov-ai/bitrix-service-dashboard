@@ -1,5 +1,5 @@
 // Google Диск ЦУП — общий диск компании, к которому ЦУП ходит от имени ОДНОЙ
-// технической учётки (admin@), подключённой суперадмином через «Войти через Google».
+// технической учётки (bitrix@prolabsupport.kz), подключённой суперадмином через «Войти через Google».
 //
 // Решения:
 //  • Тот же OAuth-клиент и тот же адрес возврата, что у почты (/google/callback):
@@ -194,6 +194,28 @@ async function mirrorShipFile(shipFileId) {
   } catch (e) { console.warn('drive mirror (отгрузка):', e.message); return null; }
 }
 
+// Удалили файл в ЦУП → его копия уходит в корзину общего диска (30 дней можно восстановить).
+// Не стирает насовсем. Тихо пропускает, если Диск не подключён; ошибки только в лог.
+async function trashFiles(ids) {
+  ids = (ids || []).filter(Boolean);
+  if (!ids.length || !configured()) return 0;
+  let n = 0;
+  try {
+    const st = await status(); if (!st.connected || !st.driveId) return 0;
+    const { t } = await driveCtx();
+    for (const id of ids) {
+      const r = await fetch(API + '/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id', {
+        method: 'PATCH', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' },
+        body: JSON.stringify({ trashed: true }), timeout: 30000,
+      });
+      if (r.ok || r.status === 404) { n++; continue; }
+      const d = await r.json().catch(() => ({}));
+      console.warn('drive trash', id + ':', (d.error && d.error.message) || 'HTTP ' + r.status);
+    }
+  } catch (e) { console.warn('drive trash:', e.message); }
+  return n;
+}
+
 // ── Поиск и чтение для ProLab AI ─────────────────────────────────────────────
 const _tops = new Map();      // folderId → имя папки верхнего уровня ('' — корень диска)
 async function topFolderOf(t, driveId, parents) {
@@ -269,4 +291,4 @@ async function readText(fileId, ctx) {
   return { id: f.id, name: f.name, folder: top || '(корень)', modified: (f.modifiedTime || '').slice(0, 10), link: f.webViewLink, text: cut ? text.slice(0, TEXT_CAP) : text, truncated: cut };
 }
 
-module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, search, readText, mayRead };
+module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, trashFiles, search, readText, mayRead };

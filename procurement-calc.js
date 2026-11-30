@@ -791,9 +791,13 @@ async function deleteRequest(localId, byBid, reason) {
        byBid || null, byBid ? (USERS[byBid] || ('#' + byBid)) : null,
        String(reason || '').trim() || null]);
   } catch (e) { console.error('procurement audit write:', e.message); }
+  // Копии файлов на Google Диске ЦУП — в корзину (после удаления строк).
+  let driveIds = [];
+  try { driveIds = (await pool.query('SELECT drive_file_id FROM ticketsmodule_procurement_files WHERE request_id=$1 AND drive_file_id IS NOT NULL', [localId])).rows.map(x => x.drive_file_id); } catch (e) { /* некритично */ }
   if (itemId) { try { await b24('crm.item.delete', { entityTypeId: ENTITY, id: itemId }); } catch (e) { console.error('procurement delete item:', e.message); } }
   await pool.query('DELETE FROM ticketsmodule_procurement_files WHERE request_id=$1', [localId]).catch(() => {});
   await pool.query('DELETE FROM ticketsmodule_procurement WHERE id=$1', [localId]);
+  if (driveIds.length) require('./drive-lib').trashFiles(driveIds).catch(() => {});
   return { ok: true };
 }
 
@@ -1741,8 +1745,9 @@ function pruneOldFileBytes() {
 
 // Удалить файл слота: убираем из поля Битрикса (пересобираем набор без него) + локально.
 async function removeFile(localId, fileId) {
-  const { rows } = await pool.query('SELECT slot FROM ticketsmodule_procurement_files WHERE id=$1 AND request_id=$2', [fileId, localId]);
+  const { rows } = await pool.query('SELECT slot, drive_file_id FROM ticketsmodule_procurement_files WHERE id=$1 AND request_id=$2', [fileId, localId]);
   await pool.query('DELETE FROM ticketsmodule_procurement_files WHERE id=$1 AND request_id=$2', [fileId, localId]);
+  if (rows.length && rows[0].drive_file_id) require('./drive-lib').trashFiles([rows[0].drive_file_id]).catch(() => {});   // копия на Диске → в корзину
   // Пересобираем поле Битрикса оставшимся набором (формат B).
   if (rows.length) await pushSlotFull(localId, rows[0].slot);
   // Удалён счёт → пересчитываем общую сумму закупки по оставшимся счетам.
@@ -1866,7 +1871,9 @@ async function getShipFileBytes(dealId, fileId) {
 }
 
 async function removeShipFile(dealId, fileId) {
-  await pool.query('DELETE FROM ticketsmodule_procurement_ship_files WHERE id=$1 AND deal_id=$2', [Number(fileId), Number(dealId)]);
+  const del = await pool.query('DELETE FROM ticketsmodule_procurement_ship_files WHERE id=$1 AND deal_id=$2 RETURNING drive_file_id', [Number(fileId), Number(dealId)]);
+  const dId = del.rows[0] && del.rows[0].drive_file_id;
+  if (dId) require('./drive-lib').trashFiles([dId]).catch(() => {});   // копия на Диске → в корзину
   return { ok: true };
 }
 

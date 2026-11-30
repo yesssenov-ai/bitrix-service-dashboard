@@ -18,7 +18,7 @@ router.get('/connect', requirePageAuth(), (req, res) => {
   res.redirect(gmail.authUrl(req.user));
 });
 
-// Google Диск ЦУП — подключает суперадмин, выбирая в Google техническую учётку (admin@).
+// Google Диск ЦУП — подключает суперадмин, выбирая в Google техническую учётку (bitrix@prolabsupport.kz).
 router.get('/drive/connect', requirePageAuth(), (req, res) => {
   const toAdmin = (st, msg) => res.redirect('/admin.html?drive=' + st + (msg ? '&msg=' + encodeURIComponent(msg) : '') + '#drive');
   if (req.user.role !== 'superadmin' || req.user._imp) return toAdmin('error', 'Подключать Диск ЦУП может только суперадмин');
