@@ -347,37 +347,163 @@ async function mirrorRow(kind, id, extra) {
 }
 
 // ── Разовая выгрузка уже существующих файлов ─────────────────────────────────
+// Закупки берутся из Битрикса (все закупки смарт-процесса, и активные, и закрытые):
+// байты файлов в ЦУП хранятся только 3 дня, дальше файлы живут в полях Битрикса.
+// Повторный запуск не дублирует: каждый скопированный файл Битрикса записан в
+// ticketsmodule_drive_files как ('b24_proc_file', id файла в Битриксе).
+const procLabel = slot => slot === 'ttn' ? 'ТТН' : ((require('./procurement-calc').SLOT_LABELS || {})[slot] || slot);
+function cdFilename(h) {
+  const v = String(h || '');
+  let m = v.match(/filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/);
+  if (m) { try { return decodeURIComponent(m[1].replace(/"/g, '')); } catch (_) { /* ниже */ } }
+  m = v.match(/filename\s*=\s*"([^"]+)"/) || v.match(/filename\s*=\s*([^;]+)/);
+  if (!m) return '';
+  const raw = m[1].trim();
+  try { const u = Buffer.from(raw, 'latin1').toString('utf8'); return /�/.test(u) ? raw : u; } catch (_) { return raw; }
+}
+async function b24Download(url) {
+  const r = await fetch(url, { timeout: 120000 });
+  if (!r.ok) throw new Error('Битрикс: HTTP ' + r.status);
+  return { buffer: await r.buffer(), filename: cdFilename(r.headers.get('content-disposition')), mime: (r.headers.get('content-type') || '').split(';')[0] };
+}
+// Что лежит в Битриксе и чего ещё нет на Диске (без скачивания).
+async function procurementPlan() {
+  await ensureMap();
+  const items = await require('./procurement-calc').bitrixItemsWithFiles();
+  const done = new Set((await pool.query("SELECT ref_id FROM ticketsmodule_drive_files WHERE ref_table='b24_proc_file'")).rows.map(r => Number(r.ref_id)));
+  const plan = { items: items.length, active: 0, closed: 0, withFiles: 0, files: 0, onDrive: 0, toCopy: 0, bySlot: {} };
+  const work = [];
+  for (const it of items) {
+    if (it.closed) plan.closed++; else plan.active++;
+    const loc = (await pool.query('SELECT id, title, created_at FROM ticketsmodule_procurement WHERE bitrix_item_id=$1 LIMIT 1', [it.itemId])).rows[0] || null;
+    let any = false;
+    for (const [slot, files] of Object.entries(it.slots)) {
+      const rows = loc ? (await pool.query('SELECT id, filename, mime, drive_file_id FROM ticketsmodule_procurement_files WHERE request_id=$1 AND slot=$2 ORDER BY id', [loc.id, slot])).rows : [];
+      files.forEach((f, i) => {
+        any = true; plan.files++;
+        const label = procLabel(slot);
+        const b = plan.bySlot[label] = plan.bySlot[label] || { files: 0, toCopy: 0 };
+        b.files++;
+        const local = rows[i] || null;
+        if (done.has(f.id) || (local && local.drive_file_id)) { plan.onDrive++; return; }
+        plan.toCopy++; b.toCopy++;
+        work.push({ it, loc, slot, label, f, local });
+      });
+    }
+    if (any) plan.withFiles++;
+  }
+  return { plan, work };
+}
+async function copyProcurementFile(w) {
+  const { it, loc, label, f, local } = w;
+  const dl = await b24Download(f.url);
+  if (!dl.buffer || !dl.buffer.length) throw new Error('пустой файл');
+  const year = yearOf((loc && loc.created_at) || it.createdTime);
+  const folder = `${(loc && loc.title) || it.title || 'Закупка'} #${it.itemId}`;
+  const name = (local && local.filename) || dl.filename || `${label} ${f.id}`;
+  const up = await upload(['Закупки', year, folder, label], name, (local && local.mime) || dl.mime, dl.buffer);
+  if (local) await pool.query('UPDATE ticketsmodule_procurement_files SET drive_file_id=$1 WHERE id=$2 AND drive_file_id IS NULL', [up.id, local.id]);
+  await pool.query(`INSERT INTO ticketsmodule_drive_files (ref_table, ref_id, drive_file_id, module) VALUES ('b24_proc_file',$1,$2,'Закупки') ON CONFLICT (ref_table, ref_id) DO NOTHING`, [f.id, up.id]);
+  return up;
+}
+
+const pendingQ = (table, idCol, extra) => () => pool.query(`SELECT x.${idCol} AS id FROM ${table} x LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='${table}' AND m.ref_id=x.${idCol} WHERE m.ref_id IS NULL${extra ? ' AND ' + extra : ''} ORDER BY x.${idCol}`);
 const BACKFILL = [
-  { label: 'Закупки', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorProcurementFile(id) },
-  { label: 'Закупки — отгрузки', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_ship_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorShipFile(id) },
-  { label: 'Дебиторка', ref: 'ticketsmodule_debt_comment_files', list: () => pool.query(`SELECT f.id FROM ticketsmodule_debt_comment_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_debt_comment_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('debtFile', id) },
-  { label: 'Рассылки', list: () => pool.query(`SELECT f.id FROM ticketsmodule_campaign_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_campaign_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('campaignFile', id) },
-  { label: 'Тренинг-центр', list: () => pool.query(`SELECT f.id FROM ticketsmodule_tc_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_tc_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('tcFile', id) },
-  { label: 'База знаний', list: () => pool.query(`SELECT d.id FROM ticketsmodule_kb_docs d LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_kb_docs' AND m.ref_id=d.id WHERE m.ref_id IS NULL AND d.att_key IS NOT NULL ORDER BY d.id`), run: id => mirrorRow('kbDoc', id) },
+  { label: 'Закупки — файлы, которых нет в Битриксе', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorProcurementFile(id) },
+  { label: 'Закупки — отгрузки (ТТН)', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_ship_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorShipFile(id) },
+  { label: 'Дебиторка', list: pendingQ('ticketsmodule_debt_comment_files', 'id'), run: id => mirrorRow('debtFile', id) },
+  { label: 'Рассылки', list: pendingQ('ticketsmodule_campaign_files', 'id'), run: id => mirrorRow('campaignFile', id) },
+  { label: 'Тренинг-центр', list: pendingQ('ticketsmodule_tc_files', 'id'), run: id => mirrorRow('tcFile', id) },
+  { label: 'База знаний', list: pendingQ('ticketsmodule_kb_docs', 'id', 'x.att_key IS NOT NULL'), run: id => mirrorRow('kbDoc', id) },
 ];
-let _bf = null;   // { running, startedAt, finishedAt, done, failed, total, current, log[] }
+// Сводка «что будет выгружено» — до запуска.
+async function backfillPlan() {
+  const st = await status(); if (!st.connected || !st.driveId) throw new Error('Google Диск ЦУП не подключён');
+  await ensureMap();
+  const { plan } = await procurementPlan();
+  const others = [];
+  for (const sec of BACKFILL) {
+    try { others.push({ label: sec.label, toCopy: (await sec.list()).rows.length }); }
+    catch (e) { others.push({ label: sec.label, error: e.message }); }
+  }
+  return { procurement: plan, others, total: plan.toCopy + others.reduce((a, x) => a + (x.toCopy || 0), 0) };
+}
+let _bf = null;   // { running, startedAt, finishedAt, done, failed, total, current, sections[] }
 function backfillStatus() { return _bf || { running: false }; }
 function startBackfill() {
   if (_bf && _bf.running) return _bf;
-  _bf = { running: true, startedAt: new Date().toISOString(), done: 0, failed: 0, total: 0, current: '', sections: [] };
+  _bf = { running: true, startedAt: new Date().toISOString(), done: 0, failed: 0, total: 0, current: 'подсчёт', sections: [], errors: [] };
   (async () => {
     try {
       const st = await status(); if (!st.connected || !st.driveId) throw new Error('Google Диск ЦУП не подключён');
       await ensureMap();
+      // 1) Закупки из Битрикса
+      _bf.current = 'Закупки — список из Битрикса';
+      const { plan, work } = await procurementPlan();
+      const rep = { label: `Закупки (${plan.items}: активных ${plan.active}, закрытых ${plan.closed})`, total: work.length, done: 0, failed: 0, skipped: plan.onDrive };
+      _bf.sections.push(rep); _bf.total += work.length; _bf.current = 'Закупки';
+      for (const w of work) {
+        try { await copyProcurementFile(w); rep.done++; _bf.done++; }
+        catch (e) {
+          rep.failed++; _bf.failed++;
+          if (_bf.errors.length < 30) _bf.errors.push(`Закупка #${w.it.itemId} · ${w.label}: ${e.message}`);
+          console.warn('drive backfill закупка', w.it.itemId, w.f.id, e.message);
+        }
+      }
+      // 2) Остальные модули (байты в ЦУП)
       for (const sec of BACKFILL) {
         let ids = [];
         try { ids = (await sec.list()).rows.map(r => r.id); } catch (e) { _bf.sections.push({ label: sec.label, error: e.message }); continue; }
-        const rep = { label: sec.label, total: ids.length, done: 0, failed: 0 };
-        _bf.sections.push(rep); _bf.total += ids.length; _bf.current = sec.label;
+        const r2 = { label: sec.label, total: ids.length, done: 0, failed: 0 };
+        _bf.sections.push(r2); _bf.total += ids.length; _bf.current = sec.label;
         for (const id of ids) {
           const ok = await sec.run(id).catch(() => null);
-          if (ok) { rep.done++; _bf.done++; } else { rep.failed++; _bf.failed++; }
+          if (ok) { r2.done++; _bf.done++; } else { r2.failed++; _bf.failed++; if (_bf.errors.length < 30) _bf.errors.push(`${sec.label} · запись ${id}: не скопирован (см. логи)`); }
         }
       }
     } catch (e) { _bf.error = e.message; }
     _bf.running = false; _bf.current = ''; _bf.finishedAt = new Date().toISOString();
   })();
   return _bf;
+}
+
+// ── Сколько занято ───────────────────────────────────────────────────────────
+// Общий диск: размер считаем сами (Google не отдаёт объём общего диска) — сумма
+// файлов, без корзины, с разбивкой по папкам верхнего уровня. Лимит — хранилище
+// компании в Google Workspace (общее на всех; общие диски расходуют его же).
+// Кэш 10 минут; refresh=true — пересчитать сейчас.
+let _usage = null;
+async function storageUsage(refresh) {
+  if (!refresh && _usage && Date.now() - _usage.at < 10 * 60e3) return _usage.data;
+  const { t, driveId } = await driveCtx();
+  let pageToken = '', files = 0, bytes = 0, trashedBytes = 0, pages = 0, truncated = false;
+  const byTop = new Map();
+  do {
+    const d = await gget(t, '/files', { corpora: 'drive', driveId, ...ALL, pageSize: '1000',
+      q: `mimeType != '${FOLDER}'`, fields: 'nextPageToken,files(size,quotaBytesUsed,parents,trashed)', ...(pageToken ? { pageToken } : {}) });
+    for (const f of d.files || []) {
+      const b = Number(f.quotaBytesUsed || f.size || 0) || 0;
+      if (f.trashed) { trashedBytes += b; continue; }
+      files++; bytes += b;
+      const top = await topFolderOf(t, driveId, f.parents).catch(() => '');
+      const k = top || '(корень)';
+      const e = byTop.get(k) || { folder: k, files: 0, bytes: 0 };
+      e.files++; e.bytes += b; byTop.set(k, e);
+    }
+    pageToken = d.nextPageToken || '';
+    if (++pages >= 50) { truncated = !!pageToken; break; }     // ≤50 000 файлов за один подсчёт
+  } while (pageToken);
+  let limit = null, accountUsage = null;
+  try {
+    const a = await gget(t, '/about', { fields: 'storageQuota' });
+    const q = a.storageQuota || {};
+    limit = q.limit != null ? Number(q.limit) : null;          // нет limit — хранилище без ограничения
+    accountUsage = q.usage != null ? Number(q.usage) : null;
+  } catch (e) { /* лимит не обязателен */ }
+  const data = { driveName: (await status()).driveName, files, bytes, trashedBytes, truncated, limit, accountUsage,
+    folders: [...byTop.values()].sort((a, b) => b.bytes - a.bytes), countedAt: new Date().toISOString() };
+  _usage = { at: Date.now(), data };
+  return data;
 }
 
 // ── Поиск и чтение для ProLab AI ─────────────────────────────────────────────
@@ -456,4 +582,4 @@ async function readText(fileId, ctx) {
   return { id: f.id, name: f.name, folder: top || '(корень)', modified: (f.modifiedTime || '').slice(0, 10), link: f.webViewLink, text: cut ? text.slice(0, TEXT_CAP) : text, truncated: cut };
 }
 
-module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, trashFiles, mirror, mirrorRow, trashRef, startBackfill, backfillStatus, MODULES, P, search, readText, mayRead };
+module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, trashFiles, mirror, mirrorRow, trashRef, startBackfill, backfillStatus, backfillPlan, MODULES, P, storageUsage, search, readText, mayRead };

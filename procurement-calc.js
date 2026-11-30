@@ -1715,6 +1715,35 @@ async function slotAttachments(localId, slots) {
   return out;
 }
 
+// Все закупки смарт-процесса (включая закрытые) с файлами по слотам — для выгрузки
+// на Google Диск. [{ itemId, title, stageId, closed, createdTime, slots: { slot: [{ id, url }] } }]
+async function bitrixItemsWithFiles() {
+  const docFields = await resolveDocFields();
+  const ttn = await resolveTtnField().catch(() => '');
+  const slotCodes = Object.entries(docFields).filter(([, c]) => c);
+  if (ttn) slotCodes.push(['ttn', ttn]);
+  const select = ['id', 'title', 'stageId', 'createdTime', ...slotCodes.map(([, c]) => c)];
+  const out = [];
+  let start = 0;
+  for (let guard = 0; guard < 400; guard++) {
+    const r = await b24('crm.item.list', { entityTypeId: ENTITY, filter: { categoryId: CATEGORY }, select, order: { id: 'ASC' }, start });
+    const items = (r && r.result && r.result.items) || [];
+    for (const it of items) {
+      const slots = {};
+      for (const [slot, code] of slotCodes) {
+        const v = it[code];
+        const arr = Array.isArray(v) ? v : (v ? [v] : []);
+        const files = arr.map(f => ({ id: Number(f.id || f.ID), url: f.urlMachine || f.downloadUrl || f.url || null })).filter(f => f.id && f.url);
+        if (files.length) slots[slot] = files;
+      }
+      const st = String(it.stageId || '');
+      out.push({ itemId: it.id, title: it.title || '', stageId: st, closed: /:(SUCCESS|FAIL)$/.test(st), createdTime: it.createdTime, slots });
+    }
+    if (r && r.next != null && items.length) start = r.next; else break;
+  }
+  return out;
+}
+
 // Байты файла для скачивания из ЦУП — локально если есть, иначе прокси из Битрикса по индексу.
 async function getFileBytes(localId, fileId) {
   const { rows } = await pool.query(
@@ -2044,4 +2073,4 @@ async function backfillServiceParent() {
   return { ok, fail, total: rows.length };
 }
 
-module.exports = { ENTITY, CATEGORY, TAG_PREFIX, F, DOCS, FLOW, SLOT_KEYS, SLOT_LABELS, getMeta, searchDeals, searchCompanies, resolveBin, listRequests, listByDeal, createRequest, updateRequest, deleteRequest, listDeletions, moveStage, getItemDetail, uploadDoc, addFile, addFilesBatch, filesFor, resolveDocFields, getFileBytes, removeFile, setFullyReceived, getDealShipment, closeDealShipment, reopenDealShipment, addShipFile, getShipFileBytes, removeShipFile, setApproval, requestApproval, setAccountant, setAmount, setPayComment, setPoaSetup, setWarrantySetup, currentStepKey, autoCreateFromService, scanServiceForAutoCreate, backfillServiceParent, pendingActionsFor, statusBoard, itemUrl, dealUrl, ownsRequest, resolveUserBid };
+module.exports = { bitrixItemsWithFiles, ENTITY, CATEGORY, TAG_PREFIX, F, DOCS, FLOW, SLOT_KEYS, SLOT_LABELS, getMeta, searchDeals, searchCompanies, resolveBin, listRequests, listByDeal, createRequest, updateRequest, deleteRequest, listDeletions, moveStage, getItemDetail, uploadDoc, addFile, addFilesBatch, filesFor, resolveDocFields, getFileBytes, removeFile, setFullyReceived, getDealShipment, closeDealShipment, reopenDealShipment, addShipFile, getShipFileBytes, removeShipFile, setApproval, requestApproval, setAccountant, setAmount, setPayComment, setPoaSetup, setWarrantySetup, currentStepKey, autoCreateFromService, scanServiceForAutoCreate, backfillServiceParent, pendingActionsFor, statusBoard, itemUrl, dealUrl, ownsRequest, resolveUserBid };

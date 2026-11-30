@@ -519,11 +519,37 @@ async function loadDrive() {
       <button class="btn" onclick="if(confirm('Отключить Google Диск от ЦУП?'))disconnectDrive()">Отключить</button>
       <a class="btn" href="/google/drive/connect">Переподключить</a>
     </div>
+    ${d.driveId ? `<div id="usageBox" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#e5e7eb);font-size:13px;color:var(--text-3)">Считаю занятое место…</div>` : ''}
     ${d.driveId ? `<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#e5e7eb)">
       <div style="font-size:13px;margin-bottom:8px">Файлы, сохранённые в модулях до подключения Диска, туда сами не попали. Выгрузка копирует их один раз (повторный запуск добавит только недостающие).</div>
-      <button class="btn" id="bfBtn" onclick="startBackfill()">Выгрузить существующие файлы</button>
+      <button class="btn" id="bfBtn" onclick="startBackfill()">Посчитать и выгрузить существующие файлы</button>
       <div id="bfBox" style="font-size:13px;margin-top:8px"></div></div>` : ''}`;
-  if (d.driveId) pollBackfill();
+  if (d.driveId) { pollBackfill(); loadUsage(false); }
+}
+function fmtBytes(b) {
+  b = Number(b) || 0; const u = ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ']; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return (i ? b.toFixed(b < 10 ? 2 : 1) : String(Math.round(b))).replace('.', ',') + ' ' + u[i];
+}
+async function loadUsage(refresh) {
+  const box = document.getElementById('usageBox'); if (!box) return;
+  if (refresh) box.innerHTML = 'Пересчитываю…';
+  let d; try { d = await (await fetch('/admin/drive/usage' + (refresh ? '?refresh=1' : ''))).json(); } catch (e) { box.textContent = 'Не удалось посчитать место'; return; }
+  if (!d.ok) { box.innerHTML = '<span style="color:var(--bad,#c62828)">' + esc(d.error || 'Ошибка') + '</span>'; return; }
+  const u = d.usage;
+  const pct = u.limit ? Math.min(100, u.bytes / u.limit * 100) : null;
+  const pctTxt = pct == null ? '' : (pct < 0.01 ? '<0,01' : pct.toFixed(pct < 1 ? 2 : 1).replace('.', ',')) + '%';
+  const rows = (u.folders || []).map(f => `<tr><td style="padding:3px 16px 3px 0">${esc(f.folder)}</td><td style="padding:3px 16px 3px 0;text-align:right">${f.files}</td><td style="padding:3px 0;text-align:right;white-space:nowrap">${fmtBytes(f.bytes)}</td></tr>`).join('');
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--text-1,inherit)">
+      <div style="font-size:14px"><b>Занято на диске «${esc(u.driveName || 'ЦУП')}»: ${fmtBytes(u.bytes)}</b>${u.limit ? ` из ${fmtBytes(u.limit)} <span style="color:var(--text-3)">(${pctTxt})</span>` : ''}</div>
+      <button class="btn" style="padding:4px 10px;font-size:12px" onclick="loadUsage(true)">Обновить</button>
+    </div>
+    ${u.limit ? `<div style="height:8px;background:var(--surface-2,#eef0f3);border-radius:4px;margin:8px 0 4px;overflow:hidden"><div style="height:100%;width:${Math.max(pct, 0.5)}%;background:var(--accent,#b8412f)"></div></div>` : ''}
+    <div style="margin-top:4px">Файлов: ${u.files}${u.trashedBytes ? ` · в корзине ещё ${fmtBytes(u.trashedBytes)}` : ''}${u.truncated ? ' · <span style="color:var(--bad,#c62828)">посчитаны первые 50 000 файлов</span>' : ''}</div>
+    <div style="margin-top:2px">${u.limit ? `Лимит — общее хранилище компании в Google Workspace (его же расходуют почта и личные диски сотрудников).` : `Отдельного лимита Google не сообщает — диск расходует общее хранилище компании.`}</div>
+    ${rows ? `<table style="margin-top:10px;font-size:13px;border-collapse:collapse;color:var(--text-1,inherit)"><thead><tr style="color:var(--text-3)"><th style="text-align:left;font-weight:500;padding:3px 16px 3px 0">Папка</th><th style="text-align:right;font-weight:500;padding:3px 16px 3px 0">Файлов</th><th style="text-align:right;font-weight:500">Объём</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+    <div style="margin-top:6px;font-size:12px">Посчитано: ${new Date(u.countedAt).toLocaleString('ru-RU')}</div>`;
 }
 let _bfTimer = null;
 function renderBackfill(b) {
@@ -531,9 +557,10 @@ function renderBackfill(b) {
   if (btn) btn.disabled = !!b.running;
   if (!b.startedAt) { box.innerHTML = ''; return; }
   const secs = (b.sections || []).map(s => s.error ? `${esc(s.label)}: <span style="color:var(--bad,#c62828)">${esc(s.error)}</span>`
-    : `${esc(s.label)}: ${s.done} из ${s.total}${s.failed ? ` · <span style="color:var(--bad,#c62828)">не удалось ${s.failed}</span>` : ''}`).join('<br>');
-  box.innerHTML = (b.running ? `⏳ Идёт выгрузка${b.current ? ' — ' + esc(b.current) : ''}… скопировано ${b.done}` : (b.error ? `<span style="color:var(--bad,#c62828)">${esc(b.error)}</span>` : `✅ Готово: скопировано ${b.done}${b.failed ? ', не удалось ' + b.failed + ' (подробности в логах)' : ''}`))
-    + (secs ? '<div style="margin-top:6px;color:var(--text-2)">' + secs + '</div>' : '');
+    : `${esc(s.label)}: ${s.done} из ${s.total}${s.skipped ? ` (ещё ${s.skipped} уже были на Диске)` : ''}${s.failed ? ` · <span style="color:var(--bad,#c62828)">не удалось ${s.failed}</span>` : ''}`).join('<br>');
+  box.innerHTML = (b.running ? `⏳ Идёт выгрузка${b.current ? ' — ' + esc(b.current) : ''}… скопировано ${b.done}${b.total ? ' из ' + b.total : ''}` : (b.error ? `<span style="color:var(--bad,#c62828)">${esc(b.error)}</span>` : `✅ Готово: скопировано ${b.done}${b.failed ? ', не удалось ' + b.failed + ' (подробности в логах)' : ''}`))
+    + (secs ? '<div style="margin-top:6px;color:var(--text-2)">' + secs + '</div>' : '')
+    + ((b.errors || []).length && !b.running ? '<details style="margin-top:6px"><summary style="cursor:pointer">Что не скопировалось</summary><div style="font-size:12px;color:var(--text-3);margin-top:4px">' + b.errors.map(esc).join('<br>') + '</div></details>' : '');
 }
 async function pollBackfill() {
   clearTimeout(_bfTimer);
@@ -542,11 +569,28 @@ async function pollBackfill() {
   if (d.backfill.running) _bfTimer = setTimeout(pollBackfill, 3000);
 }
 async function startBackfill() {
-  if (!confirm('Скопировать на общий диск «ЦУП» все файлы, уже сохранённые в модулях? Это может занять несколько минут.')) return;
+  const box = document.getElementById('bfBox'), btn = document.getElementById('bfBtn');
+  box.innerHTML = '⏳ Считаю, что лежит в Битриксе и в модулях… (может занять минуту)'; if (btn) btn.disabled = true;
+  let d; try { d = await (await fetch('/admin/drive/backfill/plan')).json(); } catch (e) { d = { ok: false, error: 'Ошибка связи' }; }
+  if (btn) btn.disabled = false;
+  if (!d.ok) { box.innerHTML = '<span style="color:var(--bad,#c62828)">' + esc(d.error || 'Ошибка') + '</span>'; return; }
+  const p = d.plan, pr = p.procurement;
+  const slots = Object.entries(pr.bySlot || {}).map(([k, v]) => `${esc(k)}: ${v.files}${v.toCopy !== v.files ? ` (скопировать ${v.toCopy})` : ''}`).join(' · ');
+  const oth = (p.others || []).map(o => o.error ? `${esc(o.label)}: <span style="color:var(--bad,#c62828)">${esc(o.error)}</span>` : `${esc(o.label)}: ${o.toCopy}`).join('<br>');
+  box.innerHTML = `<div style="line-height:1.7">
+    <b>Закупки в Битриксе: ${pr.items}</b> — активных ${pr.active}, закрытых ${pr.closed}; с файлами ${pr.withFiles}.<br>
+    Файлов в закупках: <b>${pr.files}</b>, уже на Диске ${pr.onDrive}, <b>скопировать ${pr.toCopy}</b>.<br>
+    <span style="color:var(--text-3)">${slots}</span><br>
+    ${oth}<br>
+    <b>Всего к выгрузке: ${p.total} файлов.</b> Идёт в фоне; страницу можно закрыть — прогресс виден здесь.</div>
+    ${p.total ? '<button class="btn btn-primary" style="margin-top:8px" onclick="runBackfill()">Начать выгрузку</button>' : '<div style="margin-top:6px">Выгружать нечего — всё уже на Диске.</div>'}`;
+}
+async function runBackfill() {
   const d = await (await fetch('/admin/drive/backfill', { method: 'POST' })).json();
   if (!d.ok) { toast(d.error || 'Ошибка', 'error'); return; }
   renderBackfill(d.backfill); setTimeout(pollBackfill, 1500);
 }
+
 async function selectDrive() {
   const id = document.getElementById('driveSel').value; if (!id) return;
   const r = await fetch('/admin/drive/select', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driveId: id }) });

@@ -129,6 +129,14 @@ router.post('/drive/backfill', requireAuth(['superadmin']), async (req, res) => 
     res.json({ ok: true, backfill: b });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
+router.get('/drive/usage', requireAuth(['superadmin']), async (req, res) => {
+  try { res.json({ ok: true, usage: await require('../drive-lib').storageUsage(req.query.refresh === '1') }); }
+  catch (e) { res.json({ ok: false, error: e.message }); }
+});
+router.get('/drive/backfill/plan', requireAuth(['superadmin']), async (req, res) => {
+  try { res.json({ ok: true, plan: await require('../drive-lib').backfillPlan() }); }
+  catch (e) { res.json({ ok: false, error: e.message }); }
+});
 router.get('/drive/backfill', requireAuth(['superadmin']), (req, res) => res.json({ ok: true, backfill: require('../drive-lib').backfillStatus() }));
 router.post('/drive/disconnect', requireAuth(['superadmin']), async (req, res) => {
   try {
