@@ -556,6 +556,7 @@ function editCardHtml(){
       <div class="rtitle">${esc(r.title||('Заявка #'+r.bitrixItemId))}</div>
       <div class="hint">#${r.bitrixItemId||'—'}${r.dealId?` · сделка <a class="lnk" href="${esc(r.dealUrl)}" target="_blank">#${r.dealId}</a>`:''}${r.itemUrl?` · <a class="lnk" href="${esc(r.itemUrl)}" target="_blank">в Битриксе ↗</a>`:''}</div>
       <div class="hint">👤 Кем создано: <b style="color:var(--text-2)">${esc(pl._createdByName||'—')}</b>${r.createdAt?` · ${fmtDateTime(r.createdAt)}`:''}</div>
+      <div class="hint">🧾 Ответственный (приёмка): <b style="color:${META.me&&String(META.me.bitrixUserId||'')===String(pl.assigned||pl.initiatorBid||'')?'#e5484d':'var(--text-2)'}">${esc(empName(pl.assigned||pl.initiatorBid)||'—')}</b></div>
       ${r.sourceItemId?`<div class="deth" style="margin-top:14px">Файлы допов (из подбора)</div><div id="dopyBox"><div class="hint">загрузка…</div></div>`:''}
 
       <div id="editFields-${r.id}" style="display:none;margin-top:12px;padding:14px;border:1px solid var(--border2);border-radius:12px;background:var(--bg)">
