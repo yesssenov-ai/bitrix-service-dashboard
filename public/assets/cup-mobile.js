@@ -23,6 +23,9 @@
     '.pls-tb-ic:hover{color:var(--accent,#C53B2F);border-color:var(--accent,#C53B2F)}' +
     '.pls-tb-ic.cur{color:var(--accent,#C53B2F);border-color:var(--accent,#C53B2F)}' +
     '#pls-toolbar.pls-tb-compact{gap:4px}#pls-toolbar.pls-tb-compact>*{width:26px!important;height:26px!important;border-radius:7px!important}#pls-toolbar.pls-tb-compact>* svg{width:14px;height:14px}' +
+    '#pls-tb-more{display:none!important}#pls-toolbar.pls-tb-collapsed>*{display:none!important}#pls-toolbar.pls-tb-collapsed>#pls-tb-more{display:inline-flex!important}' +
+    '#pls-toolbar.pls-tb-collapsed.open{flex-direction:column;align-items:flex-end;padding:6px;gap:5px;background:var(--surface,#fff);border:1px solid var(--line-2,#d6dbe4);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14)}' +
+    '#pls-toolbar.pls-tb-collapsed.open>*{display:inline-flex!important}' +
     '@media(max-width:640px){#pls-toolbar{display:none!important}}';
   (document.head || document.documentElement).appendChild(st);
   var SVG = {
@@ -39,7 +42,8 @@
   function mk(id, href, title, svg, cur) { if (document.getElementById(id)) return document.getElementById(id); var a = document.createElement('a'); a.id = id; a.href = href; a.title = title; a.className = 'pls-tb-ic' + (cur ? ' cur' : ''); a.innerHTML = svg; return a; }
   function toRight(b, px) { b.style.left = 'auto'; b.style.transform = 'none'; b.style.right = px + 'px'; }
   function align(b) {
-    var h = document.querySelector('.topbar') || document.querySelector('.top') || document.querySelector('header');
+    var h = null, cands = document.querySelectorAll('.topbar, header, .header, .hdr, .top, .appbar');
+    for (var ci = 0; ci < cands.length; ci++) { var cr = cands[ci].getBoundingClientRect(); if (cands[ci].id !== 'pls-toolbar' && cr.height >= 24 && cr.top < 120 && cr.bottom > 0 && cr.width > window.innerWidth * 0.5) { h = cands[ci]; break; } }
     if (!h) { b.style.top = '11px'; toRight(b, 16); return; }
     var r = h.getBoundingClientRect();
     // Защита от ложного якоря: ".top" — слишком общий селектор и на некоторых страницах
@@ -55,30 +59,33 @@
     // справа). Не влезает — уменьшаем иконки; всё равно нет — самый широкий промежуток.
     try { placeInGap(b, h, r); } catch (e) { toRight(b, 16); }
   }
+  // Занятые участки строки шапки — по тому, что реально нарисовано на экране:
+  // пробегаем строку по горизонтали (elementFromPoint) и смотрим, что под точкой.
+  // Точка занята, если там текст, кнопка, ссылка, картинка, поле ввода; пустое место
+  // внутри контейнера-обёртки — свободно. Не зависит от вёрстки конкретной страницы.
+  function isContent(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    if (/^(A|BUTTON|IMG|SVG|PATH|INPUT|SELECT|TEXTAREA|LABEL|CANVAS|VIDEO)$/i.test(el.tagName)) return true;
+    if (el.closest && el.closest('a,button,input,select,textarea,label,svg')) return true;
+    if (!el.firstElementChild) return !!(el.textContent || '').trim();
+    for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) return true;
+    return false;
+  }
   function busyIntervals(b, h, r) {
-    var vw = window.innerWidth, iv = [];
-    var all = h.querySelectorAll('*');
-    for (var i = 0; i < all.length; i++) {
-      var k = all[i];
-      if (k === b || b.contains(k) || k.contains(b)) continue;
-      var tag = k.tagName;
-      var leaf = !k.firstElementChild || /^(A|BUTTON|IMG|SVG|INPUT|SELECT|TEXTAREA|LABEL)$/i.test(tag);
-      if (!leaf) {
-        // контейнер с собственным текстом (текстовые узлы) — тоже занят
-        var own = false; for (var c = k.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { own = true; break; }
-        if (!own) continue;
+    var vw = window.innerWidth, step = 6, m = [], cur = null;
+    var ys = [r.top + r.height / 2, r.top + r.height / 2 - 7, r.top + r.height / 2 + 7];
+    var prevVis = b.style.visibility; b.style.visibility = 'hidden';
+    try {
+      for (var x = 2; x < vw; x += step) {
+        var busy = false;
+        for (var j = 0; j < ys.length && !busy; j++) {
+          var el = document.elementFromPoint(x, ys[j]);
+          if (el && !b.contains(el) && isContent(el)) busy = true;
+        }
+        if (busy) { if (cur) cur[1] = x + step; else { cur = [Math.max(0, x - step), x + step]; m.push(cur); } }
+        else cur = null;
       }
-      var cs = getComputedStyle(k); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
-      if (cs.position === 'fixed' && k !== h) continue;
-      var kr = k.getBoundingClientRect();
-      if (kr.width <= 0 || kr.height <= 0) continue;
-      if (kr.bottom < r.top + 2 || kr.top > r.bottom - 2) continue;   // только строка шапки
-      if (kr.width > vw * 0.9) continue;                                // фон/обёртка во всю ширину
-      iv.push([Math.max(0, kr.left), Math.min(vw, kr.right)]);
-    }
-    iv.sort(function (x, y) { return x[0] - y[0]; });
-    var m = [];
-    iv.forEach(function (x) { if (m.length && x[0] <= m[m.length - 1][1] + 2) m[m.length - 1][1] = Math.max(m[m.length - 1][1], x[1]); else m.push([x[0], x[1]]); });
+    } finally { b.style.visibility = prevVis; }
     return m;
   }
   function gaps(m, vw) {
@@ -87,9 +94,22 @@
     if (prev < vw) g.push([prev, vw]);
     return g;
   }
+  function moreBtn(b) {
+    var m = document.getElementById('pls-tb-more');
+    if (!m) {
+      m = document.createElement('button'); m.id = 'pls-tb-more'; m.type = 'button'; m.className = 'pls-tb-ic'; m.title = 'Ещё';
+      m.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';
+      m.addEventListener('click', function (e) { e.stopPropagation(); b.classList.toggle('open'); });
+      document.addEventListener('click', function (e) { if (!b.contains(e.target)) b.classList.remove('open'); });
+    }
+    if (m.parentNode !== b) b.insertBefore(m, b.firstChild);
+    return m;
+  }
   function placeInGap(b, h, r) {
     var vw = window.innerWidth, PAD = 12;
-    b.classList.remove('pls-tb-compact');
+    if (b.classList.contains('open')) return;   // открыт список «Ещё» — не дёргаем
+    moreBtn(b);
+    b.classList.remove('pls-tb-compact'); b.classList.remove('pls-tb-collapsed');
     var m = busyIntervals(b, h, r), g = gaps(m, vw);
     function pick() {
       var bw = b.offsetWidth || 300, best = null;
@@ -98,6 +118,8 @@
     }
     var gap = pick();
     if (!gap) { b.classList.add('pls-tb-compact'); gap = pick(); }
+    // Совсем тесно — сворачиваем все иконки в одну кнопку «⋯» (список по клику).
+    if (!gap) { b.classList.add('pls-tb-collapsed'); gap = pick(); }
     if (!gap) { gap = g.slice().sort(function (x, y) { return (y[1] - y[0]) - (x[1] - x[0]); })[0] || [0, vw]; }
     toRight(b, Math.max(8, Math.round(vw - gap[1] + PAD)));
   }
