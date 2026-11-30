@@ -1911,11 +1911,15 @@ async function removeShipFile(dealId, fileId) {
 //  • согласование ждёт меня (я в списке согласующих и ещё не решил);
 //  • оплата ждёт меня (я назначенный бухгалтер / главбух, стадия «Оплата»);
 //  • приёмка ждёт меня (я ответственный, стадия «Ожидание товара»).
+// Элемент «на мне»: со ссылкой прямо в закупку (колокольчик ведёт в нужную строку).
+const pitem = (r, kind, label) => ({ localId: r.id, bitrixItemId: r.bitrix_item_id, title: r.title, kind, label,
+  subtitle: 'Закупки · ' + label, url: '/procurement.html?open=' + r.id });
 async function pendingActionsFor(bid) {
   await ensureSchema();
   bid = String(bid || '');
   if (!bid) return { count: 0, items: [] };
   const paymentStage = (FLOW.find(s => s.key === 'payment') || {}).bitrix;
+  const approveIdx = FLOW.findIndex(s => s.key === 'approve');
   const waitingStage = (FLOW.find(s => s.key === 'waiting') || {}).bitrix;
   const chief = String(chiefAccountantId() || '');
   // Базовый чит одинаков для всех пользователей (фильтр по bid — в Node ниже),
@@ -1932,19 +1936,22 @@ async function pendingActionsFor(bid) {
     // 1) согласование ждёт меня
     const apprs = Array.isArray(pl.apApprovers) ? pl.apApprovers.map(String) : (pl.apApprover ? [String(pl.apApprover)] : []);
     const decided = pl.apDecisions || {};
-    if (pl.apRequested && !pl.apDecided && apprs.includes(bid) && !decided[bid]) {
-      items.push({ localId: r.id, title: r.title, kind: 'approve', label: 'Требуется согласование' });
+    // Только пока закупка не ушла дальше «Согласования»: если стадию передвинули
+    // (например, в Битриксе) — висящий запрос согласования уже не на мне.
+    const stepIdx = stepIndexForStage(r.stage_id);
+    if (pl.apRequested && !pl.apDecided && apprs.includes(bid) && !decided[bid] && (stepIdx < 0 || stepIdx <= approveIdx)) {
+      items.push(pitem(r, 'approve', 'Требуется согласование'));
       continue;
     }
     // 2) оплата ждёт меня
     if (paymentStage && r.stage_id === paymentStage) {
       const acc = r.accountant_bid ? String(r.accountant_bid) : chief;
-      if (acc && acc === bid) { items.push({ localId: r.id, title: r.title, kind: 'pay', label: 'Требуется оплата' }); continue; }
+      if (acc && acc === bid) { items.push(pitem(r, 'pay', 'Требуется оплата')); continue; }
     }
     // 3) приёмка ждёт меня (ответственный склад)
     if (waitingStage && r.stage_id === waitingStage) {
       const assignee = String(pl.assigned || pl.initiatorBid || '');
-      if (assignee && assignee === bid) { items.push({ localId: r.id, title: r.title, kind: 'receive', label: 'Ожидает приёмки' }); }
+      if (assignee && assignee === bid && !pl.fullyReceived) { items.push(pitem(r, 'receive', 'Ожидает приёмки')); }
     }
   }
   return { count: items.length, items };

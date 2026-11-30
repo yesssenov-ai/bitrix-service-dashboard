@@ -103,6 +103,10 @@ tbody tr:hover td{background:var(--panel-h)}
 .upl{cursor:pointer;font-size:12px;color:var(--signal);border:1px solid var(--border2);border-radius:8px;padding:5px 10px;white-space:nowrap;flex:none}
 .upl:hover{background:var(--panel-h)}
 .selrow td{background:var(--panel-h)!important}
+tr.todo td:first-child{box-shadow:inset 3px 0 0 #e5484d}
+.todo-pill{display:inline-flex;align-items:center;gap:5px;margin-top:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;color:#fff;background:#e5484d}
+.seg2 button.todo-tab{color:#e5484d;font-weight:700}.seg2 button.todo-tab.on{background:#e5484d;color:#fff}
+.todo-dot{display:inline-block;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;margin-left:6px}
 .rtitle{font-family:var(--fd);font-weight:700;font-size:17px;color:var(--text);overflow-wrap:anywhere;word-break:break-word}
 /* Статус-доска (журнал) */
 .spill{display:inline-block;padding:3px 9px;border:1px solid var(--border2);border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -315,6 +319,10 @@ async function boot(){
     const [m,l]=await Promise.all([fetch('/api/procurement/meta'),fetch('/api/procurement/list')]);
     if(!m.ok){document.getElementById('root').innerHTML='<div class="empty">Не удалось загрузить справочники из Битрикса.</div>';return;}
     META=await m.json(); LIST=(await l.json()).items||[];
+    await loadPending();
+    const openId=Number(new URLSearchParams(location.search).get('open'))||null;
+    if(openId&&LIST.some(r=>r.id===openId)){ MODE='edit'; EDIT=openId; history.replaceState(null,'',location.pathname); }
+    else if(Object.keys(PENDING).length) RVIEW='todo';
     render();
   }catch(e){document.getElementById('root').innerHTML='<div class="empty">Ошибка: '+esc(e.message)+'</div>';}
 }
@@ -323,12 +331,16 @@ const opt=(arr,ph)=>`<option value="">${ph||'—'}</option>`+(arr||[]).map(o=>`<
 const stageName=id=>{const f=(META.flow||[]).find(x=>x.bitrix===id);if(f)return f.label;const s=(META.stages||[]).find(s=>s.id===id);return s?s.name:(id||'—');};
 
 let MODE='list', EDIT=null, RVIEW='mine', DEALVIEW=null, dvTimer=null, RSEARCH='';
+// Что ждёт МЕНЯ (то же, что в колокольчике и бейдже): localId → подпись действия.
+let PENDING={};
+async function loadPending(){ try{ const d=await (await fetch('/api/procurement/pending-count',{cache:'no-store'})).json(); const m={}; (d.items||[]).forEach(it=>{ m[it.localId]=it.label; }); PENDING=m; }catch(e){} }
+const todoList=()=>LIST.filter(r=>PENDING[r.id]);
 const initials=name=>{const p=String(name||'').trim().split(/\s+/).filter(Boolean);return((p[0]||'?')[0]+(p[1]?p[1][0]:'')).toUpperCase();};
 const empName=id=>{const e=(META.employees||[]).find(x=>String(x.id)===String(id));return e?e.name:'';};
 // Завершённая заявка = дошла до «Товар принят» И отмечена «Полностью принят».
 // Частичная приёмка (без отметки) остаётся в активных.
 const isDone=r=>{ if(!r)return false; const onRecv=(r.stepKey==='received'||/:SUCCESS$/i.test(String(r.stageId||''))); return onRecv && !!(r.payload&&r.payload.fullyReceived); };
-const activeList=()=>LIST.filter(r=>!isDone(r));
+const activeList=()=>{ const a=LIST.filter(r=>!isDone(r)); return a.filter(r=>PENDING[r.id]).concat(a.filter(r=>!PENDING[r.id])); };
 const doneList=()=>LIST.filter(isDone);
 function canEditProc(){ return ME && ['admin','superadmin','coordinator','store'].includes(ME.role); }
 function readOnlyCreateCard(){
@@ -346,7 +358,7 @@ function render(){
   // создаём новую заявку или открыли конкретную. «＋ Новая заявка» — кнопка сверху.
   const split=(MODE==='create')||(MODE==='edit'&&EDIT!=null);
   const left=split?((MODE==='edit'&&EDIT!=null)?editCardHtml():createCardHtml()):'';
-  const nA=activeList().length, nD=doneList().length;
+  const nA=activeList().length, nD=doneList().length, nT=todoList().length;
   const isAdmin = ME && (ME.role==='admin'||ME.role==='superadmin');
   const body = rightBodyHtml();
   const searchPh = split?'Поиск по названию…':'Сквозной поиск: название, №, сделка, сумма, комментарий…';
@@ -354,7 +366,7 @@ function render(){
   const right=`<div class="card" style="padding:0;overflow:hidden">
     <div style="display:flex;flex-direction:column;gap:10px;padding:16px 20px 0">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-        <div class="seg2" style="flex:1;min-width:0"><button class="${RVIEW==='mine'?'on':''}" onclick="setRView('mine')">Мои заявки${nA?' · '+nA:''}</button><button class="${RVIEW==='done'?'on':''}" onclick="setRView('done')">Завершённые${nD?' · '+nD:''}</button><button class="${RVIEW==='deal'?'on':''}" onclick="setRView('deal')">По сделке</button>${isAdmin?`<button class="${RVIEW==='board'?'on':''}" onclick="setRView('board')">Журнал</button>`:''}${isAdmin?`<button class="${RVIEW==='deleted'?'on':''}" onclick="setRView('deleted')">Удалённые</button>`:''}</div>
+        <div class="seg2" style="flex:1;min-width:0">${nT?`<button class="todo-tab ${RVIEW==='todo'?'on':''}" onclick="setRView('todo')" title="Закупки, где сейчас нужно ваше действие">Ждут меня<span class="todo-dot">${nT}</span></button>`:''}<button class="${RVIEW==='mine'?'on':''}" onclick="setRView('mine')">Мои заявки${nA?' · '+nA:''}</button><button class="${RVIEW==='done'?'on':''}" onclick="setRView('done')">Завершённые${nD?' · '+nD:''}</button><button class="${RVIEW==='deal'?'on':''}" onclick="setRView('deal')">По сделке</button>${isAdmin?`<button class="${RVIEW==='board'?'on':''}" onclick="setRView('board')">Журнал</button>`:''}${isAdmin?`<button class="${RVIEW==='deleted'?'on':''}" onclick="setRView('deleted')">Удалённые</button>`:''}</div>
         ${split?'':newBtn}
       </div>
       ${RVIEW==='deal'?'':`<input id="rsearch" placeholder="${searchPh}" value="${esc(RSEARCH)}" oninput="onRSearch(this.value)" autocomplete="off" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:9px 12px;color:var(--text);font:inherit;font-size:13px;outline:none">`}
@@ -457,6 +469,7 @@ function rightBodyHtml(){
   }
   return RVIEW==='deal' ? dealViewHtml()
     : (RVIEW==='deleted'||RVIEW==='board') ? '<div class="spin" style="margin:24px auto"></div>'
+    : RVIEW==='todo' ? listInner(todoList(),'Сейчас от вас ничего не ждут.')
     : (RVIEW==='done' ? listInner(doneList(),'Завершённых заявок пока нет.')
                       : listInner(activeList(),'Активных заявок нет. Создай первую — кнопка «＋ Новая заявка» справа сверху.'));
 }
@@ -713,8 +726,9 @@ function rowHtml(r){
   const sum=(pl.opportunity!=null&&pl.opportunity!=='')?(`<b>${F(pl.opportunity)}</b> <span class="hint">${esc(pl.currency||'KZT')}</span>`):'<span class="hint">—</span>';
   const cmtFull=pl.payComment||'';
   const cmt=cmtFull?`<span title="${esc(cmtFull)}">${esc(cmtFull.length>70?cmtFull.slice(0,70)+'…':cmtFull)}</span>`:'<span class="hint">—</span>';
-  return `<tr class="${EDIT===r.id?'selrow':''}" style="cursor:pointer" onclick="selectReq(${r.id})">
-    <td><b>${esc(r.title||'—')}</b><div class="hint">#${r.bitrixItemId||'—'}${pl._createdByName?(' · 👤 '+esc(pl._createdByName)):''}</div></td>
+  const todo=PENDING[r.id];
+  return `<tr class="${EDIT===r.id?'selrow':''}${todo?' todo':''}" style="cursor:pointer" onclick="selectReq(${r.id})">
+    <td><b>${esc(r.title||'—')}</b><div class="hint">#${r.bitrixItemId||'—'}${pl._createdByName?(' · 👤 '+esc(pl._createdByName)):''}</div>${todo?`<span class="todo-pill">● ${esc(todo)} — от вас</span>`:''}</td>
     <td>${r.dealId?`<a class="lnk" href="${esc(r.dealUrl)}" target="_blank" onclick="event.stopPropagation()">#${r.dealId}</a>`:'—'}</td>
     <td>${badge}</td>
     <td style="white-space:nowrap">${sum}</td>
@@ -723,7 +737,7 @@ function rowHtml(r){
     <td>${r.itemUrl?`<a class="lnk" href="${esc(r.itemUrl)}" target="_blank" onclick="event.stopPropagation()">↗</a>`:''}</td>
   </tr>`;
 }
-async function reloadList(){ const l=await fetch('/api/procurement/list'); LIST=(await l.json()).items||[]; _pollSig=listSig(LIST); render(); }
+async function reloadList(){ const l=await fetch('/api/procurement/list'); LIST=(await l.json()).items||[]; _pollSig=listSig(LIST); await loadPending(); if(RVIEW==='todo'&&!todoList().length)RVIEW='mine'; render(); }
 // ── Фоновое автообновление статусов (без перезагрузки страницы) ─────────────
 // Пока пользователь смотрит закупки, кто-то другой мог сменить стадию. Тихо
 // опрашиваем список раз в 20с и, если что-то изменилось, ФОНОВО обновляем только
@@ -757,7 +771,7 @@ async function pollRefresh(){
     if(vr && vr.v){ if(vr.v===_listVer) return; _listVer=vr.v; }
     const j=await (await fetch('/api/procurement/list')).json();
     const items=j.items||[]; const sig=listSig(items);
-    if(sig!==_pollSig){ _pollSig=sig; LIST=items; refreshBodyInPlace(); }
+    if(sig!==_pollSig){ _pollSig=sig; LIST=items; await loadPending(); refreshBodyInPlace(); }
   }catch(e){/* тихо */}
 }
 setInterval(pollRefresh, 20000);
