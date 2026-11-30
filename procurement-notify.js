@@ -80,7 +80,7 @@ function emailHtml({ title, color, lines, itemUrl, dashUrl }) {
 }
 
 // Отправить одному человеку по всем каналам (best-effort) + залогировать.
-async function notifyPerson(uid, { reason, tgText, subject, html, itemId, attachments }) {
+async function notifyPerson(uid, { reason, tgText, subject, html, itemId, attachments, url }) {
   if (!uid) return;
   const tg = await sendTg(uid, tgText); await logN(itemId, reason, 'telegram', uid, tg);
   const em = await sendEmail(uid, subject, html, attachments, itemId); await logN(itemId, reason, 'email', uid, em);
@@ -90,7 +90,7 @@ async function notifyPerson(uid, { reason, tgText, subject, html, itemId, attach
     const push = require('./push');
     if (push.enabled()) {
       const body = String(tgText || subject || '').replace(/<[^>]+>/g, '').replace(/\n+/g, ' ').trim().slice(0, 140);
-      await push.sendToUser(uid, { type: 'alert', notify: { title: subject || 'ProLabSupport ЦУП', body }, url: '/procurement.html' });
+      await push.sendToUser(uid, { type: 'alert', notify: { title: subject || 'ProLabSupport ЦУП', body }, url: url || '/procurement.html' });
     }
   } catch (e) { /* push best-effort */ }
 }

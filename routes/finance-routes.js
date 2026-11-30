@@ -140,6 +140,19 @@ router.get('/stock', requireAuth(VIEW), async (req, res) => {
 });
 router.post('/stock/refresh', requireAuth(VIEW), (req, res) => doManualRefresh(req, res, 'Склад', () => require('../finance-stock-calc').syncStock()));
 // Реестр неснижаемого запаса: список (любой авторизованный), пометка — только админ.
+// ── Склад → Заказы (PO): позиции заказов поставщикам ↔ остатки 1С ──────────────
+router.get('/stock/orders', requireModuleApi('STOCK'), async (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json(await require('../stock-orders').getBoard()); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+let pobusy = false;
+router.post('/stock/orders/refresh', requireModuleApi('STOCK'), async (req, res) => {
+  if (pobusy) return res.json({ ok: false, error: 'Уже обновляется — подождите' });
+  pobusy = true;
+  try { res.json({ ok: true, ...(await require('../stock-orders').refreshAll()) }); }
+  catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+  finally { pobusy = false; }
+});
 router.get('/stock/min', requireAuth(VIEW), async (req, res) => {
   try { res.json({ items: await require('../finance-stock-calc').listMinStock() }); }
   catch (e) { res.status(500).json({ error: e.message }); }

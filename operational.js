@@ -36,6 +36,22 @@ const F = {
   redFlag:        'UF_CRM_1752737638930', // "Красный флаг" (boolean)
 };
 
+// Поля «Номер PO» и «Номер договора клиента» находим по названию (коды в каждом
+// портале свои); можно задать явно: OP_FIELD_PONO / OP_FIELD_CLIENTCONTRACTNO.
+const EXTRA_LABELS = { poNo: /^номер\s*(po|ро)$/i, clientContractNo: /^номер\s+договора\s+клиента$/i };
+let _extraAt = 0;
+async function resolveExtraFields() {
+  if (_extraAt && Date.now() - _extraAt < 60 * 60 * 1000) return;
+  const fields = await getDealFields();
+  for (const [k, re] of Object.entries(EXTRA_LABELS)) {
+    const env = process.env['OP_FIELD_' + k.toUpperCase()];
+    if (env) { F[k] = env; continue; }
+    const hit = Object.entries(fields || {}).find(([code, m]) => /^UF_/.test(code) && m && [m.formLabel, m.listLabel, m.filterLabel, m.title].some(l => re.test(String(l || '').trim())));
+    F[k] = hit ? hit[0] : (F[k] || null);
+  }
+  if (Object.keys(fields || {}).length) _extraAt = Date.now();
+}
+
 // Enum-like deal fields whose stored value is an ID we must resolve to a label.
 const ENUM_FIELDS = ['UF_CRM_1744195326183', 'UF_CRM_1731864478'];
 
@@ -364,6 +380,7 @@ function selectFields() {
 // ── Fetch execution-phase deals across the requested pipelines + filters ─────
 // filters: { categoryIds:[], departmentId, managerId, companyId, year, month, stageId }
 async function fetchDeals(filters = {}) {
+  try { await resolveExtraFields(); } catch (e) { console.warn('resolveExtraFields:', e.message); }
   const cats = (filters.categoryIds && filters.categoryIds.length)
     ? filters.categoryIds.map(Number)
     : Object.keys(PIPELINES).map(Number);
@@ -538,7 +555,7 @@ function dbRowToBoard(r, stageMeta, userMap = {}) {
     id: r.deal_id, categoryId, pipelineName: PIPELINES[categoryId]?.name || '—',
     stageId: r.stage_id, stageName: stage.name, stageColor: stage.color, isDone, isLost,
     company: r.company_name || '', companyId: r.company_id || null,
-    title: r.deal_title || '', contractNo: r.contract_no || '',
+    title: r.deal_title || '', contractNo: r.contract_no || '', poNo: r.po_no || '', clientContractNo: r.client_contract_no || '',
     deliveryBy, factoryShip, diffDays, onTime, installDate, delivered,
     managerId, manager: resolveUser(managerId, userMap),
     engineerId, engineer: resolveUser(engineerId, userMap),
@@ -605,6 +622,14 @@ async function getBoard(filters = {}) {
 
   const userMap = await getUserMap();
   const rows = dbRows.map(r => dbRowToBoard(r, stageMeta, userMap));
+  // ОРМ (воронка «Расходка»): статус позиций заказа поставщику со склада (Склад → Заказы).
+  try {
+    const orm = rows.filter(r => r.categoryId === 1);
+    if (orm.length) {
+      const po = await require('./stock-orders').statusForDeals(orm);
+      orm.forEach(r => { if (po[r.id]) r.po = po[r.id]; });
+    }
+  } catch (e) { console.warn('po status for deals:', e.message); }
   const funnel = buildFunnel(rows, stageMeta, cats);
 
   // Filter dropdown options are built from the WHOLE pipeline scope (only the
@@ -917,6 +942,7 @@ async function getEditMeta() {
 }
 
 module.exports = {
+  resolveExtraFields,
   F, PIPELINES, DEPARTMENT_LABELS, ENUM_FIELDS, STALE_DAYS, PAY_SUPPLIER_LABELS, CLIENT_PAY_LABELS,
   getEditMeta, getAllStages,
   getBoard, getDealDetail, getChildProcesses, getDealTasks, getDealComments,

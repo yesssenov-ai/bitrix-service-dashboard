@@ -84,6 +84,7 @@ async function computeEnrichment(dealId, children) {
 
 // ── Build the deal-level DB record from a raw Bitrix deal ────────────────────
 async function buildDealRecord(d, ctx) {
+  try { await require('./operational').resolveExtraFields(); } catch (e) { /* поля PO — не критично */ }
   const categoryId = Number(d.__categoryId ?? d.CATEGORY_ID);
   const stageMeta = ctx.stageMeta[categoryId] || await getPipelineStages(categoryId);
   const semantic = stageMeta.byId?.[d.STAGE_ID]?.semantics || 'P';
@@ -100,6 +101,8 @@ async function buildDealRecord(d, ctx) {
     company_id: d.COMPANY_ID ? parseInt(d.COMPANY_ID, 10) : null,
     company_name: d.COMPANY_ID ? (ctx.companyMap[String(d.COMPANY_ID)] || '') : '',
     contract_no: firstOf(d[F.contractNo]) || '',
+    po_no: F.poNo ? String(firstOf(d[F.poNo]) || '') : '',
+    client_contract_no: F.clientContractNo ? String(firstOf(d[F.clientContractNo]) || '') : '',
     contract_date: dateOnly(d[F.contractDate]),
     delivery_by_date: dateOnly(d[F.deliveryByDate]), // "Срок поставки заказа по договору"
     install_date: dateOnly(d[F.installDate]),        // "Дата установки / Начало гарантии" (факт поставки)
@@ -112,7 +115,11 @@ async function buildDealRecord(d, ctx) {
 // Upsert deal-level columns only. Child-sourced fields (factory_ship_date,
 // pay_client, pay_factory, engineer_id) and automation counts are written
 // separately by updateAutomation, so a fast deal-level sync doesn't wipe them.
+let _poCols = null;
 async function upsertDealLevel(r) {
+  if (!_poCols) _poCols = pool.query(`ALTER TABLE ticketsmodule_operational_deals ADD COLUMN IF NOT EXISTS po_no VARCHAR(200);
+    ALTER TABLE ticketsmodule_operational_deals ADD COLUMN IF NOT EXISTS client_contract_no VARCHAR(300)`).catch(e => { _poCols = null; console.warn('op po cols:', e.message); });
+  await _poCols;
   await pool.query(
     `INSERT INTO ticketsmodule_operational_deals
       (deal_id, category_id, stage_id, stage_semantic, opportunity, currency_id, assigned_by_id, department_id,
@@ -125,6 +132,7 @@ async function upsertDealLevel(r) {
     [r.deal_id, r.category_id, r.stage_id, r.stage_semantic, r.opportunity, r.currency_id, r.assigned_by_id, r.department_id,
      r.deal_title, r.company_id, r.company_name, r.contract_no, r.contract_date, r.delivery_by_date, r.comment, r.red_flag, r.date_modify, r.install_date]
   );
+  await pool.query('UPDATE ticketsmodule_operational_deals SET po_no=$2, client_contract_no=$3 WHERE deal_id=$1', [r.deal_id, r.po_no || null, r.client_contract_no || null]).catch(() => {});
 }
 
 // Writes automation counts + the child-sourced enrichment fields.

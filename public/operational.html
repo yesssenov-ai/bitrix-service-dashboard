@@ -299,6 +299,11 @@ body.meeting .apf label{font-size:12px;}
 body.meeting .apr select,body.meeting .apr input{font-size:15px;padding:9px 11px;}
 body.meeting .ap-btn{font-size:14px;padding:9px 14px;}
 body.meeting .chk-label{font-size:15px;}
+.po-chip{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.po-chip.waiting,.po-chip.partial{background:color-mix(in srgb,var(--warn,#e0a940) 14%,transparent);color:var(--warn,#b26a00)}
+.po-chip.stock{background:color-mix(in srgb,var(--good,#2e7d32) 14%,transparent);color:var(--good,#2e7d32)}
+.po-chip.shipped,.po-chip.archived,.po-chip.amb{background:var(--surface-2,#f1f2f4);color:var(--text-3,#6b7280)}
+.po-chip:hover{border-color:currentColor}
 </style>
 </head>
 <body>
@@ -457,6 +462,18 @@ function makeMS(id,{allLabel='Все',searchable=false}={}){
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('.ms')) document.querySelectorAll('.ms-panel.open').forEach(p=>{p.classList.remove('open');p.closest('.ms').classList.remove('ms-open');}); });
 
+// Статус позиций заказа поставщику (Склад → Заказы) для сделок ОРМ.
+function poChip(p){
+  if(!p)return '';
+  if(p.ambiguous)return `<a class="po-chip amb" href="/finance-stock.html?q=${encodeURIComponent(p.poNo)}#orders" target="_blank" onclick="event.stopPropagation()" title="Номер ${esc(p.poNo)} есть в нескольких заказах: ${esc((p.candidates||[]).join(', '))}. Впишите в поле «Номер PO» полное название, напр. «466-Spares-Stock-Agilent»">📦 PO ${esc(p.poNo)}: неоднозначно</a>`;
+  const st={waiting:'⏳ ждём',partial:'⏳ частично',stock:'📦 на складе',shipped:'🚚 отгружено',archived:'✓ отработано'}[p.status]||p.status;
+  const parts=[];
+  if(p.onStock)parts.push('на складе '+p.onStock);
+  if(p.waiting)parts.push('ждём '+p.waiting);
+  if(p.shipped&&p.status!=='archived')parts.push('ушло '+p.shipped);
+  const tip=`Заказ: ${(p.orders||[]).join(', ')}\nПозиций: ${p.lines}, кол-во ${p.qty}\nПришло ${p.arrived}${p.lastArrivedAt?' (последний приход '+p.lastArrivedAt.split('-').reverse().join('.')+')':''}, на складе ${p.onStock}, отгружено ${p.shipped}, ждём ${p.waiting}\nСвязь: ${p.via==='po'?'по номеру PO':'по номеру договора'}`;
+  return `<div><a class="po-chip ${esc(p.status)}" href="/finance-stock.html?q=${encodeURIComponent((p.orders||[])[0]||'')}#orders" target="_blank" onclick="event.stopPropagation()" title="${esc(tip)}">${st}${parts.length?' · '+parts.join(' · '):''}</a></div>`;
+}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmtSum(n){return Math.round(n||0).toLocaleString('ru-RU');}
 function fmtDate(d){if(!d)return '';const p=String(d).slice(0,10).split('-');return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:String(d);}
@@ -667,7 +684,7 @@ function renderRows(rows){
       <td class="flag">${flagIcon(r.flags)}</td>
       <td><span class="stage-pill" style="background:${esc(r.stageColor)}22;color:${esc(r.stageColor)};border:1px solid ${esc(r.stageColor)}55">${esc(r.stageName)}</span></td>
       <td>${flagByCompany(r.company)}${esc(r.company)||'<span class="faint">—</span>'}</td>
-      <td class="title-cell"><div class="t"><a class="deal-link" href="${r.url}" target="_blank" onclick="event.stopPropagation()">${esc(r.contractNo||('#'+r.id))}</a></div><div class="c">${esc(r.title)}</div></td>
+      <td class="title-cell"><div class="t"><a class="deal-link" href="${r.url}" target="_blank" onclick="event.stopPropagation()">${esc(r.contractNo||('#'+r.id))}</a></div><div class="c">${esc(r.title)}</div>${poChip(r.po)}</td>
       <td class="mono ${r.flags.includes('overdue')?'diff-bad':'dim'}">${fmtDate(r.deliveryBy)}</td>
       <td class="mono dim">${fmtDate(r.factoryShip)}</td>
       <td class="num">${diff}</td>

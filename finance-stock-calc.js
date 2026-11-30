@@ -195,6 +195,8 @@ async function syncStock() {
        ON CONFLICT (source) DO UPDATE SET last_sync=NOW(), last_ok_at=NOW(), is_mock=$1, last_error=NULL`, [mock]);
     // После обновления остатков — проверить неснижаемые на критический минимум (аларм).
     try { await checkStockAlarms(); } catch (e) { console.error('checkStockAlarms:', e.message); }
+    // «Заказы (PO)»: сверить позиции заказов с новыми остатками (в фоне).
+    if (!mock) require('./stock-orders').afterStockSync().catch(() => {});
     return { ok: true, count: rows.length, mock };
   } catch (e) {
     await pool.query(

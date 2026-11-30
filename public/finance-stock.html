@@ -110,6 +110,33 @@ tfoot td{position:sticky;bottom:0;background:var(--card);font-weight:700;border-
 .ovwempty{color:var(--text-3);font-size:12.5px;text-align:center;padding:24px 10px}
 #ovwTip{position:fixed;pointer-events:none;z-index:200;background:var(--text);color:var(--card);font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:7px;opacity:0;transition:opacity .08s;white-space:nowrap}
 svg.ovsvg{display:block;width:100%}
+.vtabs{display:flex;gap:6px;margin:14px 16px 0}
+.vtab{font:600 13px var(--font);padding:8px 16px;border-radius:9px;border:1px solid var(--border2);background:var(--card);color:var(--text-2);cursor:pointer}
+.vtab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.po-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:12px 16px}
+.po-filters select,.po-filters input{font:13px var(--font);padding:7px 10px;border:1px solid var(--border2);border-radius:8px;background:var(--card);color:var(--text)}
+.po-kpi{display:flex;gap:10px;flex-wrap:wrap;margin:0 16px}
+.po-kpi div{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:12px;color:var(--text-3);cursor:pointer}
+.po-kpi div b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
+.po-kpi div.on{border-color:var(--accent)}
+.po{border-bottom:1px solid var(--border)}
+.po-h{display:grid;grid-template-columns:18px minmax(170px,1.1fr) minmax(150px,1fr) minmax(120px,1fr) 150px 210px 110px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;font-size:13px}
+.po-h:hover{background:var(--bg2)}
+.po-h .car{color:var(--text-3);transition:transform .15s}.po.open .po-h .car{transform:rotate(90deg)}
+.po-no{font-weight:700;font-size:14px;word-break:break-word}.po-sub{font-size:11.5px;color:var(--text-3)}
+.po-bar{height:7px;border-radius:4px;background:var(--bg2);overflow:hidden;display:flex}
+.po-bar i{display:block;height:100%}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.st.waiting,.st.partial{background:var(--warn-l);color:var(--warn)}
+.st.stock,.st.complete{background:var(--good-l);color:var(--good)}
+.st.shipped,.st.archived{background:var(--bg2);color:var(--text-3)}
+.po-b{display:none;padding:0 14px 14px 44px}.po.open .po-b{display:block}
+.po-b table{width:100%;border-collapse:collapse;font-size:12.5px}
+.po-b th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-3);padding:6px 8px;border-bottom:1px solid var(--border)}
+.po-b td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+.po-b td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.po-ev{margin:0 16px 16px;font-size:12px;color:var(--text-2)}
+.po-ev div{padding:4px 0;border-bottom:1px dashed var(--border)}
 </style>
 </head>
 <body>
@@ -127,6 +154,22 @@ svg.ovsvg{display:block;width:100%}
   </div>
 </header>
 
+<div class="vtabs"><button class="vtab on" id="vtStock" onclick="showView('stock')">Остатки</button><button class="vtab" id="vtOrders" onclick="showView('orders')">Заказы (PO)</button></div>
+<div id="viewOrders" style="display:none">
+  <div class="po-filters">
+    <div><label class="fl">Статус</label><select id="poSt" onchange="renderOrders()">
+      <option value="active">В работе (ждём / частично)</option><option value="complete">Собраны (на складе)</option><option value="shipped">Отправлены</option><option value="archived">До начала отслеживания</option><option value="">Все</option></select></div>
+    <div><label class="fl">Поставщик</label><select id="poSup" onchange="renderOrders()"><option value="">Все</option></select></div>
+    <div><label class="fl">Менеджер</label><select id="poMgr" onchange="renderOrders()"><option value="">Все</option></select></div>
+    <div style="flex:1;min-width:220px"><label class="fl">Поиск (№ заказа / партномер / заказчик / описание)</label><input id="poQ" style="width:100%" placeholder="напр. 466 или G8010" oninput="renderOrders()"></div>
+    <button class="hbtn" id="poRefresh" onclick="refreshOrders()" title="Перечитать файлы размещений из Битрикса и сверить со складом">↻ Файлы и сверка</button>
+  </div>
+  <div class="po-kpi" id="poKpi"></div>
+  <div class="card"><div class="tools" id="poNote"></div><div id="poList"><div class="hint" style="padding:16px">Загрузка…</div></div></div>
+  <div class="card" id="poUnBox" style="display:none"><div class="tools"><b>На складе, но нет в файлах заказов</b><span class="po-sub" id="poUnNote"></span></div><div class="scroll" style="max-height:420px"><table><thead><tr><th>№ заказа (1С)</th><th>Партномер</th><th>Номенклатура</th><th>№ товара</th><th class="num">Кол-во</th><th>ГТД</th></tr></thead><tbody id="poUn"></tbody></table></div></div>
+  <div class="po-ev" id="poEv"></div>
+</div>
+<div id="viewStock">
 <!-- Полоса обзора (по области по умолчанию: Основной склад, счёт 1330) -->
 <div class="ovw">
   <div class="kpis" id="kpis"></div>
@@ -178,6 +221,7 @@ svg.ovsvg{display:block;width:100%}
     </table>
   </div>
 </div>
+</div><!-- /viewStock -->
 
 <script>
 let DATA={rows:[],totals:{},filters:{}};
@@ -463,6 +507,106 @@ function renderExpiry(aging,soon,hasExpiry){
   body.innerHTML='<div class="agbar">'+bar+'</div><div class="agleg">'+leg+'</div>'+list;
   body.querySelectorAll('.es').forEach(s=>{s.addEventListener('mouseenter',e=>{s.style.opacity='.82';ovShow(e,s.dataset.nm+' · <b>'+mln(s.dataset.v)+'</b> млн · '+s.dataset.pc+'%');});s.addEventListener('mousemove',ovMove);s.addEventListener('mouseleave',()=>{s.style.opacity='1';ovHide();});});
 }
+// ── Заказы (PO) ───────────────────────────────────────────────────────────
+let PO=null, PO_KPI='';
+const ST_L={waiting:'В ожидании',partial:'Частично',stock:'На складе',complete:'Собран',shipped:'Отправлен',archived:'До отслеживания',empty:'—'};
+const LST_L={waiting:'В ожидании',partial:'Частично пришла',stock:'На складе',shipped:'Отправлена'};
+const d2=s=>s?s.split('-').reverse().join('.'):'';
+function showView(v){
+  document.getElementById('viewStock').style.display=v==='stock'?'':'none';
+  document.getElementById('viewOrders').style.display=v==='orders'?'':'none';
+  document.getElementById('vtStock').classList.toggle('on',v==='stock');
+  document.getElementById('vtOrders').classList.toggle('on',v==='orders');
+  try{history.replaceState(null,'',v==='orders'?'#orders':location.pathname);}catch(e){}
+  if(v==='orders'&&!PO)loadOrders();
+}
+async function loadOrders(){
+  const {ok,d}=await api('/api/finance/stock/orders');
+  if(!ok){document.getElementById('poList').innerHTML='<div class="hint" style="padding:16px">Ошибка загрузки</div>';return;}
+  PO=d;
+  const sups=[...new Set(d.orders.map(o=>o.supplier).filter(Boolean))].sort();
+  const mgrs=[...new Set(d.orders.flatMap(o=>o.managers))].sort();
+  const fill=(id,arr)=>{const s=document.getElementById(id),v=s.value;s.innerHTML='<option value="">Все</option>'+arr.map(x=>`<option>${esc(x)}</option>`).join('');s.value=v;};
+  fill('poSup',sups);fill('poMgr',mgrs);
+  const m=d.meta||{};
+  document.getElementById('poNote').innerHTML=[
+    m.files_at?'Файлы прочитаны: '+new Date(m.files_at).toLocaleString('ru-RU'):'Файлы ещё не читались — нажмите «↻ Файлы и сверка»',
+    m.match_at?'Сверка со складом: '+new Date(m.match_at).toLocaleString('ru-RU'):'',
+    m.files_error?'<span style="color:var(--bad)">⚠ '+esc(m.files_error)+'</span>':'',
+    m.match_note?'<span style="color:var(--warn)">⚠ '+esc(m.match_note)+'</span>':''].filter(Boolean).join(' · ');
+  const un=d.unmatched||[];
+  document.getElementById('poUnBox').style.display=un.length?'':'none';
+  document.getElementById('poUnNote').textContent=un.length?`${un.length} поз. — проверьте № заказа и партномер в 1С или наличие файла заказа в папке`:'';
+  document.getElementById('poUn').innerHTML=un.map(u=>`<tr><td>${esc(u.orderNo)}</td><td>${esc(u.part)}</td><td>${esc(u.name)}</td><td>${esc(u.itemCode)}</td><td class="num">${u.qty}</td><td>${esc(u.gtd)}</td></tr>`).join('');
+  document.getElementById('poEv').innerHTML=(d.events||[]).length?'<h3 style="font-size:13px;margin:6px 0">Последние уведомления</h3>'+d.events.map(e=>`<div>${new Date(e.at).toLocaleString('ru-RU')} — ${esc(e.text.split('\n')[0])}</div>`).join(''):'';
+  renderOrders();
+}
+function poFilter(o){
+  const st=document.getElementById('poSt').value, sup=document.getElementById('poSup').value, mgr=document.getElementById('poMgr').value;
+  const q=document.getElementById('poQ').value.trim().toLowerCase();
+  if(st==='active'&&!['waiting','partial'].includes(o.status))return false;
+  if(st&&st!=='active'&&o.status!==st)return false;
+  if(sup&&o.supplier!==sup)return false;
+  if(mgr&&!o.managers.includes(mgr))return false;
+  if(q){const hay=[o.poNo,o.supplier,o.fileCustomer,o.name,...o.customers,...o.lines.map(l=>l.part+' '+l.desc+' '+l.contract)].join(' ').toLowerCase();if(!hay.includes(q))return false;}
+  return true;
+}
+// Как в Power BI: внутри заказа — группы по договору (если договоров несколько).
+function poLinesSorted(o){
+  const keys=[...new Set(o.lines.map(l=>(l.contract||'')+' · '+(l.customer||'')))];
+  if(keys.length<2)return o.lines;
+  const out=[];
+  keys.forEach(k=>{ o.lines.filter(l=>((l.contract||'')+' · '+(l.customer||''))===k).forEach((l,i)=>out.push(i?l:{...l,_grp:(k.replace(/^ · /,'')||'Без договора')})); });
+  return out;
+}
+function renderOrders(){
+  if(!PO)return;
+  const all=PO.orders;
+  const cnt=s=>all.filter(o=>s.includes(o.status)).length;
+  document.getElementById('poKpi').innerHTML=[['active','В работе',cnt(['waiting','partial'])],['complete','Собраны',cnt(['complete'])],['shipped','Отправлены',cnt(['shipped'])],['','Всего заказов',all.length]]
+    .map(([k,l,n])=>`<div class="${document.getElementById('poSt').value===k?'on':''}" onclick="document.getElementById('poSt').value='${k}';renderOrders()"><b>${n}</b>${l}</div>`).join('');
+  const list=all.filter(poFilter);
+  if(!list.length){document.getElementById('poList').innerHTML='<div class="hint" style="padding:16px">Заказов нет</div>';return;}
+  document.getElementById('poList').innerHTML=list.map(o=>{
+    const tq=o.qty||1, ship=o.lines.reduce((a,l)=>a+Math.min(l.shipped,l.qty),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0);
+    const wait=Math.max(0,tq-o.arrived);
+    const bar=`<div class="po-bar" title="Отправлено ${ship} · на складе ${stock} · ждём ${wait} из ${o.qty}"><i style="width:${ship/tq*100}%;background:var(--text-4)"></i><i style="width:${stock/tq*100}%;background:var(--good)"></i><i style="width:${wait/tq*100}%;background:var(--warn-l)"></i></div>`;
+    return `<div class="po" id="po-${o.id}">
+      <div class="po-h" onclick="this.parentNode.classList.toggle('open')">
+        <span class="car">▶</span>
+        <div><div class="po-no" title="№ заказа ${esc(o.poNo)}">${esc(o.label||('№ '+o.poNo))}</div><div class="po-sub">${d2(o.date)}</div></div>
+        <div><div>${esc(o.supplier)} · ${esc(o.type||'')}</div><div class="po-sub">${esc(o.customers.join(', ')||o.fileCustomer||'')}</div></div>
+        <div class="po-sub">${esc(o.managers.join(', ')||'менеджер не указан')}</div>
+        <div><span class="st ${o.status}">${ST_L[o.status]||o.status}</span></div>
+        <div>${bar}<div class="po-sub" style="margin-top:3px">пришло ${o.arrived} из ${o.qty} · позиций ${o.lines.length}</div></div>
+        <div class="po-sub">${o.counts.waiting?'⏳ '+o.counts.waiting+' ':''}${o.counts.stock?'📦 '+o.counts.stock+' ':''}${o.counts.shipped?'🚚 '+o.counts.shipped:''}</div>
+      </div>
+      <div class="po-b">${o.error?'<div class="hint" style="color:var(--bad)">Файл не разобран: '+esc(o.error)+'</div>':''}
+        <div class="po-sub" style="margin:4px 0 6px">Файл: ${esc(o.name)}${o.format==='legacy'?' · старый формат (заказчик/менеджер — из текста столбца «договора»)':''}</div>
+        <table><thead><tr><th>№</th><th>Партномер</th><th title="Номенклатурный номер в 1С (когда позиция пришла на склад)">№ товара</th><th>Описание</th><th>Заказчик</th><th>Договор</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n">На складе</th><th>Пришло</th><th class="n">Отправлено</th><th>Ушло</th></tr></thead>
+        <tbody>${poLinesSorted(o).map(l=>(l._grp?`<tr><td colspan="14" style="background:var(--bg2);font-weight:700;font-size:12px">${esc(l._grp)}</td></tr>`:'')+`<tr>
+          <td>${l.no}</td><td style="white-space:nowrap">${esc(l.part)}</td><td class="po-sub" style="white-space:nowrap">${esc(l.itemCode||'—')}</td><td>${esc(l.desc)}</td><td>${esc(l.customer)}</td><td class="po-sub">${esc(l.contract)}</td><td>${esc(l.manager)}</td>
+          <td class="n">${l.qty}</td>
+          <td>${l.pre?'<span class="st archived" title="Заказ старше начала отслеживания и на складе его нет — считаем отработанным, даты неизвестны">до отслеживания</span>':`<span class="st ${l.status}">${LST_L[l.status]||l.status}</span>`}</td>
+          <td class="n">${l.waiting?l.waiting+(l.waitDays!=null?` <span class="po-sub">· ${l.waitDays} дн.</span>`:''):'—'}</td>
+          <td class="n">${l.onStock||'—'}</td>
+          <td style="white-space:nowrap" title="${l.gtd?'ГТД '+esc(l.gtd):''}">${l.arrivedAt?d2(l.arrivedAt)+(l.arrivedSrc==='gtd'?' <span class="po-sub">ГТД</span>':''):'—'}</td>
+          <td class="n">${l.shipped&&!l.pre?l.shipped:'—'}</td>
+          <td style="white-space:nowrap">${l.shippedAt&&!l.pre?d2(l.shippedAt):'—'}</td></tr>`).join('')}</tbody></table>
+      </div></div>`;}).join('');
+}
+async function refreshOrders(){
+  const b=document.getElementById('poRefresh');b.disabled=true;b.textContent='Читаю файлы…';
+  try{const r=await fetch('/api/finance/stock/orders/refresh',{method:'POST'});const d=await r.json();
+    if(!d.ok)alert(d.error||'Ошибка');
+    else{const f=d.files||{},m=d.match||{};
+      const msg=(f.ok?`Файлов: ${f.files}, перечитано ${f.parsed}${f.failed?', не разобрано '+f.failed:''}`:'Файлы: '+(f.error||'ошибка'))+' · '+(m.ok?`сверено позиций ${m.lines}, изменилось ${m.changed}`:'сверка: '+(m.skipped||m.error||'—'));
+      alert(msg);}
+    PO=null;await loadOrders();
+  }catch(e){alert('Ошибка: '+e.message);}
+  finally{b.disabled=false;b.textContent='↻ Файлы и сверка';}
+}
+if(location.hash==='#orders')setTimeout(()=>{const q=new URLSearchParams(location.search).get('q');if(q){document.getElementById('poQ').value=q;document.getElementById('poSt').value='';}showView('orders');},0);
 boot();
 </script>
 <div id="ovwTip"></div>
