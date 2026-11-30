@@ -1007,6 +1007,8 @@ initDB().then(() => {
     // С TG_WEBHOOK_SECRET — вебхук /tg/hook (ставится сам), без него — безопасный long polling.
     // Старый опрос telegram-link-bot (/start <bitrix_id>) выключен: чужой id не секрет.
     require('./tg-bot').start().catch(e => console.error('tg-bot start error:', e.message));
+    // Склад → Заказы: частый лёгкий синк остатков 1С в рабочее время (оперативные уведомления).
+    try { require('./stock-orders').startTicker(); } catch (e) { console.error('po ticker start:', e.message); }
     // ProLab AI грузится лениво (при первом вопросе). Подгружаем его через минуту после
     // старта, когда схлынет пик подключений, — тогда его самопроверка роли только на
     // чтение (PLSAI_READONLY_DATABASE_URL) отпишется в лог сама: «✅ …» или «🚨 …».

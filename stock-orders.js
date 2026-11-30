@@ -680,6 +680,32 @@ async function getStats(year) {
   };
 }
 
+// ── Оперативность: лёгкий синк остатков 1С только ради «Заказов» ───────────────
+// Общий синк финансов (дебет/авансы/склад/cashflow) идёт 5 раз в день. Для заказов
+// этого мало, поэтому в рабочее время (пн–сб 8:00–20:00 по Алматы) отдельно
+// перечитываем ТОЛЬКО остатки склада каждые PO_STOCK_EVERY_MIN минут (по умолч. 20).
+// После синка — сверка и уведомления (afterStockSync вызывается из syncStock).
+// 1С сама нам не сообщает об изменениях, поэтому это опрос; задержка = не больше интервала.
+let _tick = null, _tickBusy = false;
+function startTicker() {
+  if (_tick || process.env.PO_STOCK_EVERY_MIN === '0') return;
+  const every = Math.max(10, Number(process.env.PO_STOCK_EVERY_MIN || 20)) * 60 * 1000;
+  _tick = setInterval(async () => {
+    if (_tickBusy) return;
+    const now = new Date(Date.now() + 5 * 3600e3);              // Алматы UTC+5
+    const h = now.getUTCHours(), dow = now.getUTCDay();
+    if (dow === 0 || h < 8 || h >= 20) return;
+    try {
+      const m = (await pool.query("SELECT last_sync FROM ticketsmodule_onec_meta WHERE source='stock'")).rows[0];
+      if (m && m.last_sync && Date.now() - new Date(m.last_sync) < every * 0.8) return;   // недавно и так синкали
+      _tickBusy = true;
+      const r = await require('./finance-stock-calc').syncStock();
+      if (r && !r.ok) console.warn('po ticker stock sync:', r.error);
+    } catch (e) { console.warn('po ticker:', e.message); }
+    finally { _tickBusy = false; }
+  }, 60 * 1000);
+}
+
 // Полный цикл: файлы → сверка. Для кнопки «Обновить» и таймера.
 async function refreshAll() {
   const files = await syncFiles();
@@ -687,4 +713,4 @@ async function refreshAll() {
   return { files, match };
 }
 
-module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getStats, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };
+module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getStats, startTicker, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };

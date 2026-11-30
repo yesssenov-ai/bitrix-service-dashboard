@@ -173,7 +173,15 @@ async function fetchStockRaw() {
   });
 }
 
-async function syncStock() {
+// Не даём двум синкам склада идти одновременно (общий финансовый синк + частый синк
+// «Заказов» + кнопка «Обновить»): второй вызов получает результат первого.
+let _stockSyncP = null;
+function syncStock() {
+  if (_stockSyncP) return _stockSyncP;
+  _stockSyncP = _syncStock().finally(() => { _stockSyncP = null; });
+  return _stockSyncP;
+}
+async function _syncStock() {
   await ensureSchema();
   const mock = !onecMod.isConfigured();
   try {

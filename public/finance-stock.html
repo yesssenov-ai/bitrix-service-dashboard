@@ -167,11 +167,12 @@ svg.ovsvg{display:block;width:100%}
 .po-cap .t{font:700 11px/1 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--text-2)}
 .po-cap .warn{color:var(--bad)}
 .po-wrap{overflow:auto;max-height:calc(100vh - 230px)}
-.po-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums}
+.po-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums;table-layout:fixed;min-width:1100px}
+.po-t td,.po-t th{overflow:hidden;text-overflow:ellipsis}
 .po-t th{position:sticky;top:0;z-index:2;background:var(--card);text-align:left;font:700 9.5px/1.2 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);padding:9px 9px;border-bottom:1px solid var(--border);white-space:nowrap}
 .po-t th.n,.po-t td.n{text-align:right}
 .po-t td{padding:6px 9px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap;color:var(--text)}
-.po-t td.w{white-space:normal;min-width:200px;max-width:300px;line-height:1.35}
+.po-t td.w{white-space:nowrap}
 .po-t td.m{font-family:var(--f-mono,ui-monospace,monospace);font-size:11.5px;color:var(--text-2)}
 .po-t td.f{color:var(--text-3)}
 .po-t tr.o td{background:var(--bg2);font-weight:600;cursor:pointer;border-bottom-color:var(--border2)}
@@ -191,7 +192,7 @@ svg.ovsvg{display:block;width:100%}
 .po-st.stock,.po-st.complete{color:var(--good)}.po-st.stock i,.po-st.complete i{background:currentColor}
 .po-st.shipped,.po-st.archived{color:var(--text-3)}.po-st.shipped i{background:currentColor;opacity:.55}
 .po-st.archived i{border-style:dashed}
-.po-pb{display:inline-flex;width:56px;height:4px;border-radius:2px;background:var(--border);overflow:hidden;vertical-align:middle;margin-left:8px}
+.po-pb{display:flex;width:70px;height:3px;border-radius:2px;background:var(--border);overflow:hidden;margin:4px 0 0 14px}
 .po-pb i{height:100%}
 .po-z{color:var(--text-4,var(--text-3));font-weight:400}
 .po-ev{margin:0 16px 16px;font-size:11px;color:var(--text-3)}
@@ -234,8 +235,8 @@ svg.ovsvg{display:block;width:100%}
   <div class="po-card" id="poStats" style="display:none"></div>
   <div class="po-card" id="poTable">
     <div class="po-cap"><span class="t">Данные заказов</span><span id="poNote"></span></div>
-    <div class="po-wrap"><table class="po-t"><thead><tr>
-      <th><button class="po-th-ico" id="poFold" onclick="poFoldAll()" title="Развернуть все"></button>Заказ / партномер · № товара</th><th>Поставщик</th><th>Заказчик</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n">На складе</th><th>Приход</th><th>Отгружено</th>
+    <div class="po-wrap"><table class="po-t"><colgroup><col style="width:22%"><col style="width:11%"><col style="width:12%"><col style="width:10%"><col style="width:5%"><col style="width:10.5%"><col style="width:6.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:9.5%"></colgroup><thead><tr>
+      <th><button class="po-th-ico" id="poFold" onclick="poFoldAll()" title="Развернуть все"></button>Заказ / партномер · № товара</th><th>Поставщик</th><th>Заказчик</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n" title="Сейчас на складе">Склад</th><th>Приход</th><th>Отгружено</th>
     </tr></thead><tbody id="poList"><tr><td colspan="10" class="f" style="padding:16px">Загрузка…</td></tr></tbody></table></div>
   </div>
   <div class="po-card" id="poUnBox" style="display:none">
@@ -704,24 +705,24 @@ function renderOrders(){
     const ship=o.lines.reduce((a,l)=>a+Math.min(l.shipped,l.qty),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0), wait=Math.max(0,o.qty-o.arrived);
     const pb=`<span class="po-pb" title="Отгружено ${ship} · на складе ${stock} · ждём ${wait} из ${o.qty}"><i style="width:${ship/tq*100}%;background:var(--text-3);opacity:.45"></i><i style="width:${stock/tq*100}%;background:var(--good)"></i></span>`;
     let h=`<tr class="o${open?' open':''}" onclick="poToggle('${o.id}')">
-      <td><span class="po-car">▶</span> <span class="po-lbl">${esc(o.label||('№ '+o.poNo))}</span><span class="po-d">${d2(o.date)} · ${o.lines.length} поз.</span></td>
-      <td>${esc(o.supplier)}</td><td>${esc(o.customers.join(', ')||o.fileCustomer||'')}</td>
+      <td title="${esc((o.label||'')+' · '+d2(o.date)+' · '+o.lines.length+' поз.')}"><span class="po-car">▶</span> <span class="po-lbl">${esc(o.label||('№ '+o.poNo))}</span><span class="po-d">${d2(o.date)} · ${o.lines.length} поз.</span></td>
+      <td title="${esc(o.supplier)}">${esc(o.supplier)}</td><td title="${esc(o.customers.join(', ')||o.fileCustomer||'')}">${esc(o.customers.join(', ')||o.fileCustomer||'')}</td>
       <td title="${esc(o.managers.join(', '))}">${esc(o.managers.map(m=>m.split(' ')[0]).join(', '))||'<span class="po-z">—</span>'}</td>
-      <td class="n">${fmt(o.qty)}</td><td>${stl(o.status,ST_L[o.status]||o.status)}${pb}</td>
+      <td class="n">${fmt(o.qty)}</td><td>${stl(o.status,ST_L[o.status]||o.status)}<div>${pb}</div></td>
       <td class="n">${z(wait)}</td><td class="n">${z(stock)}</td><td></td><td>${ship?fmt(ship):'<span class="po-z">—</span>'}</td></tr>`;
     if(open){
       const grouped=poLinesSorted(o).some(x=>x.g);
       if(o.error)h+=`<tr class="g"><td colspan="10" style="color:var(--bad)">Файл не разобран: ${esc(o.error)}</td></tr>`;
       h+=poLinesSorted(o).map(x=>{
-        if(x.g)return `<tr class="g"><td colspan="10">${esc(x.g)}</td></tr>`;
+        if(x.g)return `<tr class="g"><td colspan="10" title="${esc(x.g)}">${esc(x.g)}</td></tr>`;
         const l=x.l;
         const st=l.pre?stl('archived','До отслеживания'):stl(l.status,LST_L[l.status]||l.status);
-        return `<tr class="l"><td class="m" title="${l.itemCode?'№ товара в 1С: '+esc(l.itemCode):''}">${esc(l.part)}${l.itemCode?`<div class="po-d" style="margin:2px 0 0">${esc(l.itemCode)}</div>`:''}</td><td class="w" colspan="2">${esc(l.desc)}${!grouped&&(l.contract||l.customer)?`<div class="po-d" style="margin:2px 0 0">${esc([l.contract,l.customer].filter(Boolean).join(' · '))}</div>`:''}</td><td>${esc(l.manager)||'<span class="po-z">—</span>'}</td>
+        return `<tr class="l"><td class="m" title="${l.itemCode?'№ товара в 1С: '+esc(l.itemCode):''}">${esc(l.part)}${l.itemCode?`<div class="po-d" style="margin:2px 0 0">${esc(l.itemCode)}</div>`:''}</td><td class="w" colspan="2" title="${esc(l.desc)}${l.contract||l.customer?'\n'+esc([l.contract,l.customer].filter(Boolean).join(' · ')):''}">${esc(l.desc)}${!grouped&&(l.contract||l.customer)?`<div class="po-d" style="margin:2px 0 0">${esc([l.contract,l.customer].filter(Boolean).join(' · '))}</div>`:''}</td><td title="${esc(l.manager)}">${esc(l.manager)||'<span class="po-z">—</span>'}</td>
           <td class="n">${fmt(l.qty)}</td><td>${st}</td>
           <td class="n">${l.waiting?fmt(l.waiting)+(l.waitDays!=null?`<span class="po-d">${l.waitDays} дн.</span>`:''):'<span class="po-z">—</span>'}</td>
           <td class="n">${z(l.onStock)}</td>
-          <td title="${l.gtd?'ГТД '+esc(l.gtd):''}">${l.arrivedAt?d2(l.arrivedAt)+(l.arrivedSrc==='gtd'?'<span class="po-d">ГТД</span>':''):'<span class="po-z">—</span>'}</td>
-          <td>${!l.pre&&l.shipped?fmt(l.shipped)+(l.shippedAt?'<span class="po-d">'+d2(l.shippedAt)+'</span>':''):'<span class="po-z">—</span>'}</td>
+          <td title="${l.arrivedAt?(l.arrivedSrc==='gtd'?'Дата из ГТД ':'Дата появления в 1С ')+(l.gtd?esc(l.gtd):''):''}">${l.arrivedAt?d2(l.arrivedAt):'<span class="po-z">—</span>'}</td>
+          <td title="${l.shippedAt?'ушло '+d2(l.shippedAt):''}">${!l.pre&&l.shipped?fmt(l.shipped)+(l.shippedAt?'<span class="po-d" style="margin-left:6px">'+d2(l.shippedAt).slice(0,5)+'</span>':''):'<span class="po-z">—</span>'}</td>
           </tr>`;
       }).join('');
     }
