@@ -145,6 +145,10 @@ router.get('/stock/orders', requireModuleApi('STOCK'), async (req, res) => {
   try { res.set('Cache-Control', 'no-store'); res.json(await require('../stock-orders').getBoard()); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+router.get('/stock/orders/stats', requireModuleApi('STOCK'), async (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); res.json(await require('../stock-orders').getStats(req.query.year)); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 let pobusy = false;
 router.post('/stock/orders/refresh', requireModuleApi('STOCK'), async (req, res) => {
   if (pobusy) return res.json({ ok: false, error: 'Уже обновляется — подождите' });

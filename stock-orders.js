@@ -86,6 +86,9 @@ function ensure() {
       UNIQUE (file_id, line_key));
     CREATE INDEX IF NOT EXISTS idx_po_lines_key ON ticketsmodule_po_lines(part_norm);
     ALTER TABLE ticketsmodule_po_lines ADD COLUMN IF NOT EXISTS item_code VARCHAR(80);   -- № товара (НоменклатурныйНомер 1С)
+    ALTER TABLE ticketsmodule_po_lines ADD COLUMN IF NOT EXISTS line_total NUMERIC;       -- сумма строки (Total из файла)
+    ALTER TABLE ticketsmodule_po_lines ADD COLUMN IF NOT EXISTS currency VARCHAR(5);
+    ALTER TABLE ticketsmodule_po_files ADD COLUMN IF NOT EXISTS parser_ver INT DEFAULT 1;
     CREATE TABLE IF NOT EXISTS ticketsmodule_po_group_notified (
       file_id BIGINT, customer VARCHAR(300), at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (file_id, customer));
     CREATE TABLE IF NOT EXISTS ticketsmodule_po_events (
@@ -113,7 +116,11 @@ function parseName(fileName) {
 }
 
 // ── Разбор Excel ─────────────────────────────────────────────────────────────
+const PARSER_VER = 2;   // поднять — все файлы перечитаются (2: суммы и валюта)
 const COLS = {
+  total: /^total(?!\s*with)/i,
+  unit: /^(unit\s*net|price)/i,
+  currency: /^currency|^валюта/i,
   part: /^(product\s*number|cat\.?\s*number|каталож|part\s*n)/i,
   desc: /^(description|описание|наименование на русском)/i,
   qty: /^(qty|quantity|кол-?во)/i,
@@ -142,12 +149,16 @@ function splitLegacy(text) {
   const toks = String(text || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
   let manager = '';
   const rest = [];
-  for (const t of toks) {
+  for (let t of toks) {
     const k = t.split(/\s+/)[0].toLowerCase();
     if (!manager && MANAGER_ALIASES[k] && t.split(/\s+/).length <= 2) { manager = t; continue; }
-    rest.push(t);
+    // «NOBEL Бахытгуль», «… Akgulim» — имя менеджера в конце токена.
+    const w = t.split(/\s+/), lk = (w[w.length - 1] || '').toLowerCase();
+    if (!manager && w.length > 1 && MANAGER_ALIASES[lk]) { manager = w.pop(); t = w.join(' '); }
+    t = t.replace(/^для\s+/i, '').trim();
+    if (t) rest.push(t);
   }
-  const isContract = t => /^(спец|дс(?=[\s№.]|$)|д\/с|договор|доп|№|контракт|po\s|p\.o\.|\d)/i.test(t);
+  const isContract = t => /^(спец|дс(?=[\s№.]|$)|д\/с|договор|доп|№|контракт|приложени|p[oо]\s|р[оo]\s|p\.o\.|kz-|\d)/i.test(t);
   return { manager, customer: rest.filter(t => !isContract(t)).join(', '), contract: rest.filter(isContract).join(', ') };
 }
 function parseWorkbook(buffer) {
@@ -159,8 +170,12 @@ function parseWorkbook(buffer) {
     if (!h) continue;
     const { idx } = h;
     const std = idx.customer != null || idx.manager != null;
+    // Валюта: из заголовка «Total US$ / CHF / GBP / EUR» или «Price,EUR», иначе — столбец Currency.
+    const hdr = (rows[h.row] || []).map(v => String(v == null ? '' : v));
+    const curOf = t => /US\$|USD/i.test(t) ? 'USD' : /CHF/i.test(t) ? 'CHF' : /GBP|£/i.test(t) ? 'GBP' : /EUR|€/i.test(t) ? 'EUR' : /KZT|тенге|₸/i.test(t) ? 'KZT' : /RUB|руб/i.test(t) ? 'RUB' : '';
+    const hdrCur = curOf((idx.total != null ? hdr[idx.total] : '') + ' ' + (idx.unit != null ? hdr[idx.unit] : ''));
     const out = [];
-    let last = { contract: '', customer: '', manager: '', legacy: '' }, empty = 0;
+    let last = { contract: '', customer: '', manager: '', legacy: '', currency: '' }, empty = 0;
     for (let i = h.row + 1; i < rows.length && empty < 40; i++) {
       const r = rows[i] || [];
       const part = String(r[idx.part] == null ? '' : r[idx.part]).trim();
@@ -173,9 +188,21 @@ function parseWorkbook(buffer) {
       for (const k of ['contract', 'customer', 'manager', 'legacy']) { const v = cell(k); if (v) last[k] = v; }
       let contract = last.contract, customer = last.customer, manager = last.manager;
       if (!std && last.legacy) { const l = splitLegacy(last.legacy); contract = l.contract || last.legacy; customer = l.customer; manager = l.manager; }
-      out.push({ part, desc: cell('desc'), qty, contract, customer, manager });
+      let total = idx.total != null ? num(r[idx.total]) : NaN;
+      const unit = idx.unit != null ? num(r[idx.unit]) : NaN;
+      if (!(total > 0) && unit > 0) total = unit * qty;
+      const cc = curOf(cell('currency')) || (cell('currency') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      if (cc) last.currency = cc;
+      const cur = hdrCur || cc || last.currency || '';
+      out.push({ part, desc: cell('desc'), qty, contract, customer, manager, total: total > 0 ? Math.round(total * 100) / 100 : null, currency: total > 0 ? (cur || null) : null });
     }
-    if (out.length) return { format: std ? 'std' : 'legacy', lines: out };
+    if (out.length) {
+      // Строки без валюты — валюта, которая чаще всего встречается в этом файле.
+      const cnt = {}; out.forEach(l => { if (l.currency) cnt[l.currency] = (cnt[l.currency] || 0) + 1; });
+      const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+      if (top) out.forEach(l => { if (l.total && !l.currency) l.currency = top; });
+      return { format: std ? 'std' : 'legacy', lines: out };
+    }
   }
   return { format: null, lines: [] };
 }
@@ -226,8 +253,8 @@ async function syncFiles() {
           seen.add(Number(f.ID));
           const nm = parseName(f.NAME);
           if (!nm || !nm.poNo) continue;
-          const cur = (await pool.query('SELECT bx_updated, error FROM ticketsmodule_po_files WHERE file_id=$1', [f.ID])).rows[0];
-          if (cur && cur.bx_updated === String(f.UPDATE_TIME) && !cur.error) continue;
+          const cur = (await pool.query('SELECT bx_updated, error, parser_ver FROM ticketsmodule_po_files WHERE file_id=$1', [f.ID])).rows[0];
+          if (cur && cur.bx_updated === String(f.UPDATE_TIME) && !cur.error && Number(cur.parser_ver) >= PARSER_VER) continue;
           try {
             const info = await b24('disk.file.get', { id: f.ID });
             const url = info && info.result && info.result.DOWNLOAD_URL;
@@ -265,10 +292,10 @@ async function saveFile(f, supplier, year, nm, wb) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query(`INSERT INTO ticketsmodule_po_files (file_id, name, supplier, year, po_no, po_type, file_customer, po_date, format, bx_updated, parsed_at, error, removed)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),NULL,FALSE)
-      ON CONFLICT (file_id) DO UPDATE SET name=$2, supplier=$3, year=$4, po_no=$5, po_type=$6, file_customer=$7, po_date=$8, format=$9, bx_updated=$10, parsed_at=NOW(), error=NULL, removed=FALSE`,
-      [f.ID, f.NAME, supplier, year, nm.poNo, nm.poType, nm.fileCustomer, nm.date, wb.format, String(f.UPDATE_TIME)]);
+    await client.query(`INSERT INTO ticketsmodule_po_files (file_id, name, supplier, year, po_no, po_type, file_customer, po_date, format, bx_updated, parsed_at, error, removed, parser_ver)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),NULL,FALSE,$11)
+      ON CONFLICT (file_id) DO UPDATE SET name=$2, supplier=$3, year=$4, po_no=$5, po_type=$6, file_customer=$7, po_date=$8, format=$9, bx_updated=$10, parsed_at=NOW(), error=NULL, removed=FALSE, parser_ver=$11`,
+      [f.ID, f.NAME, supplier, year, nm.poNo, nm.poType, nm.fileCustomer, nm.date, wb.format, String(f.UPDATE_TIME), PARSER_VER]);
     const occ = {}, keys = [];
     const fileCust = /^stock$/i.test(nm.fileCustomer) ? '' : nm.fileCustomer;
     for (let i = 0; i < wb.lines.length; i++) {
@@ -277,10 +304,10 @@ async function saveFile(f, supplier, year, nm, wb) {
       occ[pn] = (occ[pn] || 0) + 1;
       const key = pn + '#' + occ[pn];
       keys.push(key);
-      await client.query(`INSERT INTO ticketsmodule_po_lines (file_id, line_key, line_no, part_no, part_norm, description, qty, contract, customer, manager, manager_full)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-        ON CONFLICT (file_id, line_key) DO UPDATE SET line_no=$3, part_no=$4, part_norm=$5, description=$6, qty=$7, contract=$8, customer=$9, manager=$10, manager_full=$11`,
-        [f.ID, key, i + 1, l.part, pn, l.desc || '', l.qty, l.contract || '', l.customer || fileCust || (/^stock$/i.test(nm.fileCustomer) ? 'Склад' : ''), l.manager || '', managerFull(l.manager)]);
+      await client.query(`INSERT INTO ticketsmodule_po_lines (file_id, line_key, line_no, part_no, part_norm, description, qty, contract, customer, manager, manager_full, line_total, currency)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+        ON CONFLICT (file_id, line_key) DO UPDATE SET line_no=$3, part_no=$4, part_norm=$5, description=$6, qty=$7, contract=$8, customer=$9, manager=$10, manager_full=$11, line_total=$12, currency=$13`,
+        [f.ID, key, i + 1, l.part, pn, l.desc || '', l.qty, l.contract || '', l.customer || fileCust || (/^stock$/i.test(nm.fileCustomer) ? 'Склад' : ''), l.manager || '', managerFull(l.manager), l.total, l.currency]);
     }
     await client.query('DELETE FROM ticketsmodule_po_lines WHERE file_id=$1 AND NOT (line_key = ANY($2::varchar[]))', [f.ID, keys]);
     await client.query('COMMIT');
@@ -574,6 +601,85 @@ async function statusForDeals(deals) {
   return out;
 }
 
+// Варианты написания заказчика → одно имя (для статистики; в таблице — как в файле).
+const CUSTOMER_CANON = [
+  [/^(stock|склад)$/i, 'Склад (Stock)'],
+  [/^(sgs|сжс)(?=[\s,.]|$)/i, 'SGS'],
+  [/жгок|zhgok/i, 'ЖГОК'],
+  [/^(тшо|tco)(?=[\s,.]|$)/i, 'ТШО (TCO)'],
+  [/казцинк|kazzinc/i, 'Казцинк'],
+  [/^(вцм|vcm)$/i, 'ВЦМ (VCM)'],
+  [/^(кфк|kfk)$/i, 'КФК (KFK)'],
+  [/назарбаев|^nu$/i, 'Назарбаев Университет'],
+  [/балтик|baltic/i, 'Балтик Контрол'],
+  [/^(kal|алюминий казахстана)/i, 'Алюминий Казахстана (KAL)'],
+  [/^(тц|для тц|prolabtraining)$/i, 'Тренинг-центр'],
+  [/^(pls|prolabsupport)$/i, 'ProLabSupport'],
+  [/^(als)(?=[\s,.]|$)/i, 'ALS'],
+  [/химфарм|chimpharm/i, 'Химфарм'],
+  [/kaznu|казну/i, 'КазНУ'],
+];
+const canonCustomer = s => { const t = String(s || '').trim(); if (!t) return ''; for (const [re, n] of CUSTOMER_CANON) if (re.test(t)) return n; return t; };
+
+// ── Статистика по заказам ────────────────────────────────────────────────────
+// Суммы — в валюте заказа (курсы не пересчитываем): USD / EUR / CHF / GBP отдельно.
+// Строка без валюты получает основную валюту своего поставщика.
+async function getStats(year) {
+  await ensure();
+  const { rows: files } = await pool.query('SELECT * FROM ticketsmodule_po_files WHERE NOT removed AND error IS NULL');
+  const fy = year && year !== 'all' ? files.filter(f => Number(f.year) === Number(year) || (f.po_date && new Date(f.po_date).getUTCFullYear() === Number(year))) : files;
+  const fById = Object.fromEntries(fy.map(f => [String(f.file_id), f]));
+  const { rows: all } = await pool.query('SELECT * FROM ticketsmodule_po_lines');
+  const lines = all.filter(l => fById[String(l.file_id)]);
+  // Основная валюта поставщика.
+  const supCur = {};
+  all.forEach(l => { const f = files.find(x => String(x.file_id) === String(l.file_id)); if (f && l.currency) { const m = supCur[f.supplier] = supCur[f.supplier] || {}; m[l.currency] = (m[l.currency] || 0) + 1; } });
+  const curOf = (l, f) => l.currency || (supCur[f.supplier] ? Object.keys(supCur[f.supplier]).sort((a, b) => supCur[f.supplier][b] - supCur[f.supplier][a])[0] : '') || '—';
+  const addAmt = (o, cur, v) => { if (v > 0) o[cur] = (o[cur] || 0) + v; };
+  const totals = { orders: fy.length, lines: lines.length, qty: 0, amount: {}, waitingQty: 0, waitingAmount: {}, onStockQty: 0, suppliers: new Set(fy.map(f => f.supplier)).size };
+  const custName = {};
+  const grp = () => ({ orders: new Set(), lines: 0, qty: 0, arrived: 0, amount: {}, lead: [] });
+  const byCust = {}, bySup = {}, byMgr = {}, byPart = {}, byMonth = {}, byType = {};
+  const waitingOld = [];
+  const now = Date.now();
+  for (const l of lines) {
+    const f = fById[String(l.file_id)];
+    const qty = Number(l.qty) || 0, amt = Number(l.line_total) || 0, cur = curOf(l, f), s = lineStatus(l);
+    totals.qty += qty; addAmt(totals.amount, cur, amt);
+    if (!l.pre_tracking && s.waiting > 0) { totals.waitingQty += s.waiting; addAmt(totals.waitingAmount, cur, qty ? amt * s.waiting / qty : 0);
+      if (f.po_date) waitingOld.push({ order: f.name, part: l.part_no, desc: l.description, customer: l.customer, qty: s.waiting, days: Math.floor((now - new Date(f.po_date)) / 86400000) }); }
+    totals.onStockQty += s.onStock;
+    const lead = !l.pre_tracking && l.arrived_at && f.po_date ? Math.round((new Date(l.arrived_at) - new Date(f.po_date)) / 86400000) : null;
+    const put = (map, key) => { if (!key) return; const g = map[key] = map[key] || grp(); g.orders.add(String(l.file_id)); g.lines++; g.qty += qty; g.arrived += Math.min(s.arrived, qty); addAmt(g.amount, cur, amt); if (lead != null && lead >= 0 && lead < 730) g.lead.push(lead); };
+    const cn = canonCustomer(l.customer);
+    const ck = cn.toUpperCase().replace(/\s+/g, ' ');
+    if (ck) { custName[ck] = custName[ck] || {}; custName[ck][cn] = (custName[ck][cn] || 0) + 1; }
+    put(byCust, ck); put(bySup, f.supplier); put(byMgr, l.manager_full || l.manager); put(byType, f.po_type || '—');
+    const pk = l.part_norm; if (pk) { put(byPart, pk); const g = byPart[pk]; g.part = g.part || l.part_no; g.desc = g.desc || l.description; g.custs = g.custs || new Set(); if (ck) g.custs.add(ck); }
+    if (f.po_date) { const m = new Date(f.po_date).toISOString().slice(0, 7); put(byMonth, m); }
+  }
+  const med = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const out = (map, nameOf) => Object.entries(map).map(([k, g]) => ({ key: k, name: nameOf ? nameOf(k, g) : k, orders: g.orders.size, lines: g.lines, qty: g.qty, arrived: g.arrived, amount: g.amount, leadMedian: med(g.lead), leadN: g.lead.length, extra: g.custs ? { part: g.part, desc: g.desc, customers: g.custs.size } : undefined }));
+  const nameCust = k => { const m = custName[k] || {}; return Object.keys(m).sort((a, b) => m[b] - m[a])[0] || k; };
+  const usd = g => g.amount.USD || 0;
+  const years = [...new Set(files.map(f => f.po_date ? new Date(f.po_date).getUTCFullYear() : f.year).filter(Boolean))].sort();
+  const allLead = lines.map(l => { const f = fById[String(l.file_id)]; return !l.pre_tracking && l.arrived_at && f.po_date ? Math.round((new Date(l.arrived_at) - new Date(f.po_date)) / 86400000) : null; }).filter(v => v != null && v >= 0 && v < 730);
+  totals.customers = Object.keys(byCust).length;
+  totals.leadMedian = med(allLead); totals.leadN = allLead.length;
+  return {
+    year: year || 'all', years, totals,
+    customers: out(byCust, nameCust).sort((a, b) => b.orders - a.orders || b.lines - a.lines),
+    suppliers: out(bySup).sort((a, b) => b.orders - a.orders),
+    managers: out(byMgr).sort((a, b) => b.orders - a.orders),
+    types: out(byType).sort((a, b) => b.orders - a.orders),
+    partsOrdered: out(byPart).sort((a, b) => b.qty - a.qty).slice(0, 25),
+    partsDelivered: out(byPart).filter(p => p.arrived > 0).sort((a, b) => b.arrived - a.arrived).slice(0, 25),
+    months: out(byMonth).sort((a, b) => a.key.localeCompare(b.key)),
+    waitingOldest: waitingOld.sort((a, b) => b.days - a.days).slice(0, 15),
+    topByUsd: out(byCust, nameCust).filter(c => usd(c) > 0).sort((a, b) => usd(b) - usd(a)).slice(0, 15),
+  };
+}
+
 // Полный цикл: файлы → сверка. Для кнопки «Обновить» и таймера.
 async function refreshAll() {
   const files = await syncFiles();
@@ -581,4 +687,4 @@ async function refreshAll() {
   return { files, match };
 }
 
-module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };
+module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getStats, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };

@@ -114,6 +114,39 @@ svg.ovsvg{display:block;width:100%}
 .vtab{font:600 12px/1 var(--font);letter-spacing:.02em;padding:10px 14px;border:none;border-bottom:2px solid transparent;background:none;color:var(--text-3);cursor:pointer;margin-bottom:-1px}
 .vtab:hover{color:var(--text)}
 .vtab.on{color:var(--text);border-bottom-color:var(--accent)}
+.po-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--border2);border-radius:6px;background:var(--card);color:var(--text-3);cursor:pointer;padding:0}
+.po-ico:hover{color:var(--accent);border-color:var(--accent)}
+.po-ico.on{color:#fff;background:var(--accent);border-color:var(--accent)}
+.po-ico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.po-ico.txt{width:auto;padding:0 11px;gap:7px;font:600 11.5px/1 var(--font)}
+.po-th-ico{background:none;border:none;padding:0;margin-right:6px;color:var(--text-3);cursor:pointer;vertical-align:-3px}
+.po-th-ico:hover{color:var(--accent)}
+.po-th-ico svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* статистика */
+.ps-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--border)}
+.ps-k>div{padding:12px 14px;border-right:1px solid var(--border)}
+.ps-k>div:last-child{border-right:none}
+.ps-k .l{font:700 9.5px/1 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.ps-k .v{font:700 19px/1.1 var(--font);margin-top:7px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.ps-k .s{font-size:11px;color:var(--text-3);margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.4}
+.ps-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.ps-p{padding:12px 14px 14px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-width:0}
+.ps-p:nth-child(2n){border-right:none}
+.ps-p.full{grid-column:1/-1;border-right:none}
+.ps-p h4{margin:0 0 10px;font:700 10px/1 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);display:flex;gap:8px;align-items:baseline}
+.ps-p h4 span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--text-3);font-size:11px}
+.ps-r{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(50px,1fr) 205px;gap:10px;align-items:center;font-size:11.5px;padding:3px 0}
+.ps-r .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ps-r .b{height:5px;border-radius:3px;background:var(--border);overflow:hidden}
+.ps-r .b i{display:block;height:100%;background:var(--accent);opacity:.85}
+.ps-r .v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--text-2);text-align:right}
+.ps-r .v b{color:var(--text);font-weight:700}
+.ps-m{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.ps-m .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.ps-m .c i{display:block;width:100%;max-width:26px;background:var(--accent);opacity:.8;border-radius:2px 2px 0 0}
+.ps-m .c span{font-size:9.5px;color:var(--text-3);white-space:nowrap}
+.ps-m .c b{font-size:10px;font-weight:600;color:var(--text-2)}
+@media(max-width:1100px){.ps-g{grid-template-columns:1fr}.ps-p{border-right:none}}
 /* ── Заказы (PO): компактная матрица в духе Power BI ── */
 #viewOrders{font-size:12px}
 .po-bar2{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:12px 16px 0}
@@ -186,13 +219,16 @@ svg.ovsvg{display:block;width:100%}
     <div><label class="fl">Поставщик</label><select id="poSup" onchange="renderOrders()"><option value="">Все</option></select></div>
     <div><label class="fl">Менеджер</label><select id="poMgr" onchange="renderOrders()"><option value="">Все</option></select></div>
     <div style="flex:1;min-width:220px"><label class="fl">Поиск</label><input id="poQ" style="width:100%" placeholder="№ заказа, партномер, заказчик, договор, описание" oninput="renderOrders()"></div>
-    <div style="display:flex;gap:6px"><button class="po-btn" onclick="poExpand(true)" title="Раскрыть все">Раскрыть</button><button class="po-btn" onclick="poExpand(false)" title="Свернуть все">Свернуть</button>
-    <button class="po-btn" id="poRefresh" onclick="refreshOrders()" title="Перечитать файлы размещений из Битрикса и сверить со складом">Обновить файлы и сверку</button></div>
+    <div style="display:flex;gap:6px">
+      <button class="po-ico txt" id="poStatsBtn" onclick="togglePoStats()" title="Статистика по заказам"><svg viewBox="0 0 16 16"><path d="M2 14h12M4 11V7M7 11V3M10 11V6M13 11V9"/></svg>Статистика</button>
+      <button class="po-ico" id="poRefresh" onclick="refreshOrders()" title="Перечитать файлы размещений из Битрикса и сверить со складом"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button>
+    </div>
   </div>
-  <div class="po-card">
+  <div class="po-card" id="poStats" style="display:none"></div>
+  <div class="po-card" id="poTable">
     <div class="po-cap"><span class="t">Данные заказов</span><span id="poNote"></span></div>
     <div class="po-wrap"><table class="po-t"><thead><tr>
-      <th>Заказ / партномер · № товара</th><th>Поставщик</th><th>Заказчик</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n">На складе</th><th>Приход</th><th>Отгружено</th>
+      <th><button class="po-th-ico" id="poFold" onclick="poFoldAll()" title="Развернуть все"></button>Заказ / партномер · № товара</th><th>Поставщик</th><th>Заказчик</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n">На складе</th><th>Приход</th><th>Отгружено</th>
     </tr></thead><tbody id="poList"><tr><td colspan="10" class="f" style="padding:16px">Загрузка…</td></tr></tbody></table></div>
   </div>
   <div class="po-card" id="poUnBox" style="display:none">
@@ -587,6 +623,58 @@ function poFilter(o){
 }
 function setPoSt(k){PO_ST=k;renderOrders();}
 function poExpand(on){ if(!PO)return; PO_OPEN=on?new Set(PO.orders.filter(poFilter).map(o=>o.id)):new Set(); renderOrders(); }
+const IC_UNFOLD='<svg viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3"/></svg>', IC_FOLD='<svg viewBox="0 0 16 16"><path d="M5 3l3 3 3-3M5 13l3-3 3 3"/></svg>';
+function poFoldAll(){ if(!PO)return; const vis=PO.orders.filter(poFilter); const anyOpen=vis.some(o=>PO_OPEN.has(o.id)); poExpand(!anyOpen); }
+function poFoldIcon(){ const b=document.getElementById('poFold'); if(!b||!PO)return; const open=PO.orders.filter(poFilter).some(o=>PO_OPEN.has(o.id)); b.innerHTML=open?IC_FOLD:IC_UNFOLD; b.title=open?'Свернуть все':'Развернуть все'; }
+// ── Статистика ──
+let PS=null, PS_YEAR='all';
+function togglePoStats(force){
+  const on=force!=null?force:document.getElementById('poStats').style.display==='none';
+  document.getElementById('poStats').style.display=on?'':'none';
+  document.getElementById('poTable').style.display=on?'none':'';
+  document.getElementById('poStatsBtn').classList.toggle('on',on);
+  if(on)loadPoStats();
+}
+async function loadPoStats(){
+  const box=document.getElementById('poStats');
+  if(!PS||PS.year!==PS_YEAR)box.innerHTML='<div class="po-cap"><span class="t">Статистика</span><span>Считаю…</span></div>';
+  const {ok,d}=await api('/api/finance/stock/orders/stats?year='+encodeURIComponent(PS_YEAR));
+  if(!ok){box.innerHTML='<div class="po-cap"><span class="t">Статистика</span><span class="warn">Ошибка загрузки</span></div>';return;}
+  PS=d; renderPoStats();
+}
+const CUR_ORD=['USD','EUR','CHF','GBP','KZT','RUB'];
+function amt(a,max){ a=a||{}; const ks=Object.keys(a).filter(k=>a[k]>0).sort((x,y)=>(CUR_ORD.indexOf(x)+1||99)-(CUR_ORD.indexOf(y)+1||99)); return ks.slice(0,max||9).map(k=>`${fmt(a[k])} ${k==='—'?'(валюта не указана)':k}`).join(' · ')||'—'; }
+function psBars(list,val,label,right,n){
+  list=(list||[]).slice(0,n||12); const mx=Math.max(1,...list.map(val));
+  return list.map(x=>`<div class="ps-r"><span class="n" title="${esc(label(x))}">${esc(label(x))}</span><span class="b"><i style="width:${Math.max(2,val(x)/mx*100)}%"></i></span><span class="v">${right(x)}</span></div>`).join('')||'<div class="f">Нет данных</div>';
+}
+function renderPoStats(){
+  const d=PS, t=d.totals, box=document.getElementById('poStats');
+  const yrs=['all',...d.years.map(String)];
+  const seg=`<div class="po-seg">${yrs.map(y=>`<button class="${String(PS_YEAR)===y?'on':''}" onclick="PS_YEAR='${y}';loadPoStats()">${y==='all'?'Все годы':y}</button>`).join('')}</div>`;
+  const months=d.months.slice(-24), mmx=Math.max(1,...months.map(m=>m.orders));
+  const MN=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+  box.innerHTML=`<div class="po-cap"><span class="t">Статистика заказов</span>${seg}<span>суммы — в валюте заказа, без пересчёта курсов</span></div>
+  <div class="ps-k">
+    <div><div class="l">Заказов</div><div class="v">${fmt(t.orders)}</div><div class="s">поставщиков ${t.suppliers} · заказчиков ${t.customers}</div></div>
+    <div><div class="l">Позиций</div><div class="v">${fmt(t.lines)}</div><div class="s">единиц ${fmt(t.qty)}</div></div>
+    <div><div class="l">Сумма заказов</div><div class="v" style="font-size:15px">${amt(t.amount,2)}</div><div class="s">${amt(Object.fromEntries(Object.entries(t.amount).filter(([k])=>!['USD','EUR'].includes(k))))}</div></div>
+    <div><div class="l">Ждём (ещё не пришло)</div><div class="v">${fmt(t.waitingQty)}</div><div class="s">${amt(t.waitingAmount,3)}</div></div>
+    <div><div class="l">На складе сейчас</div><div class="v">${fmt(t.onStockQty)}</div><div class="s">ед. по заказам</div></div>
+    <div><div class="l">Срок поставки</div><div class="v">${t.leadMedian!=null?t.leadMedian+' дн.':'—'}</div><div class="s">медиана: от заказа до прихода${t.leadN?' · по '+t.leadN+' поз.':''}</div></div>
+  </div>
+  <div class="ps-g">
+    <div class="ps-p"><h4>Заказчики<span>по числу заказов</span></h4>${psBars(d.customers,x=>x.orders,x=>x.name,x=>`<b>${x.orders}</b> зак. · ${x.lines} поз.`,14)}</div>
+    <div class="ps-p"><h4>Заказчики<span>по сумме, USD</span></h4>${psBars(d.topByUsd,x=>x.amount.USD||0,x=>x.name,x=>`<b>${fmt(x.amount.USD)}</b> USD`,14)}</div>
+    <div class="ps-p full"><h4>Динамика<span>заказов по месяцам</span></h4><div class="ps-m">${months.map(m=>{const [y,mo]=m.key.split('-');return `<div class="c" title="${MN[+mo-1]} ${y}: ${m.orders} заказов, ${m.lines} позиций · ${amt(m.amount)}"><b>${m.orders}</b><i style="height:${Math.max(3,m.orders/mmx*86)}px"></i><span>${MN[+mo-1]}${mo==='01'||m===months[0]?' '+y.slice(2):''}</span></div>`;}).join('')||'<div class="f">Нет дат</div>'}</div></div>
+    <div class="ps-p"><h4>Поставщики<span>заказы · сумма · срок поставки</span></h4>${psBars(d.suppliers,x=>x.orders,x=>x.name,x=>`<b>${x.orders}</b> · ${amt(x.amount,1)}${x.leadMedian!=null?' · '+x.leadMedian+' дн.':''}`,12)}</div>
+    <div class="ps-p"><h4>Менеджеры<span>заказы · позиции · сумма</span></h4>${psBars(d.managers,x=>x.orders,x=>x.name,x=>`<b>${x.orders}</b> · ${x.lines} поз. · ${amt(x.amount,1)}`,12)}</div>
+    <div class="ps-p"><h4>Чаще всего заказывают<span>по количеству</span></h4>${psBars(d.partsOrdered,x=>x.qty,x=>(x.extra.part||'')+' — '+(x.extra.desc||''),x=>`<b>${fmt(x.qty)}</b> ед. · ${x.orders} зак. · ${x.extra.customers} заказч.`,15)}</div>
+    <div class="ps-p"><h4>Больше всего поставлено<span>пришло на склад</span></h4>${psBars(d.partsDelivered,x=>x.arrived,x=>(x.extra.part||'')+' — '+(x.extra.desc||''),x=>`<b>${fmt(x.arrived)}</b> ед. · ${x.orders} зак.`,15)}</div>
+    <div class="ps-p"><h4>Тип заказа</h4>${psBars(d.types,x=>x.orders,x=>x.name,x=>`<b>${x.orders}</b> зак. · ${amt(x.amount,2)}`,6)}</div>
+    <div class="ps-p"><h4>Дольше всего ждём<span>не пришло, от даты заказа</span></h4>${(d.waitingOldest||[]).map(w=>`<div class="ps-r" style="grid-template-columns:minmax(0,1fr) auto"><span class="n" title="${esc(w.desc||'')}">${esc(w.part)} <span class="po-d" style="margin-left:4px">${esc((w.order||'').replace(/\.(xlsx|xlsm)$/i,''))}${w.customer?' · '+esc(w.customer):''}</span></span><span class="v"><b>${w.days}</b> дн. · ${fmt(w.qty)} ед.</span></div>`).join('')||'<div class="f">Всё пришло</div>'}</div>
+  </div>`;
+}
 function poToggle(id){ PO_OPEN.has(id)?PO_OPEN.delete(id):PO_OPEN.add(id); renderOrders(); }
 // Как в Power BI: внутри заказа — группы по договору (если договоров несколько).
 function poLinesSorted(o){
@@ -603,7 +691,7 @@ function renderOrders(){
   document.getElementById('poSeg').innerHTML=[['active','В работе',cnt(['waiting','partial'])],['complete','Собраны',cnt(['complete'])],['shipped','Отгружены',cnt(['shipped'])],['archived','До отслеживания',cnt(['archived'])],['','Все',all.length]]
     .map(([k,l,n])=>`<button class="${PO_ST===k?'on':''}" onclick="setPoSt('${k}')">${l}<b>${n}</b></button>`).join('');
   const list=all.filter(poFilter);
-  if(!list.length){document.getElementById('poList').innerHTML='<tr><td colspan="10" class="f" style="padding:16px">Заказов нет</td></tr>';return;}
+  if(!list.length){document.getElementById('poList').innerHTML='<tr><td colspan="10" class="f" style="padding:16px">Заказов нет</td></tr>';poFoldIcon();return;}
   document.getElementById('poList').innerHTML=list.map(o=>{
     const open=PO_OPEN.has(o.id), tq=o.qty||1;
     const ship=o.lines.reduce((a,l)=>a+Math.min(l.shipped,l.qty),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0), wait=Math.max(0,o.qty-o.arrived);
@@ -631,16 +719,17 @@ function renderOrders(){
       }).join('');
     }
     return h;}).join('');
+  poFoldIcon();
 }
 async function refreshOrders(){
-  const b=document.getElementById('poRefresh');b.disabled=true;b.textContent='Читаю файлы…';
+  const b=document.getElementById('poRefresh');b.disabled=true;b.style.opacity='.5';
   try{const r=await fetch('/api/finance/stock/orders/refresh',{method:'POST'});const d=await r.json();
     if(!d.ok)alert(d.error||'Ошибка');
     else{const f=d.files||{},m=d.match||{};
       alert((f.ok?`Файлов: ${f.files}, перечитано ${f.parsed}${f.failed?', не разобрано '+f.failed:''}`:'Файлы: '+(f.error||'ошибка'))+' · '+(m.ok?`сверено позиций ${m.lines}, изменилось ${m.changed}`:'сверка: '+(m.skipped||m.error||'—')));}
     PO=null;await loadOrders();
   }catch(e){alert('Ошибка: '+e.message);}
-  finally{b.disabled=false;b.textContent='Обновить файлы и сверку';}
+  finally{b.disabled=false;b.style.opacity='';PS=null;}
 }
 if(location.hash==='#orders')setTimeout(()=>{const q=new URLSearchParams(location.search).get('q');if(q){document.getElementById('poQ').value=q;PO_ST='';}showView('orders');},0);
 boot();
