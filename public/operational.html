@@ -299,11 +299,13 @@ body.meeting .apf label{font-size:12px;}
 body.meeting .apr select,body.meeting .apr input{font-size:15px;padding:9px 11px;}
 body.meeting .ap-btn{font-size:14px;padding:9px 14px;}
 body.meeting .chk-label{font-size:15px;}
-.po-chip{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
+.po-chip{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;text-decoration:none;border:1px solid transparent;white-space:nowrap}
 .po-chip.waiting,.po-chip.partial{background:color-mix(in srgb,var(--warn,#e0a940) 14%,transparent);color:var(--warn,#b26a00)}
 .po-chip.stock{background:color-mix(in srgb,var(--good,#2e7d32) 14%,transparent);color:var(--good,#2e7d32)}
 .po-chip.shipped,.po-chip.archived,.po-chip.amb{background:var(--surface-2,#f1f2f4);color:var(--text-3,#6b7280)}
 .po-chip:hover{border-color:currentColor}
+.po-chip .pd{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.po-chip.stock .pd{background:currentColor}.po-chip.shipped .pd{background:currentColor;opacity:.5}.po-chip.partial .pd{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
 </style>
 </head>
 <body>
@@ -465,8 +467,8 @@ document.addEventListener('click',e=>{ if(!e.target.closest('.ms')) document.que
 // Статус позиций заказа поставщику (Склад → Заказы) для сделок ОРМ.
 function poChip(p){
   if(!p)return '';
-  if(p.ambiguous)return `<a class="po-chip amb" href="/finance-stock.html?q=${encodeURIComponent(p.poNo)}#orders" target="_blank" onclick="event.stopPropagation()" title="Номер ${esc(p.poNo)} есть в нескольких заказах: ${esc((p.candidates||[]).join(', '))}. Впишите в поле «Номер PO» полное название, напр. «466-Spares-Stock-Agilent»">📦 PO ${esc(p.poNo)}: неоднозначно</a>`;
-  const st={waiting:'⏳ ждём',partial:'⏳ частично',stock:'📦 на складе',shipped:'🚚 отгружено',archived:'✓ отработано'}[p.status]||p.status;
+  if(p.ambiguous)return `<a class="po-chip amb" href="/finance-stock.html?q=${encodeURIComponent(p.poNo)}#orders" target="_blank" onclick="event.stopPropagation()" title="Номер ${esc(p.poNo)} есть в нескольких заказах: ${esc((p.candidates||[]).join(', '))}. Впишите в поле «Номер PO» полное название, напр. «466-Spares-Stock-Agilent»"><i class="pd"></i>PO ${esc(p.poNo)}: неоднозначно</a>`;
+  const st='<i class="pd"></i>'+({waiting:'ожидается',partial:'частично',stock:'на складе',shipped:'отгружено',archived:'отработано'}[p.status]||p.status);
   const parts=[];
   if(p.onStock)parts.push('на складе '+p.onStock);
   if(p.waiting)parts.push('ждём '+p.waiting);
