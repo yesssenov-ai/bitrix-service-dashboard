@@ -306,6 +306,7 @@ body.meeting .chk-label{font-size:15px;}
 .po-chip:hover{border-color:currentColor}
 .po-chip .pd{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:none}
 .po-chip.stock .pd{background:currentColor}.po-chip.shipped .pd{background:currentColor;opacity:.5}.po-chip.partial .pd{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.deal-row.ret-hl td{background:color-mix(in srgb,var(--accent,#C53B2F) 9%,transparent)!important;transition:background .6s}
 </style>
 </head>
 <body>
@@ -464,17 +465,44 @@ function makeMS(id,{allLabel='Все',searchable=false}={}){
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('.ms')) document.querySelectorAll('.ms-panel.open').forEach(p=>{p.classList.remove('open');p.closest('.ms').classList.remove('ms-open');}); });
 
+// Возврат из другого модуля (Склад → Заказы и т.п.) на то же место: фильтры, флаг,
+// прокрутка и раскрытая сделка запоминаются перед переходом в sessionStorage.
+function opSaveReturn(dealId){
+  try{ sessionStorage.setItem('opReturn', JSON.stringify({ at:Date.now(), dealId:dealId||null, scrollY:window.scrollY, flag:activeFlag,
+    f:{ pipeline:MS.pipeline&&MS.pipeline.getValues(), stage:MS.stage&&MS.stage.getValues(), dept:MS.dept&&MS.dept.getValues(), manager:MS.manager&&MS.manager.getValues(),
+        year:MS.year&&MS.year.getValues(), month:MS.month&&MS.month.getValues(), customer:(document.getElementById('fCustomer')||{}).value||'' } })); }catch(e){}
+}
+function opGoPO(a){ const tr=a.closest('.deal-row')||(a.closest('tr')&&a.closest('tr').previousElementSibling); opSaveReturn(tr&&tr.dataset?tr.dataset.id:null); }
+function opReadReturn(){
+  try{
+    if(!/[?&]ret=1/.test(location.search)) return null;
+    history.replaceState(null,'',location.pathname+location.hash);
+    const x=JSON.parse(sessionStorage.getItem('opReturn')||'null');
+    if(!x||Date.now()-x.at>6*3600e3) return null;
+    return x;
+  }catch(e){ return null; }
+}
+function opRestoreAfterLoad(x){
+  if(!x) return;
+  if(x.flag){ activeFlag=x.flag; renderChips(BOARD.summary); renderRows(BOARD.rows); }
+  setTimeout(()=>{
+    const tr=x.dealId?document.querySelector(`.deal-row[data-id="${x.dealId}"]`):null;
+    if(tr){ tr.scrollIntoView({block:'center'}); tr.classList.add('ret-hl'); setTimeout(()=>tr.classList.remove('ret-hl'),2200); }
+    else if(x.scrollY) window.scrollTo(0,x.scrollY);
+  },60);
+}
+
 // Статус позиций заказа поставщику (Склад → Заказы) для сделок ОРМ.
 function poChip(p){
   if(!p)return '';
-  if(p.ambiguous)return `<a class="po-chip amb" href="/finance-stock.html?q=${encodeURIComponent(p.poNo)}#orders" target="_blank" onclick="event.stopPropagation()" title="Номер ${esc(p.poNo)} есть в нескольких заказах: ${esc((p.candidates||[]).join(', '))}. Впишите в поле «Номер PO» полное название, напр. «466-Spares-Stock-Agilent»"><i class="pd"></i>PO ${esc(p.poNo)}: неоднозначно</a>`;
+  if(p.ambiguous)return `<a class="po-chip amb" href="/finance-stock.html?q=${encodeURIComponent(p.poNo)}&from=${encodeURIComponent('/operational.html?ret=1')}#orders" onclick="event.stopPropagation();opGoPO(this)" title="Номер ${esc(p.poNo)} есть в нескольких заказах: ${esc((p.candidates||[]).join(', '))}. Впишите в поле «Номер PO» полное название, напр. «466-Spares-Stock-Agilent»"><i class="pd"></i>PO ${esc(p.poNo)}: неоднозначно</a>`;
   const st='<i class="pd"></i>'+({waiting:'ожидается',partial:'частично',stock:'на складе',shipped:'отгружено',archived:'отработано'}[p.status]||p.status);
   const parts=[];
   if(p.onStock)parts.push('на складе '+p.onStock);
   if(p.waiting)parts.push('ждём '+p.waiting);
   if(p.shipped&&p.status!=='archived')parts.push('ушло '+p.shipped);
   const tip=`Заказ: ${(p.orders||[]).join(', ')}\nПозиций: ${p.lines}, кол-во ${p.qty}\nПришло ${p.arrived}${p.lastArrivedAt?' (последний приход '+p.lastArrivedAt.split('-').reverse().join('.')+')':''}, на складе ${p.onStock}, отгружено ${p.shipped}, ждём ${p.waiting}\nСвязь: ${p.via==='po'?'по номеру PO':'по номеру договора'}`;
-  return `<div><a class="po-chip ${esc(p.status)}" href="/finance-stock.html?q=${encodeURIComponent((p.orders||[])[0]||'')}#orders" target="_blank" onclick="event.stopPropagation()" title="${esc(tip)}">${st}${parts.length?' · '+parts.join(' · '):''}</a></div>`;
+  return `<div><a class="po-chip ${esc(p.status)}" href="/finance-stock.html?q=${encodeURIComponent((p.orders||[])[0]||'')}&from=${encodeURIComponent('/operational.html?ret=1')}#orders" onclick="event.stopPropagation();opGoPO(this)" title="${esc(tip)}">${st}${parts.length?' · '+parts.join(' · '):''}</a></div>`;
 }
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmtSum(n){return Math.round(n||0).toLocaleString('ru-RU');}
@@ -891,6 +919,7 @@ async function init(){
     }
   }catch(e){location.href='/login.html';return;}
   initFilters();
+  const RET=opReadReturn();
   // Fill pipeline options after first board load supplies names
   const r=await fetch('/api/operational/board?');
   if(r.status===401){location.href='/login.html';return;}
@@ -898,6 +927,21 @@ async function init(){
   if(d.ok&&d.pipelines){
     if(MS.pipeline) MS.pipeline.setItems(Object.entries(d.pipelines).map(([id,n])=>({id,name:n})));
     BOARD=d;renderNotice(d);renderFunnel(d.funnel);renderChips(d.summary);populateOptions(d);renderRows(d.rows);renderAsOf(d);
+  }
+  if(RET){
+    const f=RET.f||{};
+    if(MS.pipeline&&f.pipeline) MS.pipeline.setSelected(f.pipeline);
+    if(MS.dept&&f.dept) MS.dept.setSelected(f.dept);
+    if(MS.manager&&f.manager) MS.manager.setSelected(f.manager);
+    if(MS.year&&f.year) MS.year.setSelected(f.year);
+    if(MS.month&&f.month) MS.month.setSelected(f.month);
+    const cu=document.getElementById('fCustomer'); if(cu&&f.customer) cu.value=f.customer;
+    const any=['pipeline','dept','manager','year','month'].some(k=>(f[k]||[]).length)||f.customer||(f.stage||[]).length;
+    if(any){
+      await loadBoard();
+      if(MS.stage&&(f.stage||[]).length){ MS.stage.setSelected(f.stage); await loadBoard(); }
+    }
+    opRestoreAfterLoad(RET);
   }
 }
 // ─── Внутренняя админка модуля: права ролей (только админ) ────────────────

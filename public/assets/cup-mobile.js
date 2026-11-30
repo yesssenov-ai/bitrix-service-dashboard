@@ -22,6 +22,7 @@
     '.pls-tb-ic{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-2,#d6dbe4);background:var(--surface,#fff);color:var(--text-2,#384254);text-decoration:none;cursor:pointer}' +
     '.pls-tb-ic:hover{color:var(--accent,#C53B2F);border-color:var(--accent,#C53B2F)}' +
     '.pls-tb-ic.cur{color:var(--accent,#C53B2F);border-color:var(--accent,#C53B2F)}' +
+    '#pls-toolbar.pls-tb-compact{gap:4px}#pls-toolbar.pls-tb-compact>*{width:26px!important;height:26px!important;border-radius:7px!important}#pls-toolbar.pls-tb-compact>* svg{width:14px;height:14px}' +
     '@media(max-width:640px){#pls-toolbar{display:none!important}}';
   (document.head || document.documentElement).appendChild(st);
   var SVG = {
@@ -48,22 +49,57 @@
     if (r.top > 120) { var hdr = document.querySelector('header'); if (hdr) { h = hdr; r = hdr.getBoundingClientRect(); } if (r.top > 120) { b.style.top = '11px'; toRight(b, 16); return; } }
     var bh = b.offsetHeight || 30;
     b.style.top = Math.max(4, Math.round(r.top + (r.height - bh) / 2)) + 'px';
-    // ГОРИЗОНТ: раньше док центрировался (left:50%) и наезжал на заголовок/кнопки в
-    // середине шапки. Теперь прижимаем его СЛЕВА от правого кластера шапки (имя
-    // пользователя / «Выйти»): ищем левый край самого левого элемента в правой части
-    // строки шапки и ставим док вплотную перед ним.
-    try {
-      var vw = window.innerWidth, minLeft = vw;
-      var kids = h.querySelectorAll('a,button,span,img');
-      for (var i = 0; i < kids.length; i++) {
-        var k = kids[i]; if (b.contains(k) || k === b) continue;
-        var kr = k.getBoundingClientRect();
-        if (kr.width <= 0 || kr.height <= 0) continue;
-        if (kr.bottom < r.top - 4 || kr.top > r.bottom + 4) continue; // только элементы строки шапки
-        if (kr.left >= vw * 0.55 && kr.left < minLeft) minLeft = kr.left;
+    // ГОРИЗОНТ: ставим док в СВОБОДНЫЙ промежуток строки шапки, чтобы не наезжал на
+    // текст и кнопки. Собираем занятые участки (листовые элементы строки шапки),
+    // ищем промежутки, куда док влезает, и берём самый правый (ближе к кнопкам
+    // справа). Не влезает — уменьшаем иконки; всё равно нет — самый широкий промежуток.
+    try { placeInGap(b, h, r); } catch (e) { toRight(b, 16); }
+  }
+  function busyIntervals(b, h, r) {
+    var vw = window.innerWidth, iv = [];
+    var all = h.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var k = all[i];
+      if (k === b || b.contains(k) || k.contains(b)) continue;
+      var tag = k.tagName;
+      var leaf = !k.firstElementChild || /^(A|BUTTON|IMG|SVG|INPUT|SELECT|TEXTAREA|LABEL)$/i.test(tag);
+      if (!leaf) {
+        // контейнер с собственным текстом (текстовые узлы) — тоже занят
+        var own = false; for (var c = k.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.nodeValue.trim()) { own = true; break; }
+        if (!own) continue;
       }
-      toRight(b, minLeft < vw ? Math.max(12, Math.round(vw - minLeft + 12)) : 16);
-    } catch (e) { toRight(b, 16); }
+      var cs = getComputedStyle(k); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
+      if (cs.position === 'fixed' && k !== h) continue;
+      var kr = k.getBoundingClientRect();
+      if (kr.width <= 0 || kr.height <= 0) continue;
+      if (kr.bottom < r.top + 2 || kr.top > r.bottom - 2) continue;   // только строка шапки
+      if (kr.width > vw * 0.9) continue;                                // фон/обёртка во всю ширину
+      iv.push([Math.max(0, kr.left), Math.min(vw, kr.right)]);
+    }
+    iv.sort(function (x, y) { return x[0] - y[0]; });
+    var m = [];
+    iv.forEach(function (x) { if (m.length && x[0] <= m[m.length - 1][1] + 2) m[m.length - 1][1] = Math.max(m[m.length - 1][1], x[1]); else m.push([x[0], x[1]]); });
+    return m;
+  }
+  function gaps(m, vw) {
+    var g = [], prev = 0;
+    m.forEach(function (x) { if (x[0] > prev) g.push([prev, x[0]]); prev = Math.max(prev, x[1]); });
+    if (prev < vw) g.push([prev, vw]);
+    return g;
+  }
+  function placeInGap(b, h, r) {
+    var vw = window.innerWidth, PAD = 12;
+    b.classList.remove('pls-tb-compact');
+    var m = busyIntervals(b, h, r), g = gaps(m, vw);
+    function pick() {
+      var bw = b.offsetWidth || 300, best = null;
+      for (var i = 0; i < g.length; i++) if (g[i][1] - g[i][0] >= bw + PAD * 2) best = g[i];   // самый правый подходящий
+      return best;
+    }
+    var gap = pick();
+    if (!gap) { b.classList.add('pls-tb-compact'); gap = pick(); }
+    if (!gap) { gap = g.slice().sort(function (x, y) { return (y[1] - y[0]) - (x[1] - x[0]); })[0] || [0, vw]; }
+    toRight(b, Math.max(8, Math.round(vw - gap[1] + PAD)));
   }
   function build() {
     var b = bar();
@@ -77,6 +113,8 @@
   try { fetch('/auth/me').then(function (r) { return r.json(); }).then(function (d) { var role = (d && d.user && d.user.role) || ''; isAdmin = (role === 'admin' || role === 'superadmin'); build(); }).catch(function () {}); } catch (e) {}
   [150, 500, 1200, 2500, 4000].forEach(function (t) { setTimeout(build, t); });
   window.addEventListener('resize', function () { var b = document.getElementById('pls-toolbar'); if (b) align(b); });
+  // Шапка меняется на лету («Обновляю… (до ~1–2 мин)», время синка) — перепроверяем место раз в 1.5 с.
+  setInterval(function () { if (document.hidden) return; var b = document.getElementById('pls-toolbar'); if (b) align(b); }, 1500);
   // Когда открыт правый слайд-овер или полноэкранная модалка (фикс., поверх шапки) —
   // прячем док, чтобы иконки не наезжали на кнопки панели (регрессия от прижатия вправо).
   function rightOverlayOpen() {

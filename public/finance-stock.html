@@ -113,6 +113,8 @@ svg.ovsvg{display:block;width:100%}
 .vtabs{display:flex;gap:0;margin:14px 16px 0;border-bottom:1px solid var(--border)}
 .vtab{font:600 12px/1 var(--font);letter-spacing:.02em;padding:10px 14px;border:none;border-bottom:2px solid transparent;background:none;color:var(--text-3);cursor:pointer;margin-bottom:-1px}
 .vtab:hover{color:var(--text)}
+.vt-meta{margin-left:auto;display:flex;gap:10px;align-items:center;align-self:center;font-size:11px;color:var(--text-3)}
+.vt-meta .asof{font-size:11px}
 .vtab.on{color:var(--text);border-bottom-color:var(--accent)}
 .po-ico{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid var(--border2);border-radius:6px;background:var(--card);color:var(--text-3);cursor:pointer;padding:0}
 .po-ico:hover{color:var(--accent);border-color:var(--accent)}
@@ -200,11 +202,16 @@ svg.ovsvg{display:block;width:100%}
 <body>
 <header class="header">
   <a href="/" class="logo"><img src="/assets/logo-icon.png" alt="">ProLabSupport</a>
-  <a href="/" class="hbtn">← Все модули</a>
+  <a href="/" class="hbtn" id="backBtn">← Все модули</a>
+  <script>
+  // Пришли из другого модуля (?from=/operational.html…) — кнопка ведёт обратно туда.
+  (function(){ try{ var f=new URLSearchParams(location.search).get('from'); if(!f||!/^\/[a-z0-9_.-]+\.html/i.test(f)) return;
+    var names={'operational':'Реализация','procurement':'Закупки','kam':'КАМ','planner':'Планировщик','trips':'Командировки'};
+    var k=(f.match(/^\/([a-z0-9_-]+)\.html/i)||[])[1]||''; var b=document.getElementById('backBtn');
+    b.href=f; b.textContent='← '+(names[k]||'Назад'); b.title='Вернуться туда, откуда пришли (с теми же фильтрами)'; }catch(e){} })();
+  </script>
   <span class="hsub">Склад</span>
   <div class="hr">
-    <span class="asof" id="asof"></span>
-    <span class="mockbadge" id="mockBadge" style="display:none">демо-данные</span>
     <button class="hbtn" id="bulkMinBtn" onclick="bulkMin()" style="display:none" title="Отметить позиции неснижаемого запаса по списку кодов (из 1С: Номенкл. номер)">★ Неснижаемые</button>
     <button class="hbtn" id="codesBtn" onclick="openCodes()" style="display:none" title="Коды групп одинаковых позиций: наименование и норма на всю группу">⬡ Коды</button>
     <button class="hbtn" id="refreshBtn" onclick="refresh()">↻ Обновить</button>
@@ -212,7 +219,7 @@ svg.ovsvg{display:block;width:100%}
   </div>
 </header>
 
-<div class="vtabs"><button class="vtab on" id="vtStock" onclick="showView('stock')">Остатки</button><button class="vtab" id="vtOrders" onclick="showView('orders')">Заказы (PO)</button></div>
+<div class="vtabs"><button class="vtab on" id="vtStock" onclick="showView('stock')">Остатки</button><button class="vtab" id="vtOrders" onclick="showView('orders')">Заказы (PO)</button><span class="vt-meta"><span class="mockbadge" id="mockBadge" style="display:none">демо-данные</span><span class="asof" id="asof"></span></span></div>
 <div id="viewOrders" style="display:none">
   <div class="po-bar2">
     <div><label class="fl">Статус</label><div class="po-seg" id="poSeg"></div></div>
@@ -587,7 +594,7 @@ function showView(v){
   document.getElementById('viewOrders').style.display=v==='orders'?'':'none';
   document.getElementById('vtStock').classList.toggle('on',v==='stock');
   document.getElementById('vtOrders').classList.toggle('on',v==='orders');
-  try{history.replaceState(null,'',v==='orders'?'#orders':location.pathname);}catch(e){}
+  try{history.replaceState(null,'',location.pathname+location.search+(v==='orders'?'#orders':''));}catch(e){}
   if(v==='orders'&&!PO)loadOrders();
 }
 async function loadOrders(){
