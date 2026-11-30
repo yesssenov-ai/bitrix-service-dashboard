@@ -121,6 +121,15 @@ router.post('/drive/select', requireAuth(['superadmin']), async (req, res) => {
     res.json({ ok: true, drive: dr });
   } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
 });
+// Разовая выгрузка на Диск файлов, сохранённых в модулях ДО подключения (идёт в фоне).
+router.post('/drive/backfill', requireAuth(['superadmin']), async (req, res) => {
+  try {
+    const b = require('../drive-lib').startBackfill();
+    try { await auditLog(req.user.id, req.user.username, 'GOOGLE_DRIVE_BACKFILL', null, {}, req.ip, req.headers['user-agent']); } catch (e) {}
+    res.json({ ok: true, backfill: b });
+  } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+router.get('/drive/backfill', requireAuth(['superadmin']), (req, res) => res.json({ ok: true, backfill: require('../drive-lib').backfillStatus() }));
 router.post('/drive/disconnect', requireAuth(['superadmin']), async (req, res) => {
   try {
     await require('../drive-lib').disconnect();

@@ -376,6 +376,7 @@ router.post('/:entity/:id(\\d+)/files', requireAuth(WRITE), upload.single('file'
       `INSERT INTO ticketsmodule_tc_files (entity_type, entity_id, object_key, filename, mime, size_bytes, uploaded_by)
        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, filename, mime, size_bytes, uploaded_by, created_at`,
       [req.params.entity, req.params.id, objectKey, orig, req.file.mimetype || '', req.file.size || 0, by]);
+    require('../drive-lib').mirrorRow('tcFile', rows[0].id, { buffer: req.file.buffer }).catch(() => {});   // копия на Google Диск ЦУП
     res.json({ ok: true, item: rows[0] });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
@@ -393,6 +394,7 @@ router.delete('/files/:fid(\\d+)', requireAuth(WRITE), async (req, res) => {
     const { rows } = await pool.query('SELECT object_key FROM ticketsmodule_tc_files WHERE id=$1', [req.params.fid]);
     if (rows.length) await storage.remove(rows[0].object_key);
     await pool.query('DELETE FROM ticketsmodule_tc_files WHERE id=$1', [req.params.fid]);
+    require('../drive-lib').trashRef('ticketsmodule_tc_files', [req.params.fid]).catch(() => {});   // копия на Диске → в корзину
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });

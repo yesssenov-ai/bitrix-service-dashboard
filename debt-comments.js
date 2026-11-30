@@ -62,9 +62,10 @@ async function addComment({ debtKey, contractor, text, authorId, authorName, fil
     if (!buf.length) continue;
     if (buf.length > ATTACH_MAX) throw new Error(`Файл «${f.filename || ''}» больше 15 МБ`);
     const token = crypto.randomBytes(18).toString('base64url');
-    await pool.query(
-      'INSERT INTO ticketsmodule_debt_comment_files (comment_id, filename, mime, size_bytes, token, data) VALUES ($1,$2,$3,$4,$5,$6)',
+    const ins = await pool.query(
+      'INSERT INTO ticketsmodule_debt_comment_files (comment_id, filename, mime, size_bytes, token, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
       [cid, String(f.filename || 'file').slice(0, 300), String(f.mime || 'application/octet-stream').slice(0, 120), buf.length, token, buf]);
+    require('./drive-lib').mirrorRow('debtFile', ins.rows[0].id, { buffer: buf }).catch(() => {});   // копия на Google Диск ЦУП
     out.push({ filename: f.filename, mime: f.mime, size: buf.length, token });
   }
   return { id: cid, text: t, author: authorName, at: rows[0].created_at, files: out };

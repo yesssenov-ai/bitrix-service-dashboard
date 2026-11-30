@@ -48,6 +48,7 @@ router.post('/upload', requireAuth(ADMIN), upload.single('file'), async (req, re
       }
     } catch (e) { console.error('kb file store:', e.message); }
     const r = await kb.addDoc({ title, category: (req.body && req.body.category) || '', source: name, body: text, purpose, att, by: req.user.display_name || req.user.username });
+    if (att) require('../drive-lib').mirrorRow('kbDoc', r.id, { buffer: buf }).catch(() => {});   // копия на Google Диск ЦУП
     res.json({ ok: true, id: r.id, chunks: r.chunks, title, length: text.length, stored: !!att });
   } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });

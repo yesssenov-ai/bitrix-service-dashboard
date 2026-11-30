@@ -169,6 +169,7 @@ async function deleteDoc(id) {
   await ensureKbSchema();
   await pool.query('DELETE FROM ticketsmodule_kb_chunks WHERE doc_id=$1', [id]);
   await pool.query('DELETE FROM ticketsmodule_kb_docs WHERE id=$1', [id]);
+  require('./drive-lib').trashRef('ticketsmodule_kb_docs', [id]).catch(() => {});   // копия на Диске → в корзину
   return { ok: true };
 }
 

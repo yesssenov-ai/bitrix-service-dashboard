@@ -394,6 +394,8 @@ router.post('/catalog/upload', ...requirePm(), upload.single('file'), async (req
       buffer: req.file.buffer, filename: fname,
       note: req.body.note || null, uploadedBy: req.user.id,
     });
+    if (result && result.versionId) require('../drive-lib').mirror(Object.assign(require('../drive-lib').P.kpCatalog(result.versionId, fname, new Date()),
+      { buffer: req.file.buffer, mime: req.file.mimetype })).catch(() => {});   // копия каталога на Google Диск ЦУП
     res.json({ ok: true, ...result });
   } catch (e) {
     console.error('POST /catalog/upload error:', e.message);

@@ -288,7 +288,9 @@ async function getCampaign(id) {
 }
 async function deleteCampaign(id) {
   await ensureSchema();
-  await pool.query('DELETE FROM ticketsmodule_campaigns WHERE id=$1 AND status IN (\'draft\',\'sent\',\'failed\')', [id]);
+  const fl = (await pool.query('SELECT id FROM ticketsmodule_campaign_files WHERE campaign_id=$1', [id])).rows.map(r => r.id);
+  const del = await pool.query('DELETE FROM ticketsmodule_campaigns WHERE id=$1 AND status IN (\'draft\',\'sent\',\'failed\') RETURNING id', [id]);
+  if (del.rows.length && fl.length) require('./drive-lib').trashRef('ticketsmodule_campaign_files', fl).catch(() => {});   // файлы удалены каскадом → копии в корзину
   return { ok: true };
 }
 async function setRecipients(campaignId, emails) {
@@ -322,6 +324,7 @@ async function addFile(campaignId, { filename, mime, dataBase64, kind }) {
     `INSERT INTO ticketsmodule_campaign_files (campaign_id, filename, mime, size_bytes, kind, token, data)
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, filename, mime, size_bytes, kind, token`,
     [campaignId || null, String(filename || 'file').slice(0, 300), String(mime || 'application/octet-stream').slice(0, 120), buf.length, k, token, buf]);
+  require('./drive-lib').mirrorRow('campaignFile', rows[0].id, { buffer: buf }).catch(() => {});   // копия на Google Диск ЦУП
   return rows[0];
 }
 async function listFiles(campaignId) {
@@ -332,7 +335,8 @@ async function listFiles(campaignId) {
 }
 async function deleteFile(campaignId, fileId) {
   await ensureSchema();
-  await pool.query('DELETE FROM ticketsmodule_campaign_files WHERE id=$1 AND campaign_id=$2', [fileId, campaignId]);
+  const del = await pool.query('DELETE FROM ticketsmodule_campaign_files WHERE id=$1 AND campaign_id=$2 RETURNING id', [fileId, campaignId]);
+  if (del.rows.length) require('./drive-lib').trashRef('ticketsmodule_campaign_files', del.rows.map(r => r.id)).catch(() => {});   // копия на Диске → в корзину
   return { ok: true };
 }
 async function setFileKind(campaignId, fileId, kind) {

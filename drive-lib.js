@@ -9,7 +9,16 @@
 //    личный «Мой диск» учётки и другие общие диски ЦУПу недоступны.
 //  • refresh-токен — AES-256-GCM тем же GOOGLE_TOKEN_KEY (seal/unseal из gmail-lib),
 //    в таблице ticketsmodule_google_drive (закрыта для агента по шаблону имени).
-//  • Папки «Закупки» видят в агенте только те, кому доступен модуль закупок.
+//  • Папки модулей (верхний уровень) видят в агенте только те, у кого есть доступ к
+//    этому модулю в ЦУП — см. MODULES ниже.
+//
+// ПРАВИЛО ДЛЯ НОВЫХ МОДУЛЕЙ: любой модуль, который хранит файлы, (1) регистрирует свою
+// папку в MODULES (с кодами модулей, которым она видна), (2) после сохранения файла
+// вызывает mirror({ path:[Папка, …], ref:[таблица, id], filename, mime, buffer }),
+// (3) при удалении — trashRef(таблица, [id…]) ДО или ПОСЛЕ удаления строки (связь
+// хранится отдельно, в ticketsmodule_drive_files), (4) добавляет себя в BACKFILL.
+// mirror() в незарегистрированную папку отказывает — чтобы файлы нового модуля не
+// оказались видны всем через бота.
 const crypto = require('crypto');
 const fetch = require('node-fetch');
 const { pool } = require('./auth');
@@ -19,7 +28,17 @@ const API = 'https://www.googleapis.com/drive/v3';
 const TEXT_CAP = 12000;
 const MAX_READ_BYTES = 20 * 1024 * 1024;
 const FOLDER = 'application/vnd.google-apps.folder';
-const RESTRICTED_TOP = { 'Закупки': 'ticketsmodule_procurement' };   // папка → таблица-«пропуск» в ctx.allowed
+// Папки модулей на Диске: кому видны через ProLab AI (коды модулей ЦУП; админ — всё).
+// public — видна всем сотрудникам. Папки, созданные людьми вручную (не модулями), видны всем.
+const TC_CODES = ['TC', 'TC_WK', 'TC_EQ', 'TC_ST', 'TC_QM', 'TC_AN'];
+const MODULES = {
+  'Закупки':       { codes: ['PROC'] },
+  'Дебиторка':     { codes: ['DEBT'] },
+  'Рассылки':      { codes: ['CAM'] },
+  'Тренинг-центр': { codes: TC_CODES },
+  'МЛК':           { codes: ['KP'] },
+  'База знаний':   { public: true },
+};
 
 const gm = () => require('./gmail-lib');
 const configured = () => gm().configured();
@@ -216,6 +235,151 @@ async function trashFiles(ids) {
   return n;
 }
 
+// ── Универсальная копия для любого модуля ────────────────────────────────────
+// Связь «строка модуля → файл на Диске» — в одной таблице на все модули.
+let _mapReady = null;
+function ensureMap() {
+  if (_mapReady) return _mapReady;
+  _mapReady = pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_drive_files (
+      ref_table VARCHAR(80) NOT NULL, ref_id BIGINT NOT NULL,
+      drive_file_id VARCHAR(100) NOT NULL, module VARCHAR(60),
+      created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (ref_table, ref_id))`).catch(e => { _mapReady = null; throw e; });
+  return _mapReady;
+}
+const day = d => { const x = new Date(d || Date.now()); return isNaN(x) ? new Date().toISOString().slice(0, 10) : x.toISOString().slice(0, 10); };
+const yearOf = d => day(d).slice(0, 4);
+
+// o = { path: ['Модуль', …подпапки], ref: [таблица, id], filename, mime, buffer | getBuffer() }
+// Никогда не бросает: ошибка Диска не должна ломать сохранение в ЦУП. Повторный вызов
+// для той же строки ничего не делает (связь уже есть).
+async function mirror(o) {
+  const top = o && o.path && o.path[0];
+  if (!MODULES[top]) { console.warn('drive mirror: папка «' + top + '» не зарегистрирована в MODULES — файл не скопирован'); return null; }
+  try {
+    if (!configured()) return null;
+    const st = await status(); if (!st.connected || !st.driveId) return null;
+    await ensureMap();
+    const [rt, rid] = o.ref || [];
+    if (rt) {
+      const ex = await pool.query('SELECT drive_file_id FROM ticketsmodule_drive_files WHERE ref_table=$1 AND ref_id=$2', [rt, rid]);
+      if (ex.rows[0]) return { id: ex.rows[0].drive_file_id, existed: true };
+    }
+    let buf = o.buffer;
+    if (!buf && o.getBuffer) buf = await o.getBuffer();
+    if (!buf || !buf.length) return null;
+    const up = await upload(o.path, o.filename || 'file', o.mime, Buffer.isBuffer(buf) ? buf : Buffer.from(buf));
+    if (rt) await pool.query(`INSERT INTO ticketsmodule_drive_files (ref_table, ref_id, drive_file_id, module) VALUES ($1,$2,$3,$4)
+        ON CONFLICT (ref_table, ref_id) DO NOTHING`, [rt, rid, up.id, top]);
+    return up;
+  } catch (e) { console.warn('drive mirror (' + top + '):', e.message); return null; }
+}
+
+// Удалили строки модуля → их копии в корзину Диска, связь стираем.
+async function trashRef(refTable, ids) {
+  ids = (ids || []).map(Number).filter(n => Number.isFinite(n));
+  if (!ids.length || !configured()) return 0;
+  try {
+    await ensureMap();
+    const { rows } = await pool.query('SELECT ref_id, drive_file_id FROM ticketsmodule_drive_files WHERE ref_table=$1 AND ref_id = ANY($2::bigint[])', [refTable, ids]);
+    if (!rows.length) return 0;
+    const n = await trashFiles(rows.map(r => r.drive_file_id));
+    await pool.query('DELETE FROM ticketsmodule_drive_files WHERE ref_table=$1 AND ref_id = ANY($2::bigint[])', [refTable, rows.map(r => r.ref_id)]);
+    return n;
+  } catch (e) { console.warn('drive trashRef (' + refTable + '):', e.message); return 0; }
+}
+
+// Скачать байты из хранилища Supabase (ТЦ, База знаний держат файлы там).
+async function storageBytes(objectKey) {
+  const url = await require('./storage-lib').signedUrl(objectKey, 300);
+  if (!url) throw new Error('файл недоступен в хранилище');
+  const r = await fetch(url, { timeout: 120000 });
+  if (!r.ok) throw new Error('хранилище: HTTP ' + r.status);
+  return r.buffer();
+}
+
+// ── Пути по модулям (одни и те же для новых файлов и для выгрузки старых) ──────
+const TC_SECTIONS = {
+  training:  { label: 'Обучение',     table: 'ticketsmodule_tc_trainings', title: "COALESCE(NULLIF(title,''),'Обучение') || COALESCE(' — ' || NULLIF(client,''),'')" },
+  work:      { label: 'Исследования', table: 'ticketsmodule_tc_works',     title: "COALESCE(NULLIF(code,'') || ' ','') || COALESCE(NULLIF(title,''),'Работа') || COALESCE(' — ' || NULLIF(client,''),'')" },
+  equipment: { label: 'Оборудование', table: 'ticketsmodule_tc_equipment', title: "COALESCE(NULLIF(name,''),'Оборудование')" },
+  stock:     { label: 'Склад',        table: 'ticketsmodule_tc_stock',     title: "COALESCE(NULLIF(name,''),'Позиция')" },
+  qms:       { label: 'СМК',          table: 'ticketsmodule_tc_qms',       title: "COALESCE(NULLIF(code,'') || ' ','') || COALESCE(NULLIF(title,''),'Документ')" },
+};
+const P = {
+  async debtFile(fileId) {
+    const r = (await pool.query(`SELECT f.id, f.filename, f.mime, c.contractor, c.created_at FROM ticketsmodule_debt_comment_files f
+        JOIN ticketsmodule_debt_comments c ON c.id=f.comment_id WHERE f.id=$1`, [fileId])).rows[0];
+    if (!r) return null;
+    return { path: ['Дебиторка', r.contractor || 'Без контрагента', day(r.created_at)], ref: ['ticketsmodule_debt_comment_files', r.id], filename: r.filename, mime: r.mime,
+      getBuffer: async () => (await pool.query('SELECT data FROM ticketsmodule_debt_comment_files WHERE id=$1', [r.id])).rows[0]?.data };
+  },
+  async campaignFile(fileId) {
+    const r = (await pool.query(`SELECT f.id, f.filename, f.mime, f.created_at, c.id AS cid, c.name FROM ticketsmodule_campaign_files f
+        LEFT JOIN ticketsmodule_campaigns c ON c.id=f.campaign_id WHERE f.id=$1`, [fileId])).rows[0];
+    if (!r) return null;
+    const folder = r.cid ? `${r.name || 'Рассылка'} #${r.cid}` : 'Без рассылки';
+    return { path: ['Рассылки', yearOf(r.created_at), folder], ref: ['ticketsmodule_campaign_files', r.id], filename: r.filename, mime: r.mime,
+      getBuffer: async () => (await pool.query('SELECT data FROM ticketsmodule_campaign_files WHERE id=$1', [r.id])).rows[0]?.data };
+  },
+  async tcFile(fileId) {
+    const f = (await pool.query('SELECT id, entity_type, entity_id, object_key, filename, mime FROM ticketsmodule_tc_files WHERE id=$1', [fileId])).rows[0];
+    if (!f) return null;
+    const sec = TC_SECTIONS[f.entity_type] || { label: f.entity_type || 'Прочее' };
+    let title = '';
+    if (sec.table) { try { title = (await pool.query(`SELECT ${sec.title} AS t FROM ${sec.table} WHERE id=$1`, [f.entity_id])).rows[0]?.t || ''; } catch (_) { /* нет таблицы */ } }
+    return { path: ['Тренинг-центр', sec.label, `${title || sec.label} #${f.entity_id}`], ref: ['ticketsmodule_tc_files', f.id], filename: f.filename, mime: f.mime,
+      getBuffer: () => storageBytes(f.object_key) };
+  },
+  async kbDoc(docId) {
+    const d = (await pool.query('SELECT id, title, category, att_name, att_key, att_type, created_at FROM ticketsmodule_kb_docs WHERE id=$1', [docId])).rows[0];
+    if (!d || !d.att_key) return null;
+    return { path: ['База знаний', d.category || 'Без категории'], ref: ['ticketsmodule_kb_docs', d.id], filename: d.att_name || d.title, mime: d.att_type,
+      getBuffer: () => storageBytes(d.att_key) };
+  },
+  kpCatalog(versionId, filename, at) {
+    return { path: ['МЛК', 'Каталог', day(at)], ref: ['ticketsmodule_kp_catalog_versions', versionId], filename: filename || 'catalog.xlsx' };
+  },
+};
+// Скопировать файл модуля по id строки (для вызова из модулей: fire-and-forget).
+async function mirrorRow(kind, id, extra) {
+  try { const o = await P[kind](id); if (!o) return null; return await mirror(Object.assign(o, extra || {})); }
+  catch (e) { console.warn('drive mirrorRow (' + kind + '):', e.message); return null; }
+}
+
+// ── Разовая выгрузка уже существующих файлов ─────────────────────────────────
+const BACKFILL = [
+  { label: 'Закупки', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorProcurementFile(id) },
+  { label: 'Закупки — отгрузки', list: () => pool.query('SELECT id FROM ticketsmodule_procurement_ship_files WHERE drive_file_id IS NULL AND content_b64 IS NOT NULL ORDER BY id'), run: id => mirrorShipFile(id) },
+  { label: 'Дебиторка', ref: 'ticketsmodule_debt_comment_files', list: () => pool.query(`SELECT f.id FROM ticketsmodule_debt_comment_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_debt_comment_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('debtFile', id) },
+  { label: 'Рассылки', list: () => pool.query(`SELECT f.id FROM ticketsmodule_campaign_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_campaign_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('campaignFile', id) },
+  { label: 'Тренинг-центр', list: () => pool.query(`SELECT f.id FROM ticketsmodule_tc_files f LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_tc_files' AND m.ref_id=f.id WHERE m.ref_id IS NULL ORDER BY f.id`), run: id => mirrorRow('tcFile', id) },
+  { label: 'База знаний', list: () => pool.query(`SELECT d.id FROM ticketsmodule_kb_docs d LEFT JOIN ticketsmodule_drive_files m ON m.ref_table='ticketsmodule_kb_docs' AND m.ref_id=d.id WHERE m.ref_id IS NULL AND d.att_key IS NOT NULL ORDER BY d.id`), run: id => mirrorRow('kbDoc', id) },
+];
+let _bf = null;   // { running, startedAt, finishedAt, done, failed, total, current, log[] }
+function backfillStatus() { return _bf || { running: false }; }
+function startBackfill() {
+  if (_bf && _bf.running) return _bf;
+  _bf = { running: true, startedAt: new Date().toISOString(), done: 0, failed: 0, total: 0, current: '', sections: [] };
+  (async () => {
+    try {
+      const st = await status(); if (!st.connected || !st.driveId) throw new Error('Google Диск ЦУП не подключён');
+      await ensureMap();
+      for (const sec of BACKFILL) {
+        let ids = [];
+        try { ids = (await sec.list()).rows.map(r => r.id); } catch (e) { _bf.sections.push({ label: sec.label, error: e.message }); continue; }
+        const rep = { label: sec.label, total: ids.length, done: 0, failed: 0 };
+        _bf.sections.push(rep); _bf.total += ids.length; _bf.current = sec.label;
+        for (const id of ids) {
+          const ok = await sec.run(id).catch(() => null);
+          if (ok) { rep.done++; _bf.done++; } else { rep.failed++; _bf.failed++; }
+        }
+      }
+    } catch (e) { _bf.error = e.message; }
+    _bf.running = false; _bf.current = ''; _bf.finishedAt = new Date().toISOString();
+  })();
+  return _bf;
+}
+
 // ── Поиск и чтение для ProLab AI ─────────────────────────────────────────────
 const _tops = new Map();      // folderId → имя папки верхнего уровня ('' — корень диска)
 async function topFolderOf(t, driveId, parents) {
@@ -231,10 +395,11 @@ async function topFolderOf(t, driveId, parents) {
   return '';
 }
 function mayRead(top, ctx) {
-  const need = RESTRICTED_TOP[top];
-  if (!need) return true;
-  if (ctx && ctx.group) return false;                       // закрытые папки — не в групповых чатах
-  return !!(ctx && ctx.allowed && ctx.allowed.has(need));
+  const m = MODULES[top];
+  if (!m || m.public) return true;
+  if (!ctx || ctx.group) return false;                      // папки модулей — не в групповых чатах
+  if (ctx.codes === null) return true;                      // админ/суперадмин — все модули
+  return !!(ctx.codes && m.codes.some(c => ctx.codes.has(c)));
 }
 
 async function search(text, limit, ctx) {
@@ -291,4 +456,4 @@ async function readText(fileId, ctx) {
   return { id: f.id, name: f.name, folder: top || '(корень)', modified: (f.modifiedTime || '').slice(0, 10), link: f.webViewLink, text: cut ? text.slice(0, TEXT_CAP) : text, truncated: cut };
 }
 
-module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, trashFiles, search, readText, mayRead };
+module.exports = { SCOPE, configured, ensure, authUrl, finishConnect, status, disconnect, listSharedDrives, selectDrive, ensureFolder, upload, mirrorProcurementFile, mirrorShipFile, trashFiles, mirror, mirrorRow, trashRef, startBackfill, backfillStatus, MODULES, P, search, readText, mayRead };
