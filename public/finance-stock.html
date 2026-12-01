@@ -185,13 +185,28 @@ svg.ovsvg{display:block;width:100%}
 .po-t tr.o.open .po-car{transform:rotate(90deg)}
 .po-lbl{font-weight:700}
 .po-d{font-weight:400;color:var(--text-3);margin-left:8px;font-size:11px}
-.po-st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600}
-.po-st i{width:8px;height:8px;border-radius:50%;flex:none;border:1.5px solid currentColor}
-.po-st.waiting,.po-st.partial{color:var(--warn)}
-.po-st.partial i{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
-.po-st.stock,.po-st.complete{color:var(--good)}.po-st.stock i,.po-st.complete i{background:currentColor}
-.po-st.shipped,.po-st.archived{color:var(--text-3)}.po-st.shipped i{background:currentColor;opacity:.55}
-.po-st.archived i{border-style:dashed}
+.po-st{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.po-st i{width:10px;height:10px;border-radius:50%;flex:none;background:currentColor}
+:root{--po-wait:#c99400;--po-stock:#2f6fde;--po-ship:#2e9e5e}
+.po-st.waiting{color:var(--po-wait)}
+.po-st.stock,.po-st.complete{color:var(--po-stock)}
+.po-st.shipped{color:var(--po-ship)}
+.po-st.partial{color:var(--text-2)}
+.po-st.archived{color:var(--text-3)}.po-st.archived i{background:none;border:1.5px dashed currentColor;width:8px;height:8px}
+.po-st small{font-weight:400;color:var(--text-3);font-size:10.5px}
+/* подсветка строк по статусу: ожидается — жёлтый, на складе — синий, отгружен — светло-зелёный */
+.po-t tr.s-waiting td{background:color-mix(in srgb,var(--po-wait) 9%,var(--card))}
+.po-t tr.s-stock td,.po-t tr.s-complete td{background:color-mix(in srgb,var(--po-stock) 7%,var(--card))}
+.po-t tr.s-shipped td{background:color-mix(in srgb,var(--po-ship) 8%,var(--card))}
+.po-t tr.o.s-waiting td{background:color-mix(in srgb,var(--po-wait) 13%,var(--bg2))}
+.po-t tr.o.s-stock td,.po-t tr.o.s-complete td{background:color-mix(in srgb,var(--po-stock) 10%,var(--bg2))}
+.po-t tr.o.s-shipped td{background:color-mix(in srgb,var(--po-ship) 12%,var(--bg2))}
+.po-t tr[class*="s-"] td:first-child{box-shadow:inset 3px 0 0 var(--po-bar,transparent)}
+.po-t tr.s-waiting{--po-bar:var(--po-wait)}.po-t tr.s-stock,.po-t tr.s-complete{--po-bar:var(--po-stock)}.po-t tr.s-shipped{--po-bar:var(--po-ship)}
+.po-t tr.s-partial td:first-child{box-shadow:none;background-image:var(--po-mixbar);background-size:3px 100%;background-repeat:no-repeat}
+.po-t tr.s-waiting:hover td,.po-t tr.s-stock:hover td,.po-t tr.s-complete:hover td,.po-t tr.s-shipped:hover td{filter:brightness(.985)}
+.po-legend{display:inline-flex;gap:12px;font-size:11px;color:var(--text-3);margin-left:12px}
+.po-legend span{display:inline-flex;align-items:center;gap:5px}.po-legend i{width:8px;height:8px;border-radius:50%}
 .po-pb{display:flex;width:70px;height:3px;border-radius:2px;background:var(--border);overflow:hidden;margin:4px 0 0 14px}
 .po-pb i{height:100%}
 .po-z{color:var(--text-4,var(--text-3));font-weight:400}
@@ -223,7 +238,7 @@ svg.ovsvg{display:block;width:100%}
 <div class="vtabs"><button class="vtab on" id="vtStock" onclick="showView('stock')">Остатки</button><button class="vtab" id="vtOrders" onclick="showView('orders')">Заказы (PO)</button><span class="vt-meta"><span class="mockbadge" id="mockBadge" style="display:none">демо-данные</span><span class="asof" id="asof"></span></span></div>
 <div id="viewOrders" style="display:none">
   <div class="po-bar2">
-    <div><label class="fl">Статус</label><div class="po-seg" id="poSeg"></div></div>
+    <div><label class="fl">Статус</label><div class="po-seg" id="poSeg"></div><span class="po-legend"><span><i style="background:var(--po-wait)"></i>ожидается</span><span><i style="background:var(--po-stock)"></i>на складе</span><span><i style="background:var(--po-ship)"></i>отгружено</span></span></div>
     <div><label class="fl">Поставщик</label><select id="poSup" onchange="renderOrders()"><option value="">Все</option></select></div>
     <div><label class="fl">Менеджер</label><select id="poMgr" onchange="renderOrders()"><option value="">Все</option></select></div>
     <div style="flex:1;min-width:220px"><label class="fl">Поиск</label><input id="poQ" style="width:100%" placeholder="№ заказа, партномер, заказчик, договор, описание" oninput="renderOrders()"></div>
@@ -591,6 +606,18 @@ const LST_L={waiting:'Ожидается',partial:'Частично',stock:'На
 const d2=s=>s?s.split('-').reverse().join('.'):'';
 const z=v=>v?fmt(v):'<span class="po-z">—</span>';
 const stl=(k,l)=>`<span class="po-st ${k}"><i></i>${esc(l)}</span>`;
+// Смешанный статус: кружок делится на доли «ждём / на складе / отгружено»
+// (жёлтый / синий / зелёный), подпись — что именно частично.
+function poMix(wait,stock,ship){
+  const parts=[[wait,'var(--po-wait)','ждём'],[stock,'var(--po-stock)','склад'],[ship,'var(--po-ship)','отгр.']].filter(p=>p[0]>0);
+  const tot=parts.reduce((a,p)=>a+p[0],0)||1; let acc=0;
+  const cone=parts.map(p=>{const a=acc/tot*360;acc+=p[0];return `${p[1]} ${a}deg ${acc/tot*360}deg`;}).join(',');
+  let y=0; const bar=parts.map(p=>{const a=y/tot*100;y+=p[0];return `${p[1]} ${a}% ${y/tot*100}%`;}).join(',');
+  return {dot:`<i style="background:conic-gradient(${cone||'var(--text-3) 0deg 360deg'})"></i>`,
+    text:parts.map(p=>p[2]).join(' · '), tip:parts.map(p=>p[2]+' '+fmt(p[0])).join(', '),
+    bar:`linear-gradient(to bottom,${bar||'transparent 0 100%'})`};
+}
+function stPart(wait,stock,ship){const m=poMix(wait,stock,ship);return `<span class="po-st partial" title="Частично: ${esc(m.tip)}">${m.dot}Частично</span>`;}
 function showView(v){
   document.getElementById('viewStock').style.display=v==='stock'?'':'none';
   document.getElementById('viewOrders').style.display=v==='orders'?'':'none';
@@ -705,12 +732,13 @@ function renderOrders(){
   document.getElementById('poList').innerHTML=list.map(o=>{
     const open=PO_OPEN.has(o.id), tq=o.qty||1;
     const ship=o.lines.reduce((a,l)=>a+Math.min(l.shipped,l.qty),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0), wait=Math.max(0,o.qty-o.arrived);
-    const pb=`<span class="po-pb" title="Отгружено ${ship} · на складе ${stock} · ждём ${wait} из ${o.qty}"><i style="width:${ship/tq*100}%;background:var(--text-3);opacity:.45"></i><i style="width:${stock/tq*100}%;background:var(--good)"></i></span>`;
-    let h=`<tr class="o${open?' open':''}" onclick="poToggle('${o.id}')">
+    const pb=`<span class="po-pb" title="Отгружено ${ship} · на складе ${stock} · ждём ${wait} из ${o.qty}"><i style="width:${ship/tq*100}%;background:var(--po-ship)"></i><i style="width:${stock/tq*100}%;background:var(--po-stock)"></i><i style="width:${wait/tq*100}%;background:var(--po-wait);opacity:.55"></i></span>`;
+    const mix=o.status==='partial'?poMix(wait,stock,ship):null;
+    let h=`<tr class="o${open?' open':''} s-${o.status}"${mix?` style="--po-mixbar:${mix.bar}"`:''} onclick="poToggle('${o.id}')">
       <td title="${esc((o.label||'')+' · '+d2(o.date)+' · '+o.lines.length+' поз.')}"><span class="po-car">▶</span> <span class="po-lbl">${esc(o.label||('№ '+o.poNo))}</span><span class="po-d">${d2(o.date)} · ${o.lines.length} поз.</span></td>
       <td title="${esc(o.supplier)}">${esc(o.supplier)}</td><td title="${esc(o.customers.join(', ')||o.fileCustomer||'')}">${esc(o.customers.join(', ')||o.fileCustomer||'')}</td>
       <td title="${esc(o.managers.join(', '))}">${esc(o.managers.map(m=>m.split(' ')[0]).join(', '))||'<span class="po-z">—</span>'}</td>
-      <td class="n">${fmt(o.qty)}</td><td>${stl(o.status,ST_L[o.status]||o.status)}<div>${pb}</div></td>
+      <td class="n">${fmt(o.qty)}</td><td>${o.status==='partial'?stPart(wait,stock,ship):stl(o.status,ST_L[o.status]||o.status)}<div>${pb}</div></td>
       <td class="n">${z(wait)}</td><td class="n">${z(stock)}</td><td></td><td>${ship?fmt(ship):'<span class="po-z">—</span>'}</td></tr>`;
     if(open){
       const grouped=poLinesSorted(o).some(x=>x.g);
@@ -718,8 +746,10 @@ function renderOrders(){
       h+=poLinesSorted(o).map(x=>{
         if(x.g)return `<tr class="g"><td colspan="10" title="${esc(x.g)}">${esc(x.g)}</td></tr>`;
         const l=x.l;
-        const st=l.pre?stl('archived','Нет в истории'):stl(l.status,LST_L[l.status]||l.status);
-        return `<tr class="l"><td class="m" title="${l.itemCode?'№ товара в 1С: '+esc(l.itemCode):''}">${esc(l.part)}${l.itemCode?`<div class="po-d" style="margin:2px 0 0">${esc(l.itemCode)}</div>`:''}</td><td class="w" colspan="2" title="${esc(l.desc)}${l.contract||l.customer?'\n'+esc([l.contract,l.customer].filter(Boolean).join(' · ')):''}">${esc(l.desc)}${!grouped&&(l.contract||l.customer)?`<div class="po-d" style="margin:2px 0 0">${esc([l.contract,l.customer].filter(Boolean).join(' · '))}</div>`:''}</td><td title="${esc(l.manager)}">${esc(l.manager)||'<span class="po-z">—</span>'}</td>
+        const lship=Math.min(l.shipped||0,l.qty||0);
+        const st=l.pre?stl('archived','Нет в истории'):l.status==='partial'?stPart(l.waiting||0,l.onStock||0,lship):stl(l.status,LST_L[l.status]||l.status);
+        const lmix=!l.pre&&l.status==='partial'?poMix(l.waiting||0,l.onStock||0,lship):null;
+        return `<tr class="l ${l.pre?'':'s-'+l.status}"${lmix?` style="--po-mixbar:${lmix.bar}"`:''}><td class="m" title="${l.itemCode?'№ товара в 1С: '+esc(l.itemCode):''}">${esc(l.part)}${l.itemCode?`<div class="po-d" style="margin:2px 0 0">${esc(l.itemCode)}</div>`:''}</td><td class="w" colspan="2" title="${esc(l.desc)}${l.contract||l.customer?'\n'+esc([l.contract,l.customer].filter(Boolean).join(' · ')):''}">${esc(l.desc)}${!grouped&&(l.contract||l.customer)?`<div class="po-d" style="margin:2px 0 0">${esc([l.contract,l.customer].filter(Boolean).join(' · '))}</div>`:''}</td><td title="${esc(l.manager)}">${esc(l.manager)||'<span class="po-z">—</span>'}</td>
           <td class="n">${fmt(l.qty)}</td><td>${st}</td>
           <td class="n">${l.waiting?fmt(l.waiting)+(l.waitDays!=null?`<span class="po-d">${l.waitDays} дн.</span>`:''):'<span class="po-z">—</span>'}</td>
           <td class="n">${z(l.onStock)}</td>

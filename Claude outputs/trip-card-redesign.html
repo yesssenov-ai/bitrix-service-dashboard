@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Командировка — редизайн</title>
+<style>
+:root{
+  --ink:#0b1220; --ink-2:#1b2536; --paper:#ffffff; --bg:#eef1f6;
+  --line:#e7eaf0; --line-2:#dce0e8; --t1:#0f1626; --t2:#49566b; --t3:#8a95a8;
+  --accent:#2f6bed; --green:#16a37a; --green-l:#8ad3ab; --green-d:#0a6b49;
+  --amber:#e0821f; --red:#e5484d; --surface-2:#f5f7fa;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+  --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --paper:#0e141f; --bg:#070a10; --line:#1d2531; --line-2:#28313f; --t1:#eaf0f8; --t2:#9fb0c6; --t3:#6b7a90; --surface-2:#131b26;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:var(--ui);color:var(--t1);-webkit-font-smoothing:antialiased;display:flex;justify-content:center;padding:28px 16px 60px}
+.card{width:100%;max-width:780px;background:var(--paper);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 24px 60px -24px rgba(10,20,40,.35),0 2px 8px rgba(10,20,40,.06)}
+svg{display:block}
+.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ic.sm{width:14px;height:14px}
+/* HERO */
+.hero{position:relative;background:linear-gradient(135deg,#0c1626 0%,#111f38 55%,#14294a 100%);color:#fff;padding:26px 28px 24px;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:
+  radial-gradient(520px 180px at 88% -10%,rgba(47,107,237,.28),transparent 70%),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 46px);
+  pointer-events:none}
+.hero .top{display:flex;align-items:center;gap:10px;position:relative;z-index:1;margin-bottom:18px}
+.hero .num{font:600 11px/1 var(--mono);letter-spacing:.14em;color:#8fa6cf;text-transform:uppercase}
+.hero .status{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font:600 11.5px/1 var(--ui);padding:7px 12px;border-radius:999px;background:rgba(138,211,171,.16);color:#9ff0c6;border:1px solid rgba(138,211,171,.28)}
+.hero .status .dot{width:6px;height:6px;border-radius:50%;background:#7ee6b4;box-shadow:0 0 0 3px rgba(126,230,180,.25)}
+.hero .closeb{width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cdd7e8;display:grid;place-items:center;cursor:pointer;margin-left:8px}
+.hero .route{display:flex;align-items:center;gap:13px;position:relative;z-index:1}
+.hero .pin{width:46px;height:46px;border-radius:13px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;color:#cfe0ff;flex:none}
+.hero h1{margin:0;font:700 25px/1.05 var(--ui);letter-spacing:-.6px}
+.hero .sub{margin-top:5px;color:#aebad2;font:500 13px/1 var(--ui);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hero .sub .mono{font-family:var(--mono);font-size:12.5px;letter-spacing:.02em;color:#d7e0f1}
+.hero .who{display:flex;align-items:center;gap:10px;position:relative;z-index:1;margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.09)}
+.av{flex:none;display:grid;place-items:center;border-radius:50%;font-weight:700;color:#fff}
+.hero .who .av{width:36px;height:36px;font-size:13px;background:linear-gradient(145deg,#3a6fe0,#7a4fd0)}
+.hero .who .nm{font:600 14px/1.1 var(--ui)}
+.hero .who .rl{font:500 12px/1 var(--ui);color:#9fb0c6;margin-top:3px}
+.hero .who .days{margin-left:auto;text-align:right}
+.hero .who .days b{font:700 20px/1 var(--mono);letter-spacing:-.5px}
+.hero .who .days span{display:block;font:600 9.5px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:#8fa0b8;margin-top:4px}
+/* STEPPER */
+.flow{padding:22px 28px 6px}
+.flabel{font:700 10.5px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--t3);margin-bottom:16px}
+.steps{display:flex;gap:0}
+.step{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center}
+.step .bar{position:absolute;top:13px;left:-50%;width:100%;height:2px;background:var(--line-2)}
+.step:first-child .bar{display:none}
+.step.done .bar,.step.active .bar{background:var(--green)}
+.step .node{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:2px solid var(--line-2);color:var(--t3)}
+.step.done .node{background:var(--green);border-color:var(--green);color:#fff}
+.step.active .node{border-color:var(--ink);color:var(--ink);box-shadow:0 0 0 4px rgba(15,22,38,.08)}
+.step .rl{font:700 9.5px/1 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--t3);margin-top:9px}
+.step .nm{font:600 12px/1.2 var(--ui);color:var(--t1);margin-top:4px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step .st{font:500 10.5px/1 var(--ui);margin-top:4px}
+.step.done .st{color:var(--green-d)} .step.active .st{color:var(--ink)} .step .st{color:var(--t3)}
+/* BODY */
+.body{padding:20px 28px 26px}
+.sec{margin-top:26px}
+.sec:first-child{margin-top:8px}
+.sechd{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.sechd .i{color:var(--t3)} .sechd h3{margin:0;font:700 12px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.sechd .ln{flex:1;height:1px;background:var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.kv{background:var(--paper);padding:13px 15px}
+.kv .k{font:600 10.5px/1 var(--ui);letter-spacing:.04em;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;gap:6px}
+.kv .v{font:600 14px/1.3 var(--ui);color:var(--t1);margin-top:6px;word-break:break-word}
+.kv .v.mono{font-family:var(--mono);font-size:13.5px}
+.kv.full{grid-column:1/-1}
+/* finance tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.tile .k{font:600 10px/1 var(--ui);letter-spacing:.05em;text-transform:uppercase;color:var(--t3)}
+.tile .v{font:700 19px/1 var(--mono);letter-spacing:-.5px;margin-top:10px;color:var(--t1)}
+.tile .v small{font:600 11px/1 var(--ui);color:var(--t3);margin-left:3px}
+.tile.sum{background:linear-gradient(160deg,#0f1f3a,#14294a);border-color:transparent}
+.tile.sum .k{color:#9fb6da} .tile.sum .v{color:#fff}
+/* order row */
+.order{display:flex;gap:12px;align-items:stretch}
+.order .kv{flex:1;border:1px solid var(--line);border-radius:12px}
+.drop{flex:1;border:1.5px dashed var(--line-2);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--t3);font:600 12.5px/1 var(--ui);background:var(--surface-2);min-height:62px}
+/* footer */
+.foot{position:sticky;bottom:0;display:flex;gap:10px;padding:16px 28px;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--paper);color:var(--t1);font:600 13px/1 var(--ui);padding:11px 16px;border-radius:11px;cursor:pointer;transition:.14s}
+.btn:hover{background:var(--surface-2)}
+.btn.ok{background:var(--green);border-color:var(--green);color:#fff}
+.btn.ghost{color:var(--t2)}
+.btn.sp{margin-left:auto}
+.hint{font:500 12px/1.5 var(--ui);color:var(--t3);margin-top:10px}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 11.5px/1 var(--ui);color:var(--t2);background:var(--surface-2);border:1px solid var(--line);padding:6px 11px;border-radius:8px}
+.chk{display:inline-flex;align-items:center;gap:7px;font:600 11.5px/1 var(--ui);color:var(--green-d);background:#e9f7f1;border:1px solid transparent;padding:6px 11px;border-radius:8px}
+@media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.step .nm{max-width:72px}.order{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="card">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="top">
+      <span class="num">Командировка · К-2026-0147</span>
+      <span class="status"><span class="dot"></span>На согласовании</span>
+      <button class="closeb"><svg class="ic sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="route">
+      <div class="pin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.5 7-11a7 7 0 1 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+      <div>
+        <h1>Алматы</h1>
+        <div class="sub"><svg class="ic sm" viewBox="0 0 24 24" style="color:#9fb0c6"><path d="M3 12h18M14 6l6 6-6 6"/></svg><span class="mono">Астана → Алматы → Астана</span></div>
+      </div>
+    </div>
+    <div class="who">
+      <div class="av">КЕ</div>
+      <div>
+        <div class="nm">Куаныш Есенов</div>
+        <div class="rl">Директор по цифровизации</div>
+      </div>
+      <div class="days"><b>01–05.12</b><span>5 дней · 2026</span></div>
+    </div>
+  </div>
+
+  <!-- APPROVAL STEPPER -->
+  <div class="flow">
+    <div class="flabel">Согласование</div>
+    <div class="steps">
+      <div class="step done"><div class="bar"></div><div class="node"><svg class="ic sm" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div><div class="rl">Руководитель</div><div class="nm">А. Сериков</div><div class="st">16.11 · согласовал</div></div>
+      <div class="step active"><div class="bar"></div><div class="node"><svg class="ic sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/></svg></div><div class="rl">Бухгалтер</div><div class="nm">Н. Ибраимов</div><div class="st">ожидает решения</div></div>
+      <div class="step"><div class="bar"></div><div class="node">3</div><div class="rl">Главбух</div><div class="nm">А. Нуркенова</div><div class="st">ожидает</div></div>
+      <div class="step"><div class="bar"></div><div class="node"><svg class="ic sm" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/></svg></div><div class="rl">Выдача</div><div class="nm">командировочных</div><div class="st">—</div></div>
+    </div>
+  </div>
+
+  <div class="body">
+    <!-- ОБЩИЕ -->
+    <div class="sec">
+      <div class="sechd"><svg class="ic i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><h3>Детали</h3><span class="ln"></span></div>
+      <div class="grid2">
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M3 21h18M6 21V8l6-4 6 4v13"/></svg>Подразделение</div><div class="v">Технический отдел</div></div>
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/></svg>Согласующий руководитель</div><div class="v">Арман Сериков</div></div>
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M3 7h18v13H3zM3 7l3-4h12l3 4"/></svg>Заказчик</div><div class="v">ТОО «КазХром Лаб»</div></div>
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 3h9l5 5v13H5z"/></svg>Контракт</div><div class="v mono">Д-2026-118</div></div>
+        <div class="kv full"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Цель командировки</div><div class="v">Монтаж и пусконаладка газового хроматографа GC-2030, обучение персонала</div></div>
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7z"/><circle cx="12" cy="9" r="2"/></svg>Город / Область</div><div class="v">Алматы, Алматинская</div></div>
+        <div class="kv"><div class="k"><svg class="ic sm" viewBox="0 0 24 24"><path d="M3 12h18M14 6l6 6-6 6"/></svg>Транспорт</div><div class="v">Авиа</div></div>
+      </div>
+    </div>
+
+    <!-- ЧЕК-ЛИСТ (условно) -->
+    <div class="sec">
+      <div class="sechd"><svg class="ic i" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11"/></svg><h3>Чек-лист для сервиса</h3><span class="ln"></span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="chk"><svg class="ic sm" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Инструменты инженера</span>
+        <span class="chk"><svg class="ic sm" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Тех. документация</span>
+        <span class="tag"><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg>Спецодежда — не выбрано</span>
+      </div>
+      <div class="hint">Раздел виден только для инженеров Технического департамента (кроме руководителей ТД).</div>
+    </div>
+
+    <!-- ФИНАНСЫ -->
+    <div class="sec">
+      <div class="sechd"><svg class="ic i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg><h3>Финансы</h3><span class="ln"></span></div>
+      <div class="tiles">
+        <div class="tile"><div class="k">Суточные КЗ</div><div class="v">36 000<small>₸</small></div></div>
+        <div class="tile"><div class="k">Проживание</div><div class="v">85 000<small>₸</small></div></div>
+        <div class="tile"><div class="k">Проезд</div><div class="v">120 000<small>₸</small></div></div>
+        <div class="tile sum"><div class="k">Итого</div><div class="v">241 000<small>₸</small></div></div>
+      </div>
+    </div>
+
+    <!-- ПРИКАЗ -->
+    <div class="sec">
+      <div class="sechd"><svg class="ic i" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 3h9l5 5v13H5z"/><path d="M9 13h6M9 17h6"/></svg><h3>Приказ</h3><span class="ln"></span></div>
+      <div class="order">
+        <div class="kv"><div class="k">Номер приказа</div><div class="v mono">№ 147-К</div></div>
+        <div class="kv"><div class="k">Дата приказа</div><div class="v mono">18.11.2026</div></div>
+        <div class="drop"><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>Перетащите файл приказа</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="foot">
+    <button class="btn ghost"><svg class="ic" viewBox="0 0 24 24"><path d="M9 17l-5-5 5-5M4 12h12a4 4 0 0 1 0 8h-1"/></svg>На доработку</button>
+    <button class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>Отклонить</button>
+    <button class="btn ok sp"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Согласовать как бухгалтер</button>
+  </div>
+</div>
+</body>
+</html>

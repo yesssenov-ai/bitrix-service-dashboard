@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wrap-up стратсессии · Цифровизация</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --surface-2:#f1f3f6;
+  --text:#101624; --text-2:#434e63; --text-3:#6a7488; --text-4:#9aa3b3;
+  --line:#e7eaf0; --line-2:#d6dbe4;
+  --accent:#C53B2F; --accent-ink:#fff; --accent-weak:#fbeceb;
+  --info:#2763d6; --info-weak:#eaf0fc;
+  --p0:#C53B2F; --p0-bg:#fbeceb;
+  --p1:#2763d6; --p1-bg:#eaf0fc;
+  --p2:#0e9488; --p2-bg:#e6f6f4;
+  --ok:#15803d; --ok-bg:#edf7f0; --warn:#b45309; --warn-bg:#fdf3e7; --plan:#6a7488; --plan-bg:#eef0f4;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --shadow:0 1px 2px rgba(16,22,36,.04),0 8px 24px -12px rgba(16,22,36,.12);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1118; --surface:#161a22; --surface-2:#1b212b;
+  --text:#e8ebf1; --text-2:#aeb7c6; --text-3:#7f8a9c; --text-4:#5a6473;
+  --line:#262d39; --line-2:#333c4b;
+  --accent:#e0675b; --accent-ink:#1a0d0b; --accent-weak:#2a1816;
+  --info:#5b8bff; --info-weak:#16213b;
+  --p0:#e0675b; --p0-bg:#2a1816; --p1:#5b8bff; --p1-bg:#16213b; --p2:#38c2b1; --p2-bg:#0f2a27;
+  --ok:#4ade80; --ok-bg:#122a1c; --warn:#fbbf24; --warn-bg:#2a2112; --plan:#7f8a9c; --plan-bg:#1c222c;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -16px rgba(0,0,0,.6);
+}}
+:root[data-theme="dark"]{
+  --bg:#0e1118; --surface:#161a22; --surface-2:#1b212b;
+  --text:#e8ebf1; --text-2:#aeb7c6; --text-3:#7f8a9c; --text-4:#5a6473;
+  --line:#262d39; --line-2:#333c4b;
+  --accent:#e0675b; --accent-ink:#1a0d0b; --accent-weak:#2a1816;
+  --info:#5b8bff; --info-weak:#16213b;
+  --p0:#e0675b; --p0-bg:#2a1816; --p1:#5b8bff; --p1-bg:#16213b; --p2:#38c2b1; --p2-bg:#0f2a27;
+  --ok:#4ade80; --ok-bg:#122a1c; --warn:#fbbf24; --warn-bg:#2a2112; --plan:#7f8a9c; --plan-bg:#1c222c;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px -16px rgba(0,0,0,.6);
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased;line-height:1.5}
+body{max-width:1120px;margin:0 auto;padding:0 16px 80px}
+a{color:var(--info);text-decoration:none}
+.topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);
+  display:flex;align-items:center;gap:12px;padding:14px 4px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.3px;font-size:15px}
+.logo .mk{width:22px;height:22px;border-radius:6px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900}
+.topbar .sp{flex:1}
+.tbtn{border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);border-radius:9px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.tbtn:hover{color:var(--text);border-color:var(--text-3)}
+
+.hero{padding:30px 0 14px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
+.hero h1{font-size:34px;line-height:1.12;letter-spacing:-.7px;margin:10px 0 10px;font-weight:800}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--text-3);font-size:13.5px}
+.hero .meta b{color:var(--text-2);font-weight:600}
+
+.callout{background:linear-gradient(180deg,var(--surface),var(--surface));border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:var(--radius);padding:20px 22px;margin:22px 0;box-shadow:var(--shadow)}
+.callout h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px;font-weight:800}
+.callout p{color:var(--text-2);font-size:15px;line-height:1.62}
+.callout p+p{margin-top:9px}
+
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 15px;box-shadow:var(--shadow)}
+.kpi .n{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.kpi .l{font-size:11.5px;color:var(--text-3);font-weight:600;margin-top:2px}
+.kpi.p0 .n{color:var(--p0)} .kpi.p1 .n{color:var(--p1)} .kpi.p2 .n{color:var(--p2)}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:26px 0 14px;position:sticky;top:60px;z-index:15;
+  background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(8px);padding:8px 0}
+.chip{border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);border-radius:999px;padding:7px 14px;font:inherit;
+  font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.chip:hover{border-color:var(--text-3);color:var(--text)}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.chip[data-f="P0"] .dot{background:var(--p0)} .chip[data-f="P1"] .dot{background:var(--p1)} .chip[data-f="P2"] .dot{background:var(--p2)}
+.legend{margin-left:auto;display:flex;gap:14px;font-size:11.5px;color:var(--text-3);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+.block{margin:30px 0 8px}
+.block-h{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.block-h h3{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.block-h .sub{color:var(--text-3);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 19px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:11px;transition:transform .12s,box-shadow .12s;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--p1)}
+.card.P0::before{background:var(--p0)} .card.P1::before{background:var(--p1)} .card.P2::before{background:var(--p2)}
+.card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(16,22,36,.06),0 18px 40px -16px rgba(16,22,36,.22)}
+.card .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.card h4{font-size:16px;font-weight:750;letter-spacing:-.2px;line-height:1.25}
+.badges{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.b{font-size:10.5px;font-weight:800;letter-spacing:.3px;padding:3px 8px;border-radius:7px;white-space:nowrap}
+.b.P0{background:var(--p0-bg);color:var(--p0)} .b.P1{background:var(--p1-bg);color:var(--p1)} .b.P2{background:var(--p2-bg);color:var(--p2)}
+.st{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:7px;white-space:nowrap}
+.st.ok{background:var(--ok-bg);color:var(--ok)} .st.work{background:var(--warn-bg);color:var(--warn)} .st.plan{background:var(--plan-bg);color:var(--plan)}
+.card .desc{font-size:13.5px;color:var(--text-2);line-height:1.56}
+.card .next{font-size:12.5px;color:var(--text-2);background:var(--surface-2);border-radius:9px;padding:9px 11px}
+.card .next b{color:var(--text);font-weight:700}
+.card .impact{font-size:12.5px;color:var(--text-3);display:flex;gap:7px;align-items:flex-start}
+.card .impact svg{flex-shrink:0;margin-top:2px;color:var(--accent)}
+
+.timeline{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin:8px 0}
+.tl-row{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tl-row:last-child{border-bottom:none}
+.tl-when{font-weight:800;font-size:13.5px;color:var(--accent)}
+.tl-when small{display:block;color:var(--text-3);font-weight:600;font-size:11.5px;margin-top:2px}
+.tl-items{display:flex;flex-wrap:wrap;gap:8px}
+.tl-items span{font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--text-2)}
+
+.ask{background:var(--accent-weak);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:var(--radius);padding:22px 24px;margin:8px 0}
+.ask h3{font-size:18px;font-weight:800;margin-bottom:6px}
+.ask p.lead{color:var(--text-2);font-size:13.5px;margin-bottom:14px}
+.ask ol{list-style:none;counter-reset:a;display:flex;flex-direction:column;gap:11px}
+.ask li{counter-increment:a;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--text-2)}
+.ask li::before{content:counter(a);background:var(--accent);color:var(--accent-ink);width:26px;height:26px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.ask li b{color:var(--text)}
+
+.sec-title{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:34px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--text-4);font-size:12px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+
+@media (max-width:820px){
+  .kpis{grid-template-columns:repeat(2,1fr)} .grid{grid-template-columns:1fr}
+  .hero h1{font-size:27px} .tl-row{grid-template-columns:1fr;gap:8px} .legend{display:none}
+  .controls{top:56px}
+}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo"><span class="mk">PLS</span>ProLabSupport</div>
+  <div class="sp"></div>
+  <button class="tbtn" id="themeBtn">◐ Тема</button>
+  <button class="tbtn" onclick="window.print()">⎙ Печать / PDF</button>
+</div>
+
+<section class="hero">
+  <div class="eyebrow">Отдел цифровизации · Wrap-up</div>
+  <h1>Итоги стратегической сессии<br>и дорожная карта цифровизации</h1>
+  <div class="meta">
+    <span><b>Автор:</b> Куаныш Есенов, Технический директор</span>
+    <span><b>Период:</b> ноябрь 2026</span>
+    <span><b>Приоритеты:</b> P0 — критично/сейчас · P1 — ближайшее · P2 — горизонт</span>
+  </div>
+</section>
+
+<div class="callout">
+  <h2>Коротко для руководства</h2>
+  <p><b>ЦУП</b> стал основным рабочим инструментом всей компании (~60–70 человек одновременно online до ~10), заменяя Excel и WhatsApp и работая поверх Битрикса с деплоем из GitHub. За квартал мы перенесли в ЦУП планирование занятости и согласование командировок, запустили персональные доски задач, «Мой день», глобальный поиск и умные уведомления.</p>
+  <p><b>Финансовый контур</b> переезжает с Power BI в ЦУП на живые данные 1С: модуль «Дебет» уже работает на боевой базе с автообновлением по будням. <b>ProLab AI</b> — собственный ИИ-агент с доступом ко всем данным ЦУПа — запущен и развивается. <b>Почта компании</b> уходит с Yandex на Google Workspace (переключение 20.11).</p>
+  <p><b>Стратегически</b> запускаем линейку цифровых продуктов — цифровой мониторинг МЛК с подписочной моделью, VAR-реагентику и базу знаний для ИИ, — превращающих разовые продажи «под ключ» в регулярный доход. Для старта части инициатив нужны решения руководства (раздел в конце).</p>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="controls">
+  <button class="chip on" data-f="all">Все</button>
+  <button class="chip" data-f="P0"><span class="dot"></span>P0</button>
+  <button class="chip" data-f="P1"><span class="dot"></span>P1</button>
+  <button class="chip" data-f="P2"><span class="dot"></span>P2</button>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>в работе / готово</span>
+    <span><i style="background:var(--warn)"></i>в активной разработке</span>
+    <span><i style="background:var(--plan)"></i>запланировано</span>
+  </div>
+</div>
+
+<div id="blocks"></div>
+
+<h2 class="sec-title">Тайм-лайн</h2>
+<div class="timeline">
+  <div class="tl-row"><div class="tl-when">Сейчас<small>ноя 2026</small></div><div class="tl-items">
+    <span>ЦУП: Командировки / Планировщик — финал</span><span>1С «Дебет» — живой + автосинк</span><span>ProLab AI — в эксплуатации</span><span>Подготовка презентации по ИИ</span>
+  </div></div>
+  <div class="tl-row"><div class="tl-when">20 ноября<small>жёсткий срок</small></div><div class="tl-items">
+    <span>Переключение MX → Google Workspace</span>
+  </div></div>
+  <div class="tl-row"><div class="tl-when">Ближайшее<small>Q1 2027</small></div><div class="tl-items">
+    <span>КАМ: модуль + пилот «одно окно»</span><span>ProLabOne: Фаза 1 «Команда и занятость»</span><span>БИН / сфера — закрыть хвосты</span><span>1С: инкрементальный синк, Авансы / Склад / Качество</span><span>База знаний для ProLab AI</span>
+  </div></div>
+  <div class="tl-row"><div class="tl-when">Горизонт<small>2027</small></div><div class="tl-items">
+    <span>Цифровой МЛК — Фаза 0 (при пилоте)</span><span>VAR — каркас в PLimS</span><span>Balance Sheet / Cash Flow</span><span>Трекер для клиента</span><span>Гараж оборудования</span><span>Process Advisor</span>
+  </div></div>
+</div>
+
+<h2 class="sec-title">Что нужно от руководства</h2>
+<div class="ask">
+  <h3>Решения и ресурсы, блокирующие старт</h3>
+  <p class="lead">Эти пункты не двигаются силами отдела цифровизации — нужно решение или ресурс сверху.</p>
+  <ol>
+    <li><div><b>КАМ «одно окно».</b> Подтвердить вариант реализации (рекомендуется А — справочник «проект → КАМ» в ЦУП) и назначить преемника по Элементному анализу, чтобы освободить Айжан под роль KAM. Без этого пилот Казцинк не стартует.</div></li>
+    <li><div><b>Цифровой МЛК.</b> Определить пилотный МЛК / клиента и бюджет на датчики и edge-оборудование — от этого зависит глубина Фазы 0 (телеметрия-MVP).</div></li>
+    <li><div><b>VAR (реагентика).</b> Назначить первый реагент-мишень и пилотного клиента, а также единую точку контакта в R&D для «контракта данных» (параметры методик, критерии приёмки, аттестация МВИ).</div></li>
+    <li><div><b>База знаний для ИИ.</b> Согласовать модель безопасности: какие документы и регламенты доступны ProLab AI и на каком уровне (сервис / клиент).</div></li>
+    <li><div><b>Приоритеты.</b> Подтвердить расстановку P0 / P1 / P2 — в частности баланс между операционкой ЦУП и инвестициями в новые цифровые продукты.</div></li>
+  </ol>
+</div>
+
+<footer>
+  <span>ProLabSupport · Отдел цифровизации · Wrap-up стратегической сессии</span>
+  <span>Приоритеты и статусы — черновик, подлежит корректировке</span>
+</footer>
+
+<script>
+const DATA = [
+  {block:"ЦУП — ядро экосистемы", sub:"основной рабочий инструмент компании",
+   items:[
+    {name:"Планировщик и Командировки", p:"P0", st:"work", stl:"в активной разработке",
+     desc:"Карточные модули Командировки / Встречи / Отпуска с премиум-карточкой и формой. Согласование командировки (Руководитель → Бухгалтер → Главбух, с доп. согласующими, приказом, финдокументами) перенесено в ЦУП; дедуп командировок и автоперекрас по подписанию в планировщике.",
+     next:"Проверка на живых данных (поля, файлы, привязки) и аналитика планировщика.",
+     impact:"Единое планирование занятости инженеров и согласование без WhatsApp."},
+    {name:"КАМ — «Проекты КАМ» + пилот «одно окно»", p:"P1", st:"plan", stl:"проектирование / пилот",
+     desc:"Техдизайн модуля согласован (привязка через поле сделки «В рамках проекта»), код ждёт подтверждения варианта. Орг-концепт пилота — группа Казцинк, KAM Айжан.",
+     next:"Подтвердить вариант реализации + преемника Айжан, запустить пилот.",
+     impact:"Клиент заходит через одно окно, меньше потерянных повторных продаж."},
+    {name:"Сфера деятельности и БИН", p:"P1", st:"ok", stl:"в основном готово",
+     desc:"БИН из ГБД ЮЛ пишется в карточку компании надёжно; иконки флагов стран добавлены во все применимые модули.",
+     next:"Хвосты: сервисные заявки (поле компании), убрать временные диагностики.",
+     impact:"Чистые данные контрагентов; страна и сфера видны во всех модулях."},
+    {name:"ProLabOne → интеграция в ЦУП", p:"P1", st:"work", stl:"ядро готово, фазы впереди",
+     desc:"Перенесены Курсы, Работы, Приборы, Склад, СМК, Аналитика и файлы на живых данных. Дальше — фазы: Команда и занятость → Задачи/календарь → Потребности → Печать документов → Лабораторный цикл.",
+     next:"Фаза 1 — «Команда сейчас»: занятость, отсутствия, согласование.",
+     impact:"Тренинг-центр из реестра превращается в ежедневный инструмент."}
+   ]},
+  {block:"Искусственный интеллект", sub:"ProLab AI и внедрение в компании",
+   items:[
+    {name:"ProLab AI — агент по данным ЦУПа", p:"P0", st:"ok", stl:"запущено, развивается",
+     desc:"Агент v2 с доступом ко всем таблицам ЦУПа (SQL-инструменты, итоговые таблицы с экспортом в Excel, самообучение, доступ строго по ролям). Голосовые команды через Whisper.",
+     next:"Цели и план возможностей; тренировка качества и надёжности ответов.",
+     impact:"Любой сотрудник получает ответ по данным без аналитика."},
+    {name:"Семинар ИИ → внедрение в команде", p:"P1", st:"work", stl:"в работе",
+     desc:"Интерактивная презентация по внедрению ИИ (по семинару Б. Канафина): сначала руководству, затем всей команде. Охватывает переход на Gmail, ЦУП и ProLab AI.",
+     next:"Финализировать презентацию и провести показ.",
+     impact:"Массовое и осознанное принятие ИИ-инструментов в компании."},
+    {name:"Приложение по Базе знаний (Service / Client)", p:"P1", st:"plan", stl:"запланировано",
+     desc:"База знаний компании (внутренние документы и регламенты) для заземления ответов ProLab AI; разные уровни доступа — сервисный и клиентский.",
+     next:"Определить модель безопасности и первичный набор контента.",
+     impact:"Достоверные ответы ИИ для сотрудников и, в перспективе, клиентов."}
+   ]},
+  {block:"Почта — Google Workspace", sub:"уход с Yandex 360",
+   items:[
+    {name:"Переключение MX на Google Workspace", p:"P0", st:"work", stl:"жёсткий срок 20.11",
+     desc:"Переезд корпоративной почты (89 ящиков, ~70–80 сотрудников) с Yandex 360 на Google Workspace из-за сбоев Яндекса. Миграция своими силами (Куаныш и Дмитрий).",
+     next:"Переключить MX-записи 20.11 и проконтролировать доставку почты.",
+     impact:"Надёжная корпоративная почта без простоев."},
+    {name:"Инструкция и администрирование", p:"P1", st:"work", stl:"в работе",
+     desc:"Пошаговая инструкция перехода для сотрудников и настройка администраторов Google Workspace (Куаныш + Дмитрий).",
+     next:"Выпустить инструкцию, закрепить роли администраторов.",
+     impact:"Плавный переход всей команды без потери писем и контактов."}
+   ]},
+  {block:"Битрикс", sub:"CRM-основа и бизнес-процессы",
+   items:[
+    {name:"Гигиена процессов и данных в Битриксе", p:"P1", st:"ok", stl:"эксплуатация",
+     desc:"CRM и бизнес-процессы, поверх которых работает ЦУП. Текущая работа: единообразие ФИО во всех модулях, контроль обязательных полей (напр. «Дата отгрузки от завода»), чистота связей сделок и закупок.",
+     next:"Закрыть разрывы валидации обязательных полей в процессах закупок.",
+     impact:"Достоверность данных во всех модулях ЦУП и отчётах."}
+   ]},
+  {block:"Новые цифровые продукты", sub:"стратегический рост и recurring-доход",
+   items:[
+    {name:"Цифровой мониторинг МЛК", p:"P1", st:"plan", stl:"видение / дизайн",
+     desc:"Телеметрия и IoT по инженерке и оборудованию, live-дашборд и цифровой двойник, предиктивное обслуживание, ИИ («копать / не копать»), подписочная платформа. Переиспользует стек ЦУП и LIMS.",
+     next:"Фаза 0 — телеметрия-MVP; нужен пилотный МЛК/клиент и бюджет на датчики.",
+     impact:"Recurring-доход из «железного» продукта; доказуемый OPEX и SLA для клиента."},
+    {name:"VAR — цифровой периметр (реагентика ВЭЖХ)", p:"P1", st:"plan", stl:"концепт / дизайн",
+     desc:"Расширение PLimS: цифровая библиотека методик, QA-валидация, защищённые протоколы под МВИ, decision-support по дозировке реагентов. Софт делает из методики продаваемый продукт.",
+     next:"Каркас в PLimS (тип анализа «реагентика»); нужен первый реагент и клиент от R&D.",
+     impact:"Валидированная методика превращается из услуги в масштабируемый продукт."},
+    {name:"Трекер для клиента", p:"P2", st:"plan", stl:"концепт",
+     desc:"Клиентский портал / трекер статуса заказа и проекта (увязан с клиентским порталом МЛК и модулем «Реализация»).",
+     next:"Определить объём и данные для клиентского представления.",
+     impact:"Прозрачность для клиента и вау-эффект «всё видно онлайн»."},
+    {name:"Гараж оборудования", p:"P2", st:"plan", stl:"концепт",
+     desc:"Реестр доступного и демо-оборудования («что можем взять») для продаж и сервиса.",
+     next:"Уточнить scope; переиспользовать «свободные приборы» из модуля ТЦ.",
+     impact:"Быстрый ответ продажам/сервису, что доступно под задачу."},
+    {name:"Process Advisor", p:"P2", st:"plan", stl:"идея — уточнить scope",
+     desc:"Концепт советника по бизнес-процессам. Требует определения объёма и места в экосистеме.",
+     next:"Сформулировать задачу и ценность, затем приоритизировать.",
+     impact:"Подсказки и контроль процессов (детали — после уточнения)."}
+   ]},
+  {block:"Бухгалтерия — интеграция с 1С", sub:"замена Power BI",
+   items:[
+    {name:"Финансовый контур на данных 1С", p:"P0", st:"work", stl:"Дебет живой, остальное достраивается",
+     desc:"Модуль «Дебет» работает на живых данных боевой 1С (через защищённый туннель Tailscale), автообновление по будням. Впереди: инкрементальный синк для скорости, выверка Авансов / Склада / Качества, Balance Sheet и Cash Flow.",
+     next:"Инкрементальный синк + достроить Balance Sheet / Cash Flow на реальных проводках.",
+     impact:"Финансы в реальном времени в ЦУП вместо выгрузок Power BI."}
+   ]},
+  {block:"Логистика", sub:"модуль ЦУП",
+   items:[
+    {name:"Логистика", p:"P2", st:"ok", stl:"эксплуатация / улучшения",
+     desc:"Модуль логистики в ЦУП (с флагами стран и привязкой к сделкам). Улучшается по мере принятия пользователями.",
+     next:"Точечные улучшения по обратной связи полевых сотрудников.",
+     impact:"Видимость движения заказов в единой системе."}
+   ]}
+];
+
+const ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7z"/></svg>';
+
+function render(filter="all"){
+  const root = document.getElementById('blocks');
+  root.innerHTML = '';
+  DATA.forEach(b=>{
+    const items = b.items.filter(i=>filter==="all"||i.p===filter);
+    if(!items.length) return;
+    const sec = document.createElement('section');
+    sec.className='block';
+    sec.innerHTML = `<div class="block-h"><h3>${b.block}</h3><span class="sub">${b.sub}</span></div>`;
+    const grid = document.createElement('div'); grid.className='grid';
+    items.forEach(i=>{
+      const card = document.createElement('div');
+      card.className='card '+i.p;
+      card.innerHTML = `
+        <div class="head">
+          <h4>${i.name}</h4>
+          <div class="badges"><span class="b ${i.p}">${i.p}</span><span class="st ${i.st}">${i.stl}</span></div>
+        </div>
+        <div class="desc">${i.desc}</div>
+        <div class="next"><b>Ближайший шаг:</b> ${i.next}</div>
+        <div class="impact">${ICON}<span>${i.impact}</span></div>`;
+      grid.appendChild(card);
+    });
+    sec.appendChild(grid);
+    root.appendChild(sec);
+  });
+}
+function kpis(){
+  const all = DATA.flatMap(b=>b.items);
+  const c = p=>all.filter(i=>i.p===p).length;
+  const work = all.filter(i=>i.st!=='plan').length;
+  const plan = all.filter(i=>i.st==='plan').length;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="n">${all.length}</div><div class="l">инициатив всего</div></div>
+    <div class="kpi p0"><div class="n">${c('P0')}</div><div class="l">P0 · критично / сейчас</div></div>
+    <div class="kpi p1"><div class="n">${c('P1')}</div><div class="l">P1 · ближайшее</div></div>
+    <div class="kpi p2"><div class="n">${c('P2')}</div><div class="l">P2 · горизонт</div></div>
+    <div class="kpi"><div class="n">${work}<span style="font-size:14px;color:var(--text-3);font-weight:600"> / ${plan}</span></div><div class="l">в работе / запланировано</div></div>`;
+}
+document.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+  ch.classList.add('on'); render(ch.dataset.f);
+}));
+const tb=document.getElementById('themeBtn');
+tb.addEventListener('click',()=>{
+  const cur=document.documentElement.getAttribute('data-theme');
+  const dark = cur==='dark' || (!cur && matchMedia('(prefers-color-scheme:dark)').matches);
+  document.documentElement.setAttribute('data-theme', dark?'light':'dark');
+});
+kpis(); render();
+</script>
+</body>
+</html>

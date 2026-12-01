@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КАМ · мокап</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e1118; --surface:#161a22; --surface-2:#1b212b; --surface-3:#222a36;
+  --text:#e8ebf1; --text-2:#aeb7c6; --text-3:#7f8a9c; --text-4:#5a6473;
+  --line:#262d39; --line-2:#333c4b;
+  --accent:#e0675b; --accent-ink:#1a0d0b; --accent-weak:#2a1816;
+  --info:#5b8bff; --teal:#38c2b1; --amber:#e0a33a; --green:#4ade80;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 34px -18px rgba(0,0,0,.7);
+}
+:root[data-theme="light"]{
+  --bg:#f4f6f9; --surface:#ffffff; --surface-2:#f1f3f6; --surface-3:#e9ecf1;
+  --text:#101624; --text-2:#434e63; --text-3:#6a7488; --text-4:#9aa3b3;
+  --line:#e7eaf0; --line-2:#d6dbe4;
+  --accent:#C53B2F; --accent-ink:#fff; --accent-weak:#fbeceb;
+  --info:#2763d6; --teal:#0e9488; --amber:#b45309; --green:#15803d;
+  --shadow:0 1px 2px rgba(16,22,36,.05),0 14px 34px -18px rgba(16,22,36,.22);
+}
+html,body{height:100%;background:
+  radial-gradient(120% 60% at 100% 0%, color-mix(in srgb,var(--accent) 7%,transparent), transparent 45%),var(--bg);
+  color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 20px;
+  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 60%)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.3px;font-size:15px}
+.brand .mk{width:24px;height:24px;border-radius:7px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900}
+.brand small{color:var(--text-3);font-weight:600;font-size:12px;margin-left:2px}
+.seg{display:inline-flex;gap:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-left:8px}
+.seg button{border:none;background:none;color:var(--text-3);font-size:13px;font-weight:650;padding:7px 15px;border-radius:9px}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 2px 6px -1px rgba(0,0,0,.25),0 0 0 1px var(--line)}
+.top .sp{flex:1}
+.ibtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:15px}
+.ibtn:hover{color:var(--text);border-color:var(--text-3)}
+.ibtn.acc{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);width:auto;padding:0 14px;gap:7px;font-weight:700;font-size:13px}
+
+.wrap{max-width:1280px;margin:0 auto;padding:20px}
+.view{display:none} .view.on{display:block}
+
+/* ───── Module: От компаний ───── */
+.cols{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.nav{padding:14px}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:12px;color:var(--text-3);font-size:13px}
+.search input{border:none;background:none;outline:none;color:var(--text);font:inherit;flex:1}
+.nav-h{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text-3);margin:4px 6px 8px}
+.tree{display:flex;flex-direction:column;gap:2px}
+.tnode{border-radius:10px}
+.trow{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:10px;cursor:pointer;position:relative}
+.trow:hover{background:var(--surface-2)}
+.trow.sel{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.caret{width:16px;height:16px;flex-shrink:0;color:var(--text-3);transition:transform .15s;display:flex;align-items:center;justify-content:center;font-size:10px}
+.caret.open{transform:rotate(90deg)}
+.caret.leaf{opacity:0}
+.tname{flex:1;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmeta{font-size:11px;color:var(--text-4);font-weight:600}
+.ttype{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:5px;flex-shrink:0}
+.ttype.g{background:var(--accent-weak);color:var(--accent)}
+.ttype.c{background:color-mix(in srgb,var(--info) 16%,transparent);color:var(--info)}
+.ttype.l{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
+.kids{margin-left:14px;padding-left:10px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.kids.hide{display:none}
+.av{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#fff}
+
+/* detail pane */
+.crumb{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px;color:var(--text-3);margin-bottom:14px}
+.crumb b{color:var(--text-2);font-weight:600} .crumb .sepx{color:var(--text-4)}
+.head-card{padding:20px 22px;margin-bottom:16px;position:relative;overflow:hidden}
+.head-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.hc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hc-title{font-size:23px;font-weight:800;letter-spacing:-.4px;display:flex;align-items:center;gap:11px}
+.hc-sub{color:var(--text-3);font-size:13px;margin-top:4px}
+.kam-card{display:flex;align-items:center;gap:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:9px 14px 9px 10px}
+.kam-card .av{width:36px;height:36px;font-size:12px}
+.kam-card .nm{font-weight:700;font-size:14px}
+.kam-card .rl{font-size:11px;color:var(--text-3);margin-top:1px;display:flex;align-items:center;gap:5px}
+.inh{font-size:10px;font-weight:700;color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,transparent);padding:2px 7px;border-radius:6px}
+.ovr{font-size:10px;font-weight:700;color:var(--accent);background:var(--accent-weak);padding:2px 7px;border-radius:6px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0}
+.kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:14px 15px}
+.kpi .n{font-size:24px;font-weight:800;letter-spacing:-.5px}
+.kpi .l{font-size:11px;color:var(--text-3);font-weight:600;margin-top:3px}
+.kpi.hl .n{color:var(--accent)}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 12px}
+.sec-h h3{font-size:16px;font-weight:750}
+.sec-h .cnt{font-size:12px;color:var(--text-3)}
+.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 17px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:11px;transition:transform .12s}
+.pcard:hover{transform:translateY(-2px)}
+.pcard .pt{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.pcard .pm{display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:12px}
+.sum{margin-left:auto;font-weight:800;font-size:15px;color:var(--text);letter-spacing:-.3px}
+.sum small{font-weight:600;color:var(--text-3);font-size:11px}
+.bar{height:8px;border-radius:5px;background:var(--surface-3);display:flex;overflow:hidden}
+.bar .pre{background:linear-gradient(90deg,#e0a33a,#d4922a)} .bar .post{background:linear-gradient(90deg,#3bd47f,#2bbf6c)}
+.barleg{display:flex;gap:14px;font-size:11px;color:var(--text-3)}
+.barleg i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-1px}
+.deal-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:12.5px}
+.pcard .deals{display:none;margin-top:2px}
+.pcard.exp .deals{display:block}
+.crumb b[data-nav]{cursor:pointer} .crumb b[data-nav]:hover{color:var(--accent)}
+.lab-chip{cursor:pointer} .lab-chip:hover{border-color:var(--text-3)}
+.port-node .pn-h b{cursor:pointer} .port-node .pn-h b:hover{color:var(--accent)}
+.stage-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--surface-3);color:var(--text-2)}
+.stage-chip.post{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+
+/* ───── От КАМ ───── */
+.kamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:20px}
+.kcard{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow);cursor:pointer;transition:transform .12s;position:relative;overflow:hidden}
+.kcard:hover{transform:translateY(-2px)} .kcard.sel{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.kcard .av{width:44px;height:44px;font-size:15px;margin-bottom:11px}
+.kcard .kn{font-size:16px;font-weight:750}
+.kcard .kr{font-size:11.5px;color:var(--text-3);margin-top:2px}
+.kcard .kstats{display:flex;gap:16px;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}
+.kcard .kstats div{font-size:11px;color:var(--text-3)}
+.kcard .kstats b{display:block;font-size:17px;color:var(--text);font-weight:800;letter-spacing:-.4px}
+.port{display:flex;flex-direction:column;gap:10px}
+.port-node{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px 15px;box-shadow:var(--shadow)}
+.port-node .pn-h{display:flex;align-items:center;gap:9px}
+.port-node .pn-h .ttype{margin-left:0}
+.port-labs{margin-top:9px;display:flex;flex-wrap:wrap;gap:7px}
+.lab-chip{font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.lab-chip .d{font-size:10px;color:var(--text-4)}
+
+/* ───── Админка ───── */
+.adm-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.adm-head h2{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.sync-badge{font-size:11px;font-weight:700;color:var(--teal);background:color-mix(in srgb,var(--teal) 13%,transparent);border:1px solid color-mix(in srgb,var(--teal) 30%,transparent);border-radius:8px;padding:5px 10px;display:flex;align-items:center;gap:6px}
+.acc-note{font-size:12px;color:var(--text-3);background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px;padding:10px 13px;margin-bottom:16px}
+.acc-note b{color:var(--text-2)}
+.adm-grid{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+.adm-tree{padding:8px}
+.arow{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:11px}
+.arow:hover{background:var(--surface-2)}
+.arow.ind1{margin-left:22px} .arow.ind2{margin-left:44px}
+.arow .an{flex:1;font-size:13.5px;font-weight:600}
+.selbox{appearance:none;background:var(--surface-2);border:1px solid var(--line-2);border-radius:9px;padding:6px 26px 6px 10px;color:var(--text);font:inherit;font-size:12.5px;font-weight:600;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%237f8a9c' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.mini-btn{border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:650;display:inline-flex;align-items:center;gap:5px}
+.mini-btn:hover{color:var(--text);border-color:var(--text-3)}
+.mini-btn.acc{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tag-inh{font-size:10px;color:var(--teal);font-weight:700} .tag-ovr{font-size:10px;color:var(--accent);font-weight:700}
+.side-card{padding:16px 17px}
+.side-card h4{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-3);margin-bottom:12px}
+.fld{margin-bottom:12px} .fld label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--text-3);margin-bottom:5px}
+.fld input,.fld select{width:100%;background:var(--surface-2);border:1px solid var(--line-2);border-radius:9px;padding:9px 11px;color:var(--text);font:inherit;font-size:13px;outline:none}
+.fld input:focus,.fld select:focus{border-color:var(--accent)}
+.sync-preview{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:8px}
+.sync-preview .sp-h{font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.sync-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);padding:4px 0}
+.sync-line .ok{color:var(--teal)}
+
+/* ───── Мобайл ───── */
+.phones{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;padding:10px 0 20px}
+.phone{width:320px;height:660px;border-radius:38px;background:var(--surface);border:1px solid var(--line-2);
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.7),0 0 0 10px color-mix(in srgb,var(--surface) 60%,#000);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.ph-notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:26px;background:color-mix(in srgb,var(--surface) 60%,#000);border-radius:0 0 16px 16px;z-index:5}
+.ph-top{padding:34px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.ph-back{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;color:var(--text-2);font-size:15px}
+.ph-ttl{font-weight:750;font-size:15px}
+.ph-ttl small{display:block;color:var(--text-3);font-weight:600;font-size:11px}
+.ph-body{flex:1;overflow-y:auto;padding:12px}
+.ph-seg{display:flex;gap:3px;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:12px}
+.ph-seg span{flex:1;text-align:center;font-size:12px;font-weight:650;color:var(--text-3);padding:7px;border-radius:8px}
+.ph-seg span.on{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.ph-row{display:flex;align-items:center;gap:11px;padding:13px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;margin-bottom:9px}
+.ph-row .av{width:34px;height:34px;font-size:11px}
+.ph-row .rn{flex:1} .ph-row .rn b{font-size:14px;font-weight:700;display:block} .ph-row .rn small{color:var(--text-3);font-size:11.5px}
+.ph-row .chev{color:var(--text-4);font-size:16px}
+.ph-pill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--surface-3);color:var(--text-2)}
+.ph-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.ph-kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+.ph-kpi .n{font-size:19px;font-weight:800} .ph-kpi .l{font-size:10.5px;color:var(--text-3);font-weight:600}
+.ph-card{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:9px}
+.ph-card .pt{font-size:14px;font-weight:700} .ph-card .pm{font-size:11.5px;color:var(--text-3);margin:3px 0 9px;display:flex;gap:8px;align-items:center}
+.ph-cap{text-align:center;color:var(--text-3);font-size:12.5px;font-weight:650;margin-top:10px}
+.ph-fab{position:absolute;right:16px;bottom:18px;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 10px 24px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+
+@media(max-width:900px){.cols{grid-template-columns:1fr}.nav{order:2}.kpis{grid-template-columns:repeat(2,1fr)}.pgrid{grid-template-columns:1fr}.adm-grid{grid-template-columns:1fr}.seg button{padding:7px 10px;font-size:12px}}
+.note{max-width:1280px;margin:0 auto;padding:4px 20px 26px;color:var(--text-4);font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><span class="mk">PLS</span>КАМ<small>Ключевые клиенты</small></div>
+  <div class="seg" id="seg">
+    <button class="on" data-v="co">От компаний</button>
+    <button data-v="kam">От КАМ</button>
+    <button data-v="adm">Админка</button>
+    <button data-v="mob">Мобайл</button>
+  </div>
+  <div class="sp"></div>
+  <button class="ibtn acc" data-v="adm" onclick="go('adm')">⚙ Админка</button>
+  <button class="ibtn" id="themeBtn" title="Тема">◐</button>
+</div>
+
+<!-- ───────── ОТ КОМПАНИЙ ───────── -->
+<div class="view on wrap" id="v-co">
+  <div class="cols">
+    <aside class="panel nav">
+      <div class="search">🔍<input placeholder="Поиск: группа, компания, лаборатория…"></div>
+      <div class="nav-h">Иерархия клиентов</div>
+      <div class="tree" id="tree"></div>
+    </aside>
+    <main id="detail"></main>
+  </div>
+</div>
+
+<!-- ───────── ОТ КАМ ───────── -->
+<div class="view wrap" id="v-kam">
+  <div class="kamgrid" id="kamgrid"></div>
+  <div id="kamport"></div>
+</div>
+
+<!-- ───────── АДМИНКА ───────── -->
+<div class="view wrap" id="v-adm">
+  <div class="adm-head">
+    <h2>Админка КАМ</h2>
+    <span class="sync-badge">↗ Зеркалится в Битрикс</span>
+  </div>
+  <div class="acc-note">🔐 <b>Доступ:</b> администратор и назначенные КАМ-менеджеры. Здесь назначают КАМ на любой уровень (наследуется вниз), привязывают проекты, заводят лаборатории/факультеты и перемещают компании между группами — все изменения уходят в Битрикс.</div>
+  <div class="adm-grid">
+    <section class="panel adm-tree" id="admTree"></section>
+    <aside class="panel side-card">
+      <h4>Новая лаборатория / факультет</h4>
+      <div class="fld"><label>Компания</label><select><option>ТОО «Казцинк»</option><option>KazNU</option><option>KAZ Minerals Aktogay</option></select></div>
+      <div class="fld"><label>Название</label><input placeholder="напр. ЦЗЛ Риддер / Химфак"></div>
+      <div class="fld"><label>КАМ (опц. — иначе наследует)</label><select><option>— наследовать от компании —</option><option>Айжан Байжигитова</option><option>Рауан Жаксылык</option></select></div>
+      <button class="mini-btn acc" style="width:100%;justify-content:center;padding:10px">+ Создать и отправить в Битрикс</button>
+      <div class="sync-preview">
+        <div class="sp-h">Что уйдёт в Битрикс · поля уже есть</div>
+        <div class="sync-line"><span class="ok">✓</span> Группа → поле сделки «Группа компаний (УС)»</div>
+        <div class="sync-line"><span class="ok">✓</span> Лаборатория/Факультет → «Название отдела / лаборатории / факультет»</div>
+        <div class="sync-line"><span class="ok">✓</span> КАМ → поле сделки «КАМ»</div>
+        <div class="sync-line"><span class="ok">✓</span> Проект → поле «В рамках проекта»</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ───────── МОБАЙЛ ───────── -->
+<div class="view wrap" id="v-mob">
+  <div class="phones" id="phones"></div>
+</div>
+
+<div class="note" id="foot"></div>
+
+<script>
+const KAMS = {
+  "Айжан Байжигитова":"#C53B2F","Максим Мазняк":"#2763d6","Семён Жаров":"#0e9488",
+  "Рауан Жаксылык":"#7c3aed","Назерке Марат":"#d97706"
+};
+function initials(n){return n.split(' ').slice(0,2).map(x=>x[0]).join('')}
+function avat(name,cls=''){const c=KAMS[name]||'#6a7488';return `<span class="av ${cls}" style="background:linear-gradient(135deg,${c},color-mix(in srgb,${c} 70%,#000))">${initials(name)}</span>`}
+
+const DATA = [
+ {id:'g1',name:'Казцинк',kam:'Айжан Байжигитова',cos:[
+   {id:'c1',name:'ТОО «Казцинк»',city:'Усть-Каменогорск',labs:[
+     {id:'l1',name:'ЦЗЛ УКМК',kam:null,projects:[
+       {name:'Реактив-контроль 2026',deals:7,sum:'214',pre:3,post:4},
+       {name:'ИТПАС — модернизация',deals:4,sum:'88',pre:1,post:3}]},
+     {id:'l2',name:'ОТК Риддер',kam:'Рауан Жаксылык',projects:[
+       {name:'Хроматография ВЭЖХ',deals:2,sum:'31',pre:2,post:0}]}]},
+   {id:'c2',name:'Казцинк-МалПан',city:'Риддер',labs:[
+     {id:'l3',name:'Пробоподготовка',kam:null,projects:[
+       {name:'Epsilon 4 — поставка',deals:3,sum:'96',pre:0,post:3}]}]}]},
+ {id:'g2',name:'KAZ Minerals',kam:'Максим Мазняк',cos:[
+   {id:'c3',name:'KAZ Minerals Aktogay',city:'Актогай',labs:[
+     {id:'l4',name:'ЦЗЛ Актогай',kam:null,projects:[{name:'ICP-OES — сервис',deals:5,sum:'127',pre:1,post:4}]}]},
+   {id:'c4',name:'KAZ Minerals Bozshakol',city:'Бозшаколь',labs:[
+     {id:'l5',name:'ЦЗЛ Бозшаколь',kam:null,projects:[{name:'Стереомикроскопия',deals:1,sum:'27',pre:0,post:1}]}]}]},
+ {id:'g3',name:'Университеты и НИИ',kam:'Семён Жаров',cos:[
+   {id:'c5',name:'KazNU',city:'Алматы',labs:[
+     {id:'l6',name:'Химический факультет',kam:null,projects:[{name:'Cary 60 — поставка',deals:2,sum:'19',pre:0,post:2}]},
+     {id:'l7',name:'Факультет геологии',kam:'Назерке Марат',projects:[]}]},
+   {id:'c6',name:'НИИ Caspian Sea',city:'Атырау',labs:[
+     {id:'l8',name:'Лаб. титрования',kam:null,projects:[{name:'Metrohm Ti-Touch',deals:1,sum:'12',pre:0,post:1}]}]}]},
+ {id:'g4',name:'Прочие клиенты',kam:'Максим Мазняк',cos:[
+   {id:'c7',name:'ТОО «SGS Казахстан»',city:'Алматы',labs:[],projects:[
+     {name:'РФА-спектрометр — поставка',deals:2,sum:'54',pre:1,post:1},
+     {name:'Сервисный контракт',deals:1,sum:'8',pre:0,post:1}]}]}
+];
+
+// index + effective KAM
+const NODES={};
+DATA.forEach(g=>{NODES[g.id]={...g,type:'g',path:[g.name],pathIds:[g.id],kam:g.kam};
+  g.cos.forEach(c=>{NODES[c.id]={...c,type:'c',group:g,path:[g.name,c.name],pathIds:[g.id,c.id],kam:g.kam};
+    c.labs.forEach(l=>{const eff=l.kam||g.kam;NODES[l.id]={...l,type:'l',group:g,company:c,path:[g.name,c.name,l.name],pathIds:[g.id,c.id,l.id],kam:eff,ownKam:l.kam,inherited:!l.kam}})})});
+function openNode(id){selId=id;go('co');
+  // auto-expand ancestors in tree
+  const n=NODES[id];(n.pathIds||[]).forEach(pid=>{const k=document.getElementById('k-'+pid);const c=document.querySelector('[data-toggle="'+pid+'"]');if(k){k.classList.remove('hide')}if(c){c.classList.add('open')}});
+  renderTree();renderDetail();
+  (NODES[id].pathIds||[]).forEach(pid=>{const k=document.getElementById('k-'+pid);const c=document.querySelector('[data-toggle="'+pid+'"]');if(k){k.classList.remove('hide')}if(c){c.classList.add('open')}});
+}
+function dealsHtml(p){
+  const pre=['P30 · Квалификация','P60 · Готовим КП','P80 · Согласование'];
+  const post=['Контракт','Логистика','Installation','Money/Document','Завершено'];
+  let rows='';
+  for(let i=0;i<p.pre;i++)rows+=`<div class="deal-row"><span class="stage-chip">${pre[i%3]}</span><span style="flex:1;color:var(--text-2)">Сделка #${1000+i}</span><a href="#" onclick="return false" style="font-size:11px">↗ Битрикс</a></div>`;
+  for(let i=0;i<p.post;i++)rows+=`<div class="deal-row"><span class="stage-chip post">${post[i%5]}</span><span style="flex:1;color:var(--text-2)">Сделка #${2000+i}</span><a href="#" onclick="return false" style="font-size:11px">↗ Битрикс</a></div>`;
+  return rows;
+}
+function compProjects(c){return [...(c.projects||[]).map(p=>({...p,lab:null,co:c.name})), ...c.labs.flatMap(l=>l.projects.map(p=>({...p,lab:l.name,co:c.name})))]}
+function labProjects(g){let ps=[];g.cos.forEach(c=>ps.push(...compProjects(c)));return ps}
+function nodeProjects(n){if(n.type==='l')return n.projects.map(p=>({...p,lab:n.name,co:n.company.name}));if(n.type==='c')return compProjects(n);return labProjects(n)}
+function sumInt(ps){return ps.reduce((a,p)=>a+parseInt(p.sum),0)}
+function dealCount(ps){return ps.reduce((a,p)=>a+p.deals,0)}
+function countCL(n){if(n.type==='g'){let c=n.cos.length,l=0;n.cos.forEach(x=>l+=x.labs.length);return[c,l]}if(n.type==='c')return[1,n.labs.length];return[1,1]}
+
+// ── Tree ──
+let selId='g1';
+function renderTree(){
+  const root=document.getElementById('tree');root.innerHTML='';
+  DATA.forEach(g=>{
+    const gn=document.createElement('div');gn.className='tnode';
+    gn.innerHTML=`<div class="trow ${selId===g.id?'sel':''}" data-id="${g.id}">
+      <span class="caret ${g.id==='g1'?'open':''}" data-toggle="${g.id}">▶</span>
+      <span class="ttype g">Группа</span><span class="tname">${g.name}</span>${avat(g.kam)}</div>`;
+    const kids=document.createElement('div');kids.className='kids '+(g.id==='g1'?'':'hide');kids.id='k-'+g.id;
+    g.cos.forEach(c=>{
+      const hasLabs=c.labs.length>0;
+      const cn=document.createElement('div');cn.className='tnode';
+      cn.innerHTML=`<div class="trow ${selId===c.id?'sel':''}" data-id="${c.id}">
+        <span class="caret ${hasLabs?'':'leaf'}" ${hasLabs?`data-toggle="${c.id}"`:''}>▶</span>
+        <span class="ttype c">Комп.</span><span class="tname">${c.name}</span><span class="tmeta">${hasLabs?c.labs.length+' лаб.':(c.projects||[]).length+' проект.'}</span></div>`;
+      if(hasLabs){
+        const ck=document.createElement('div');ck.className='kids hide';ck.id='k-'+c.id;
+        c.labs.forEach(l=>{
+          const ln=document.createElement('div');ln.className='tnode';
+          ln.innerHTML=`<div class="trow ${selId===l.id?'sel':''}" data-id="${l.id}">
+            <span class="caret leaf"></span><span class="ttype l">Лаб.</span>
+            <span class="tname">${l.name}</span>${l.kam?avat(l.kam):''}</div>`;
+          ck.appendChild(ln);
+        });
+        cn.appendChild(ck);
+      }
+      kids.appendChild(cn);
+    });
+    gn.appendChild(kids);root.appendChild(gn);
+  });
+  root.querySelectorAll('[data-toggle]').forEach(c=>c.addEventListener('click',e=>{
+    e.stopPropagation();const id=c.dataset.toggle;const k=document.getElementById('k-'+id);
+    if(k){k.classList.toggle('hide');c.classList.toggle('open')}
+  }));
+  root.querySelectorAll('[data-id]').forEach(r=>r.addEventListener('click',()=>{selId=r.dataset.id;renderTree();renderDetail()}));
+}
+
+function stageBar(pre,post){const t=pre+post||1;return `<div class="bar"><div class="pre" style="width:${pre/t*100}%"></div><div class="post" style="width:${post/t*100}%"></div></div>`}
+
+function renderDetail(){
+  const n=NODES[selId];const d=document.getElementById('detail');
+  const ps=nodeProjects(n);const [nc,nl]=countCL(n);
+  const typeLabel=n.type==='g'?'Группа компаний':n.type==='c'?'Компания':'Лаборатория / Факультет';
+  const typeCls=n.type;
+  const crumb=n.path.map((p,i)=>`${i?'<span class="sepx">›</span>':''}<b data-nav="${n.pathIds[i]}">${p}</b>`).join(' ');
+  let kamRole = n.type==='g'?'КАМ группы':n.type==='c'?'КАМ компании':(n.inherited?'КАМ (наследован)':'КАМ лаборатории');
+  let kamTag = n.type==='l'&&n.inherited?`<span class="inh">↳ от группы «${n.group.name}»</span>`:(n.type==='l'?'<span class="ovr">переопределён</span>':'');
+  d.innerHTML=`
+    <div class="crumb">${crumb}</div>
+    <div class="panel head-card">
+      <div class="hc-top">
+        <div>
+          <div class="hc-title"><span class="ttype ${typeCls}" style="font-size:11px;padding:4px 9px">${typeLabel}</span>${n.name}</div>
+          <div class="hc-sub">${n.city?('📍 '+n.city+' · '):''}${n.type==='l'?'':nc+' компан. · '}${n.type==='c'&&nl===0?'без подразделений':(n.type!=='l'?nl+' лаб./фак.':n.company.name)} · ${ps.length} проектов</div>
+        </div>
+        <div class="kam-card" style="cursor:pointer" title="Открыть разрез «От КАМ»" onclick="selKam='${n.kam}';go('kam')">${avat(n.kam)}<div><div class="nm">${n.kam}</div><div class="rl">${kamRole} ${kamTag}</div></div></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="n">${nc}</div><div class="l">Компаний</div></div>
+        <div class="kpi"><div class="n">${nl}</div><div class="l">Лабор./факульт.</div></div>
+        <div class="kpi"><div class="n">${ps.length}</div><div class="l">Проектов</div></div>
+        <div class="kpi"><div class="n">${dealCount(ps)}</div><div class="l">Активных сделок</div></div>
+        <div class="kpi hl"><div class="n">${sumInt(ps)}<small style="font-size:13px"> млн ₸</small></div><div class="l">Pipeline</div></div>
+      </div>
+    </div>
+    <div class="sec-h"><h3>Проекты</h3><span class="cnt">до-контракт / после-контракт</span></div>
+    <div class="barleg" style="margin-bottom:10px"><span><i style="background:#e0a33a"></i>до контракта (P10–P80)</span><span><i style="background:#3bd47f"></i>после контракта (логистика → завершение)</span></div>
+    <div class="pgrid">
+      ${ps.length?ps.map(p=>`
+        <div class="pcard" style="cursor:pointer" onclick="this.classList.toggle('exp')" title="Клик — раскрыть сделки">
+          <div class="pt">${p.name}</div>
+          <div class="pm">${n.type!=='l'&&p.lab?`<span class="ph-pill">${p.lab}</span>`:''}<span>${p.deals} сделок</span><span class="sum">${p.sum}<small> млн ₸</small></span></div>
+          ${stageBar(p.pre,p.post)}
+          <div class="pm" style="font-size:11px;justify-content:space-between"><span>${p.pre} до контракта · ${p.post} после</span><span style="color:var(--accent);font-weight:700">сделки ▾</span></div>
+          <div class="deals">${dealsHtml(p)}</div>
+        </div>`).join(''):'<div style="color:var(--text-3);padding:24px;text-align:center;font-size:13px">Проектов пока нет. Привяжите проект в админке.</div>'}
+    </div>`;
+  document.querySelectorAll('#detail .crumb b[data-nav]').forEach(b=>b.addEventListener('click',()=>openNode(b.dataset.nav)));
+}
+
+// ── От КАМ ──
+function kamPortfolio(name){
+  const nodes=[];
+  DATA.forEach(g=>{ if(g.kam===name){nodes.push(NODES[g.id])}
+    g.cos.forEach(c=>c.labs.forEach(l=>{if(NODES[l.id].kam===name && g.kam!==name) nodes.push(NODES[l.id])})) });
+  // ensure labs under owned groups counted via group node
+  return nodes;
+}
+function kamStats(name){
+  let ps=[]; const cos=new Set(),labs=new Set();
+  DATA.forEach(g=>g.cos.forEach(c=>{
+    if(c.labs.length){ c.labs.forEach(l=>{if(NODES[l.id].kam===name){ps.push(...l.projects);cos.add(c.id);labs.add(l.id)}}); }
+    else if(NODES[c.id].kam===name){ ps.push(...(c.projects||[])); cos.add(c.id); }
+  }));
+  return {projects:ps.length,deals:dealCount(ps),sum:sumInt(ps),cos:cos.size,labs:labs.size};
+}
+let selKam=Object.keys(KAMS)[0];
+function renderKam(){
+  const grid=document.getElementById('kamgrid');grid.innerHTML='';
+  Object.keys(KAMS).forEach(name=>{const s=kamStats(name);if(!s.labs)return;
+    const c=document.createElement('div');c.className='kcard '+(selKam===name?'sel':'');c.dataset.k=name;
+    c.innerHTML=`${avat(name)}<div class="kn">${name}</div><div class="kr">Key Account Manager</div>
+      <div class="kstats"><div><b>${s.cos}</b>компаний</div><div><b>${s.labs}</b>лабор.</div><div><b>${s.sum}</b>млн ₸</div></div>`;
+    grid.appendChild(c);
+  });
+  grid.querySelectorAll('[data-k]').forEach(c=>c.addEventListener('click',()=>{selKam=c.dataset.k;renderKam()}));
+  const port=document.getElementById('kamport');
+  const rows=[];
+  DATA.forEach(g=>g.cos.forEach(c=>{
+    if(c.labs.length){const labs=c.labs.filter(l=>NODES[l.id].kam===selKam);if(labs.length)rows.push({g,c,labs})}
+    else if(NODES[c.id].kam===selKam){rows.push({g,c,labs:[],direct:true})}
+  }));
+  port.innerHTML=`<div class="sec-h"><h3>Портфель — ${selKam}</h3><span class="cnt">компании и подразделения под управлением</span></div>
+    <div class="port">${rows.map(r=>`
+      <div class="port-node"><div class="pn-h"><span class="ttype c">Комп.</span><b style="font-size:15px" onclick="openNode('${r.c.id}')">${r.c.name}</b>
+        <span class="tmeta" style="margin-left:auto">${r.g.name}</span></div>
+        <div class="port-labs">${r.direct?`<span class="lab-chip" onclick="openNode('${r.c.id}')">🏢 без подразделений<span class="d">${(r.c.projects||[]).length} проект.</span></span>`:r.labs.map(l=>`<span class="lab-chip" onclick="openNode('${l.id}')">🧪 ${l.name}<span class="d">${l.projects.length} проект.</span>${l.kam?'<span class="ovr" style="margin-left:2px">свой</span>':'<span class="inh" style="margin-left:2px">наслед.</span>'}</span>`).join('')}</div>
+      </div>`).join('')||'<div style="color:var(--text-3);padding:20px">Нет закреплённых подразделений.</div>'}</div>`;
+}
+
+// ── Админка tree ──
+function renderAdmTree(){
+  const t=document.getElementById('admTree');let h='';
+  const kamOpts=(sel)=>['Айжан Байжигитова','Максим Мазняк','Семён Жаров','Рауан Жаксылык','Назерке Марат']
+    .map(k=>`<option ${k===sel?'selected':''}>${k}</option>`).join('');
+  DATA.forEach(g=>{
+    h+=`<div class="arow"><span class="ttype g">Группа</span><span class="an">${g.name}</span>
+      <select class="selbox" title="КАМ группы">${kamOpts(g.kam)}</select>
+      <button class="mini-btn">+ Компания</button></div>`;
+    g.cos.forEach(c=>{
+      h+=`<div class="arow ind1"><span class="ttype c">Комп.</span><span class="an">${c.name}</span>
+        <select class="selbox" title="Группа"><option>${g.name}</option><option>KAZ Minerals</option><option>Университеты и НИИ</option></select>
+        <button class="mini-btn">+ Лаборатория</button></div>`;
+      c.labs.forEach(l=>{const eff=l.kam||g.kam;
+        h+=`<div class="arow ind2"><span class="ttype l">Лаб.</span><span class="an">${l.name}
+          ${l.kam?'<span class="tag-ovr">· свой КАМ</span>':'<span class="tag-inh">· наследует</span>'}</span>
+          <select class="selbox" title="КАМ лаборатории">${['— наследовать —',...Object.keys(KAMS)].map(k=>`<option ${l.kam===k?'selected':(!l.kam&&k==='— наследовать —'?'selected':'')}>${k}</option>`).join('')}</select>
+          <button class="mini-btn">Проект ▾</button></div>`;
+      });
+    });
+    h+=`<div style="height:1px;background:var(--line);margin:6px 0"></div>`;
+  });
+  h+=`<div style="padding:8px"><button class="mini-btn acc">+ Новая группа компаний</button></div>`;
+  t.innerHTML=h;
+}
+
+// ── Мобайл ──
+function renderPhones(){
+  const g=DATA[0];
+  const screen1=`
+    <div class="ph-notch"></div>
+    <div class="ph-top"><div class="brand" style="font-size:14px"><span class="mk">PLS</span>КАМ</div></div>
+    <div class="ph-body">
+      <div class="ph-seg"><span class="on">Группы</span><span>Мои (КАМ)</span></div>
+      ${DATA.map(x=>`<div class="ph-row">${avat(x.kam)}<div class="rn"><b>${x.name}</b><small>${x.cos.length} компаний · КАМ ${x.kam.split(' ')[0]}</small></div><span class="chev">›</span></div>`).join('')}
+    </div>
+    <div class="ph-fab">+</div>`;
+  const c=g.cos[0];const n=NODES[c.id];const ps=nodeProjects(n);
+  const screen2=`
+    <div class="ph-notch"></div>
+    <div class="ph-top"><div class="ph-back">‹</div><div class="ph-ttl">${c.name}<small>Казцинк · ${c.labs.length} лаборатории</small></div></div>
+    <div class="ph-body">
+      <div class="ph-kpis">
+        <div class="ph-kpi"><div class="n">${ps.length}</div><div class="l">проектов</div></div>
+        <div class="ph-kpi"><div class="n">${sumInt(ps)}<small style="font-size:11px"> млн</small></div><div class="l">pipeline</div></div>
+      </div>
+      <div class="ph-row" style="background:var(--surface)">${avat(n.kam)}<div class="rn"><b>${n.kam.split(' ')[0]} ${n.kam.split(' ')[1][0]}.</b><small>КАМ компании</small></div><span class="ph-pill">группа</span></div>
+      <div class="nav-h" style="margin:14px 6px 8px">Лаборатории</div>
+      ${c.labs.map(l=>`<div class="ph-row"><span class="ttype l">Лаб.</span><div class="rn"><b>${l.name}</b><small>${l.projects.length} проект. ${l.kam?'· свой КАМ':'· наследует'}</small></div><span class="chev">›</span></div>`).join('')}
+      <div class="nav-h" style="margin:14px 6px 8px">Проекты</div>
+      ${ps.map(p=>`<div class="ph-card"><div class="pt">${p.name}</div><div class="pm"><span class="ph-pill">${p.lab}</span><span>${p.deals} сделок</span><span class="sum" style="font-size:13px">${p.sum} млн</span></div>${stageBar(p.pre,p.post)}</div>`).join('')}
+    </div>`;
+  document.getElementById('phones').innerHTML=
+    `<div><div class="phone">${screen1}</div><div class="ph-cap">Группы → drill-down</div></div>
+     <div><div class="phone">${screen2}</div><div class="ph-cap">Компания: КАМ, лаборатории, проекты</div></div>`;
+}
+
+// ── nav ──
+function go(v){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  document.getElementById('v-'+v).classList.add('on');
+  if(v==='kam')renderKam(); if(v==='adm')renderAdmTree(); if(v==='mob')renderPhones();
+}
+document.querySelectorAll('#seg button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.v)));
+document.getElementById('themeBtn').addEventListener('click',()=>{
+  const d=document.documentElement;d.setAttribute('data-theme',d.getAttribute('data-theme')==='light'?'dark':'light')});
+document.getElementById('foot').textContent='Мокап модуля КАМ · иерархия Группа → Компания → Лаборатория/Факультет → КАМ → Проекты → сделки · гибкое назначение КАМ с наследованием · зеркалирование в Битрикс · десктоп + мобайл. Данные демонстрационные.';
+
+renderTree();renderDetail();
+</script>
+</body>
+</html>

@@ -429,7 +429,7 @@
   panel.querySelector('#pai-clear').onclick = async function () {
     if (!confirm('Очистить всю историю ваших запросов к ProLab AI?')) return;
     try { await fetch('/api/plsai/history/clear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (e) {}
-    thread.innerHTML = ''; updateEmpty();
+    thread.innerHTML = ''; turns = []; updateEmpty();
   };
 
   // Кнопка статична (без перетаскивания): клик — открыть/закрыть ассистента.
@@ -505,6 +505,24 @@
     } catch (e) { msg.innerHTML = '<div class="pai-err">Ошибка сети</div>'; }
   }
 
+  // Память разговора в пределах окна (как в Telegram): последние ходы уходят
+  // на сервер, чтобы уточнения «а за прошлый месяц?» понимались в контексте.
+  var turns = [];
+  function turnText(d) {
+    if (d.answer) return String(d.answer);
+    if (d.clarify) return String(d.clarify);
+    var parts = [];
+    if (d.interpreted) parts.push(String(d.interpreted));
+    if (d.count != null) parts.push('найдено: ' + d.count);
+    if (d.sumKzt != null) parts.push('сумма: ' + Math.round(d.sumKzt) + ' ₸');
+    if (d.label) parts.push(String(d.label));
+    return parts.join('; ') || '(показан результат)';
+  }
+  function remember(q, d) {
+    turns.push({ role: 'user', content: q }, { role: 'assistant', content: turnText(d).slice(0, 1500) });
+    if (turns.length > 16) turns = turns.slice(-16);
+  }
+
   async function run() {
     var q = input.value.trim(); if (!q) return;
     input.value = '';
@@ -512,12 +530,13 @@
     var bot = addBot('<div class="pai-hint">Думаю…</div>');
     send.disabled = true;
     try {
-      var r = await fetch('/api/plsai/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q }) });
+      var r = await fetch('/api/plsai/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: q, history: turns.slice(-8) }) });
       if (r.status === 401) { bot.innerHTML = '<div class="pai-err">Нужно войти в ЦУП.</div>'; return; }
       var d = await r.json();
       if (!r.ok) { bot.innerHTML = '<div class="pai-err">' + esc(d.error || 'Ошибка') + '</div>'; return; }
       noteActionable(d);
       bot.innerHTML = botHTML(d, q); scrollBottom();
+      remember(q, d);
     } catch (e) { bot.innerHTML = '<div class="pai-err">Ошибка сети</div>'; }
     finally { send.disabled = false; }
   }

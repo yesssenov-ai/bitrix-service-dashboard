@@ -18,6 +18,23 @@ function meBidOf(user) {
 // Вопрос относится к «другим» доменам (не воронка продаж), которыми жёсткие
 // продажные дорожки не владеют → отдаём агенту с доступом ко всем данным ЦУПа.
 // Продажные вопросы (сделки, воронка, производители, приборы) сюда НЕ попадают.
+// Память веб-чата: последние ходы текущего окна (как в Telegram). Санитизация:
+// только user/assistant, ≤8 ходов, ≤1500 символов на ход.
+function webHistory(req) {
+  const h = (req.body || {}).history;
+  if (!Array.isArray(h)) return [];
+  return h.slice(-8).map(t => ({ role: t && t.role === 'assistant' ? 'assistant' : 'user', content: String((t && t.content) || '').slice(0, 1500).trim() })).filter(t => t.content);
+}
+// Короткое уточнение к прошлому ответу («а за прошлый месяц?», «подробнее») —
+// при наличии истории уходит агенту, а не продажному разборщику.
+function looksLikeFollowUp(q, hist) {
+  if (!hist.length) return false;
+  const s = q.toLowerCase().trim();
+  if (/^(а|и|ещ[её]|также|тоже|почему|зачем|как|откуда|подробнее|детальнее|раскрой|поясни|покажи их|а если|а что|а кто|а где|а когда|а сколько|то есть|т\.е\.)(?=[\s,?!.]|$)/.test(s)) return true;
+  if (/(^|\s)(их|них|этих|этого|этой|этот|эти|там|тот же|то же|выше|предыдущ)/.test(s)) return true;
+  return false;
+}
+
 function looksLikeOtherDomain(q) {
   const s = String(q || '').toLowerCase();
   // Границы слова через классы (в JS \b НЕ работает с кириллицей!).
@@ -59,6 +76,20 @@ router.post('/query', requireAuth(VIEW_ROLES), express.json(), async (req, res) 
     const analytics = require('../plsai-analytics');
     const q = String((req.body || {}).q || '').trim();
     if (!q) return res.status(400).json({ error: 'Пустой запрос' });
+    const hist = webHistory(req);
+    const agentOpts = { history: hist, source: 'web' };
+    // Уточнение к прошлому ответу — агенту с памятью разговора.
+    if (looksLikeFollowUp(q, hist)) {
+      try {
+        const agent = require('../plsai-agent');
+        const r = await agent.runAgent(q, req.user, agentOpts);
+        if (r && r.ok && r.answer) {
+          history.save(uid, q, { type: 'agent', answer: r.answer, ai: true });
+          res.set('Cache-Control', 'no-store');
+          return res.json({ ok: true, answer: r.answer, ai: true, kind: 'assistant', agent: true, table: r.table || undefined, exampleId: r.exampleId || undefined, steps: (r.steps || []).map(s => ({ purpose: s.purpose, rowCount: s.rowCount, error: s.error })) });
+        }
+      } catch (e) { console.error('agent follow-up error:', e.message); }
+    }
     // Прогноз продаж на месяц.
     if (forecast.looksLikeForecast(q)) {
       const fc = await forecast.runForecast(q);
@@ -142,7 +173,7 @@ router.post('/query', requireAuth(VIEW_ROLES), express.json(), async (req, res) 
     if (looksLikeOtherDomain(q)) {
       try {
         const agent = require('../plsai-agent');
-        const r = await agent.runAgent(q, req.user);
+        const r = await agent.runAgent(q, req.user, agentOpts);
         if (r && r.ok && r.answer) {
           history.save(uid, q, { type: 'agent', answer: r.answer, ai: true });
           res.set('Cache-Control', 'no-store');
@@ -170,7 +201,7 @@ router.post('/query', requireAuth(VIEW_ROLES), express.json(), async (req, res) 
     if (a.kind === 'assistant') {
       try {
         const agent = require('../plsai-agent');
-        const r = await agent.runAgent(q, req.user);
+        const r = await agent.runAgent(q, req.user, agentOpts);
         if (r && r.ok && r.answer) {
           history.save(uid, q, { type: 'agent', answer: r.answer, ai: true });
           res.set('Cache-Control', 'no-store');
@@ -203,7 +234,7 @@ router.post('/agent', requireAuth(VIEW_ROLES), express.json(), async (req, res) 
     const agent = require('../plsai-agent');
     const q = String((req.body || {}).q || '').trim();
     if (!q) return res.status(400).json({ error: 'Пустой запрос' });
-    const r = await agent.runAgent(q, req.user);
+    const r = await agent.runAgent(q, req.user, { history: webHistory(req), source: 'web' });
     res.set('Cache-Control', 'no-store');
     if (!r.ok) return res.status(200).json({ ok: false, error: r.error, steps: r.steps || [] });
     try { require('../plsai-history').save(req.user && req.user.id, q, { type: 'agent', answer: r.answer, ai: true }); } catch (_) {}

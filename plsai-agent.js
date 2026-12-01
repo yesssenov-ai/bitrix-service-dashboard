@@ -272,7 +272,44 @@ function precheck(rawSql, ctx) {
   return ensureLimit(sql);
 }
 
-async function guardedSelect(rawSql, ctx) {
+// Новые таблицы модулей (заказы PO, проекты КАМ и т.п.) появляются после запуска
+// скрипта роли → у plsai_ro на них нет SELECT, и агент отвечал «нет доступа».
+// Выдаём права сами (основное подключение — владелец таблиц): SELECT на всё, что не
+// закрыто isBlockedTable, + правило RLS «читать» для этой роли. Раз в час и по ошибке.
+let _grantAt = 0;
+async function syncReadonlyGrants(force) {
+  if (!process.env.PLSAI_READONLY_DATABASE_URL) return 0;
+  if (!force && Date.now() - _grantAt < 60 * 60 * 1000) return 0;
+  _grantAt = Date.now();
+  const role = (await pool.query("SELECT 1 FROM pg_roles WHERE rolname='plsai_ro'")).rows.length;
+  if (!role) return 0;
+  const { rows } = await pool.query(`SELECT c.relname AS t, c.relrowsecurity AS rls, has_table_privilege('plsai_ro', c.oid, 'SELECT') AS can,
+      EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=c.relname AND p.policyname='plsai_ro_read') AS pol
+    FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relname LIKE 'ticketsmodule\\_%'`);
+  let n = 0;
+  for (const r of rows) {
+    if (isBlockedTable(r.t)) continue;
+    try {
+      if (!r.can) { await pool.query(`GRANT SELECT ON public."${r.t.replace(/"/g, '')}" TO plsai_ro`); n++; }
+      if (r.rls && !r.pol) { await pool.query(`CREATE POLICY plsai_ro_read ON public."${r.t.replace(/"/g, '')}" FOR SELECT TO plsai_ro USING (true)`); n++; }
+    } catch (e) { console.warn('plsai grant', r.t + ':', e.message); }
+  }
+  if (n) console.log(`ProLab AI: выдано прав роли только-на-чтение: ${n} (новые таблицы модулей)`);
+  return n;
+}
+
+async function guardedSelect(rawSql, ctx, _retried) {
+  try { return await _guardedSelect(rawSql, ctx); }
+  catch (e) {
+    if (!_retried && /permission denied/i.test(e.message || '')) {
+      const n = await syncReadonlyGrants(true).catch(() => 0);
+      if (n) return guardedSelect(rawSql, ctx, true);
+    }
+    throw e;
+  }
+}
+async function _guardedSelect(rawSql, ctx) {
   const sql = precheck(rawSql, ctx);
   const client = await agentPool().connect();
   try {
@@ -324,7 +361,11 @@ async function checkReadonlyRole() {
   else console.log('✅ ProLab AI: отдельная роль только на чтение, закрытые таблицы недоступны на уровне базы');
   return res;
 }
-setTimeout(() => { checkReadonlyRole().catch(e => console.error('ProLab AI readonly check:', e.message)); }, 20000);
+setTimeout(() => {
+  syncReadonlyGrants(true).catch(e => console.warn('ProLab AI grants:', e.message))
+    .then(() => checkReadonlyRole()).catch(e => console.error('ProLab AI readonly check:', e.message));
+}, 20000);
+setInterval(() => { syncReadonlyGrants().catch(() => {}); }, 60 * 60 * 1000).unref();
 
 // ── Самообучение: банк примеров (Q → удачный SQL), рейтинг через 👍/👎 ────────
 const STOPWORDS = new Set(['и', 'в', 'во', 'на', 'по', 'за', 'от', 'до', 'из', 'у', 'о', 'об', 'с', 'со', 'к', 'ко', 'что', 'как', 'это', 'для', 'все', 'нам', 'мне', 'мы', 'ты', 'вы', 'он', 'она', 'они', 'а', 'но', 'или', 'же', 'ли', 'бы', 'не', 'да', 'нет', 'сколько', 'какие', 'какой', 'какая', 'где', 'когда', 'кто', 'чем', 'покажи', 'дай', 'мой', 'мои', 'сейчас', 'есть', 'быть', 'их', 'его', 'её']);
