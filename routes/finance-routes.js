@@ -149,6 +149,11 @@ router.get('/stock/orders/stats', requireModuleApi('STOCK'), async (req, res) =>
   try { res.set('Cache-Control', 'no-store'); res.json(await require('../stock-orders').getStats(req.query.year)); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// Восстановление истории прихода/отгрузки по снимкам остатков 1С на прошлые даты (фон).
+router.post('/stock/orders/history', requireAuth(['admin', 'superadmin']), (req, res) => {
+  try { res.json({ ok: true, history: require('../stock-orders').startHistory() }); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
+});
+router.get('/stock/orders/history', requireModuleApi('STOCK'), (req, res) => res.json({ ok: true, history: require('../stock-orders').historyStatus() }));
 let pobusy = false;
 router.post('/stock/orders/refresh', requireModuleApi('STOCK'), async (req, res) => {
   if (pobusy) return res.json({ ok: false, error: 'Уже обновляется — подождите' });

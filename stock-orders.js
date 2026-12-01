@@ -341,6 +341,7 @@ async function stockIndex() {
 // Вызывается после каждого УСПЕШНОГО синка склада (и вручную).
 async function matchStock() {
   await ensure();
+  if (_hist && _hist.running) return { ok: false, skipped: 'идёт восстановление истории из 1С' };
   const meta = (await pool.query("SELECT * FROM ticketsmodule_onec_meta WHERE source='stock'")).rows[0];
   if (!meta || meta.is_mock || meta.last_error) return { ok: false, skipped: 'склад 1С не синхронизирован (демо или ошибка) — сверку не делаю' };
   const pm = (await pool.query('SELECT * FROM ticketsmodule_po_meta WHERE id=1')).rows[0] || {};
@@ -680,6 +681,111 @@ async function getStats(year) {
   };
 }
 
+// ── Восстановление истории из 1С ─────────────────────────────────────────────
+// 1С отдаёт остаток на любую прошлую дату (fact/stock?date=). Проходим по датам от
+// самого раннего заказа до сегодня (последние 120 дней — каждые 2 дня, раньше — раз
+// в неделю), и по каждой позиции заказа восстанавливаем: когда пришла (дата из ГТД,
+// если она в этом промежутке, иначе — дата снимка), когда ушла (дата снимка, точность
+// ±шаг). Позиции, которых не было ни в одном снимке и заказ старше 180 дней, —
+// «нет в истории» (пришли и ушли между снимками или № заказа в 1С не проставлен).
+// Уведомления при восстановлении не рассылаются.
+let _hist = null;
+function historyStatus() { return _hist || { running: false }; }
+function historyDates(from) {
+  const out = [], today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const recent = new Date(today - 120 * 86400000);
+  let d = new Date(from); d.setUTCHours(0, 0, 0, 0);
+  while (d < today) { out.push(new Date(d)); d = new Date(+d + (d < recent ? 7 : 2) * 86400000); }
+  out.push(today);
+  return out;
+}
+function startHistory() {
+  if (_hist && _hist.running) return _hist;
+  _hist = { running: true, startedAt: new Date().toISOString(), done: 0, total: 0, failedDates: [], phase: 'подготовка' };
+  (async () => {
+    try {
+      await ensure();
+      const { rows: lines } = await pool.query(`SELECT l.id, l.qty, l.part_norm, f.po_no, f.po_date FROM ticketsmodule_po_lines l
+        JOIN ticketsmodule_po_files f ON f.file_id=l.file_id WHERE NOT f.removed ORDER BY f.po_date NULLS LAST, l.file_id, l.line_no`);
+      if (!lines.length) throw new Error('нет позиций заказов — сначала «Обновить файлы»');
+      const keys = new Set(lines.map(l => l.po_no + '|' + l.part_norm));
+      const minDate = lines.reduce((m, l) => l.po_date && new Date(l.po_date) < m ? new Date(l.po_date) : m, new Date());
+      const dates = historyDates(new Date(Math.max(+minDate - 7 * 86400000, Date.UTC(2022, 0, 1))));
+      _hist.total = dates.length; _hist.phase = 'снимки остатков из 1С';
+      const fetchRaw = require('./finance-stock-calc').fetchStockRaw;
+      const snaps = [];
+      for (const d of dates) {
+        const ds = d.toISOString().slice(0, 10);
+        let raw = null;
+        for (let a = 0; a < 3 && !raw; a++) {
+          try { raw = await fetchRaw(ds); } catch (e) { if (a === 2) { _hist.failedDates.push(ds + ': ' + e.message.slice(0, 80)); } else await new Promise(r => setTimeout(r, 10000)); }
+        }
+        if (raw) {
+          const idx = new Map();
+          for (const r of raw) {
+            if (!r.order_no || !r.part_no || (STOCK_ACCOUNTS.length && !STOCK_ACCOUNTS.includes(String(r.account)))) continue;
+            const k = normPo(r.order_no) + '|' + normPart(r.part_no);
+            if (!keys.has(k)) continue;
+            const e = idx.get(k) || { qty: 0, gtd: '', itemCode: '' };
+            e.qty += Number(r.qty) || 0; if (!e.gtd && r.gtd) e.gtd = r.gtd; if (!e.itemCode && r.item_code) e.itemCode = r.item_code;
+            idx.set(k, e);
+          }
+          snaps.push({ d, idx });
+        }
+        _hist.done++; _hist.current = ds;
+        await new Promise(r => setTimeout(r, 1200));   // бережём туннель к 1С
+      }
+      if (!snaps.length) throw new Error('1С не отдала ни одного снимка');
+      _hist.phase = 'расчёт';
+      // Состояние по каждой позиции.
+      const st = new Map(lines.map(l => [l.id, { cur: 0, aq: 0, sq: 0, aAt: null, src: null, lastA: null, sAt: null, gtd: null, item: null }]));
+      const byKey = new Map();
+      lines.forEach(l => { const k = l.po_no + '|' + l.part_norm; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(l); });
+      let prevD = null;
+      for (const sn of snaps) {
+        for (const [k, ls] of byKey) {
+          const e = sn.idx.get(k) || { qty: 0, gtd: '', itemCode: '' };
+          let avail = e.qty;
+          for (const l of ls) {
+            const s = st.get(l.id), qty = Number(l.qty) || 0;
+            // Заказ не может прийти раньше, чем размещён (запас 3 дня на расхождение дат).
+            const cur = l.po_date && sn.d < new Date(+new Date(l.po_date) - 3 * 86400000) ? 0 : Math.min(avail, qty);
+            avail -= cur;
+            if (cur > s.cur) {
+              s.aq = Math.min(qty, s.aq + (cur - s.cur));
+              const g = gtdDate(e.gtd);
+              const at = g && (!prevD || g > new Date(+prevD - 86400000)) && g <= sn.d ? g : sn.d;
+              if (!s.aAt) { s.aAt = at; s.src = g && at === g ? 'gtd' : 'hist'; }
+              s.lastA = at;
+            }
+            if (cur < s.cur) { s.sq = Math.min(s.aq, s.sq + (s.cur - cur)); s.sAt = sn.d; }
+            s.cur = cur;
+            if (e.gtd) s.gtd = e.gtd; if (e.itemCode) s.item = e.itemCode;
+          }
+        }
+        prevD = sn.d;
+      }
+      _hist.phase = 'запись';
+      const today = Date.now();
+      let restored = 0, notFound = 0;
+      for (const l of lines) {
+        const s = st.get(l.id);
+        const old = l.po_date && (today - new Date(l.po_date)) / 86400000 > 180;
+        const pre = s.aq === 0 && old;            // так и не встретилась в истории
+        if (s.aq > 0) restored++; if (pre) notFound++;
+        await pool.query(`UPDATE ticketsmodule_po_lines SET checked_at=COALESCE(checked_at,NOW()), on_stock=$1, arrived_qty=$2, arrived_at=$3, arrived_src=$4,
+          last_arrived_at=$5, shipped_qty=$6, shipped_at=$7, gtd=COALESCE($8,gtd), item_code=COALESCE($9,item_code), pre_tracking=$10 WHERE id=$11`,
+          [s.cur, s.aq, s.aAt, s.src, s.lastA, s.sq, s.sAt, s.gtd, s.item, pre, l.id]);
+      }
+      await setMeta({ baseline_done: true, match_at: new Date(), match_note: `история восстановлена: ${snaps.length} снимков 1С, позиций с приходом ${restored}, не найдено в истории ${notFound}` });
+      await notifyCompleted(true);   // отметить уже собранное, без рассылки
+      Object.assign(_hist, { restored, notFound, snapshots: snaps.length });
+    } catch (e) { _hist.error = e.message; }
+    _hist.running = false; _hist.phase = ''; _hist.finishedAt = new Date().toISOString();
+  })();
+  return _hist;
+}
+
 // ── Оперативность: лёгкий синк остатков 1С только ради «Заказов» ───────────────
 // Общий синк финансов (дебет/авансы/склад/cashflow) идёт 5 раз в день. Для заказов
 // этого мало, поэтому в рабочее время (пн–сб 8:00–20:00 по Алматы) отдельно
@@ -713,4 +819,4 @@ async function refreshAll() {
   return { files, match };
 }
 
-module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getStats, startTicker, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };
+module.exports = { ensure, syncFiles, matchStock, refreshAll, afterStockSync, statusForDeals, getStats, startTicker, startHistory, historyStatus, getBoard, parseWorkbook, parseName, splitLegacy, gtdDate, normPart, normPo, managerFull, lineStatus };

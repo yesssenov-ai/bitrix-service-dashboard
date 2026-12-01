@@ -229,12 +229,13 @@ svg.ovsvg{display:block;width:100%}
     <div style="flex:1;min-width:220px"><label class="fl">Поиск</label><input id="poQ" style="width:100%" placeholder="№ заказа, партномер, заказчик, договор, описание" oninput="renderOrders()"></div>
     <div style="display:flex;gap:6px">
       <button class="po-ico txt" id="poStatsBtn" onclick="togglePoStats()" title="Статистика по заказам"><svg viewBox="0 0 16 16"><path d="M2 14h12M4 11V7M7 11V3M10 11V6M13 11V9"/></svg>Статистика</button>
+      <button class="po-ico" id="poHistBtn" onclick="startPoHistory()" title="Восстановить историю прихода и отгрузки по остаткам 1С на прошлые даты (только админ, разово)"><svg viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5v3h3M8 5v3l2 1.5"/></svg></button>
       <button class="po-ico" id="poRefresh" onclick="refreshOrders()" title="Перечитать файлы размещений из Битрикса и сверить со складом"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/></svg></button>
     </div>
   </div>
   <div class="po-card" id="poStats" style="display:none"></div>
   <div class="po-card" id="poTable">
-    <div class="po-cap"><span class="t">Данные заказов</span><span id="poNote"></span></div>
+    <div class="po-cap"><span class="t">Данные заказов</span><span id="poNote"></span><span id="poHist"></span></div>
     <div class="po-wrap"><table class="po-t"><colgroup><col style="width:22%"><col style="width:11%"><col style="width:12%"><col style="width:10%"><col style="width:5%"><col style="width:10.5%"><col style="width:6.5%"><col style="width:6%"><col style="width:7.5%"><col style="width:9.5%"></colgroup><thead><tr>
       <th><button class="po-th-ico" id="poFold" onclick="poFoldAll()" title="Развернуть все"></button>Заказ / партномер · № товара</th><th>Поставщик</th><th>Заказчик</th><th>Менеджер</th><th class="n">Кол-во</th><th>Статус</th><th class="n">Ждём</th><th class="n" title="Сейчас на складе">Склад</th><th>Приход</th><th>Отгружено</th>
     </tr></thead><tbody id="poList"><tr><td colspan="10" class="f" style="padding:16px">Загрузка…</td></tr></tbody></table></div>
@@ -585,7 +586,7 @@ function renderExpiry(aging,soon,hasExpiry){
 }
 // ── Заказы (PO) ───────────────────────────────────────────────────────────
 let PO=null, PO_OPEN=new Set(), PO_ST='active';
-const ST_L={waiting:'Ожидается',partial:'Частично',stock:'На складе',complete:'Собран',shipped:'Отгружен',archived:'До отслеживания',empty:'—'};
+const ST_L={waiting:'Ожидается',partial:'Частично',stock:'На складе',complete:'Собран',shipped:'Отгружен',archived:'Нет в истории',empty:'—'};
 const LST_L={waiting:'Ожидается',partial:'Частично',stock:'На складе',shipped:'Отгружена'};
 const d2=s=>s?s.split('-').reverse().join('.'):'';
 const z=v=>v?fmt(v):'<span class="po-z">—</span>';
@@ -618,6 +619,7 @@ async function loadOrders(){
   document.getElementById('poUn').innerHTML=un.map(u=>`<tr><td>${esc(u.orderNo)}</td><td class="m">${esc(u.part)}</td><td class="w">${esc(u.name)}</td><td class="m">${esc(u.itemCode)}</td><td class="n">${fmt(u.qty)}</td><td class="m">${esc(u.gtd)}</td></tr>`).join('');
   document.getElementById('poEv').innerHTML=(d.events||[]).length?'<div class="t">Последние уведомления</div>'+d.events.map(e=>`<div class="e">${new Date(e.at).toLocaleString('ru-RU')} — ${esc(e.text.split('\n')[0])}</div>`).join(''):'';
   renderOrders();
+  pollPoHist();
 }
 function poFilter(o){
   const sup=document.getElementById('poSup').value, mgr=document.getElementById('poMgr').value;
@@ -696,7 +698,7 @@ function poLinesSorted(o){
 function renderOrders(){
   if(!PO)return;
   const all=PO.orders, cnt=s=>all.filter(o=>s.includes(o.status)).length;
-  document.getElementById('poSeg').innerHTML=[['active','В работе',cnt(['waiting','partial'])],['complete','Собраны',cnt(['complete'])],['shipped','Отгружены',cnt(['shipped'])],['archived','До отслеживания',cnt(['archived'])],['','Все',all.length]]
+  document.getElementById('poSeg').innerHTML=[['active','В работе',cnt(['waiting','partial'])],['complete','Собраны',cnt(['complete'])],['shipped','Отгружены',cnt(['shipped'])],['archived','Нет в истории',cnt(['archived'])],['','Все',all.length]]
     .map(([k,l,n])=>`<button class="${PO_ST===k?'on':''}" onclick="setPoSt('${k}')">${l}<b>${n}</b></button>`).join('');
   const list=all.filter(poFilter);
   if(!list.length){document.getElementById('poList').innerHTML='<tr><td colspan="10" class="f" style="padding:16px">Заказов нет</td></tr>';poFoldIcon();return;}
@@ -716,7 +718,7 @@ function renderOrders(){
       h+=poLinesSorted(o).map(x=>{
         if(x.g)return `<tr class="g"><td colspan="10" title="${esc(x.g)}">${esc(x.g)}</td></tr>`;
         const l=x.l;
-        const st=l.pre?stl('archived','До отслеживания'):stl(l.status,LST_L[l.status]||l.status);
+        const st=l.pre?stl('archived','Нет в истории'):stl(l.status,LST_L[l.status]||l.status);
         return `<tr class="l"><td class="m" title="${l.itemCode?'№ товара в 1С: '+esc(l.itemCode):''}">${esc(l.part)}${l.itemCode?`<div class="po-d" style="margin:2px 0 0">${esc(l.itemCode)}</div>`:''}</td><td class="w" colspan="2" title="${esc(l.desc)}${l.contract||l.customer?'\n'+esc([l.contract,l.customer].filter(Boolean).join(' · ')):''}">${esc(l.desc)}${!grouped&&(l.contract||l.customer)?`<div class="po-d" style="margin:2px 0 0">${esc([l.contract,l.customer].filter(Boolean).join(' · '))}</div>`:''}</td><td title="${esc(l.manager)}">${esc(l.manager)||'<span class="po-z">—</span>'}</td>
           <td class="n">${fmt(l.qty)}</td><td>${st}</td>
           <td class="n">${l.waiting?fmt(l.waiting)+(l.waitDays!=null?`<span class="po-d">${l.waitDays} дн.</span>`:''):'<span class="po-z">—</span>'}</td>
@@ -728,6 +730,29 @@ function renderOrders(){
     }
     return h;}).join('');
   poFoldIcon();
+}
+// ── Восстановление истории из 1С ──
+let _phT=null;
+function renderPoHist(h){
+  const el=document.getElementById('poHist'); if(!el)return;
+  if(!h||!h.startedAt){el.innerHTML='';return;}
+  if(h.running){ const pct=h.total?Math.round(h.done/h.total*100):0;
+    el.innerHTML=`<span style="color:var(--warn)">История из 1С: ${esc(h.phase||'')} ${h.total?`${h.done} из ${h.total} снимков (${pct}%)`:''}${h.current?' · '+d2(h.current):''}</span>`; }
+  else if(h.error) el.innerHTML=`<span class="warn">История: ${esc(h.error)}</span>`;
+  else el.innerHTML=`История восстановлена: ${h.snapshots} снимков 1С · с приходом ${h.restored} поз. · нет в истории ${h.notFound}${(h.failedDates||[]).length?` · <span class="warn" title="${esc(h.failedDates.join('\n'))}">не загрузились ${h.failedDates.length} дат</span>`:''}`;
+}
+async function pollPoHist(){
+  clearTimeout(_phT);
+  let d; try{ d=await (await fetch('/api/finance/stock/orders/history',{cache:'no-store'})).json(); }catch(e){ return; }
+  renderPoHist(d.history);
+  if(d.history&&d.history.running){ _phT=setTimeout(pollPoHist,4000); }
+  else if(d.history&&d.history.finishedAt&&!d.history._seen){ d.history._seen=true; if(window._phWasRunning){ window._phWasRunning=false; PO=null; PS=null; loadOrders(); } }
+}
+async function startPoHistory(){
+  if(!confirm('Восстановить историю по всем заказам?\n\nЦУП запросит у 1С остатки на прошлые даты (раз в неделю, за последние 120 дней — раз в 2 дня) и по каждой позиции определит, когда она пришла и когда ушла. Это займёт 10–20 минут, идёт в фоне, уведомления не рассылаются.'))return;
+  const r=await fetch('/api/finance/stock/orders/history',{method:'POST'}); const d=await r.json().catch(()=>({}));
+  if(!r.ok||!d.ok){ alert(d.error||(r.status===403?'Только для администратора':'Ошибка')); return; }
+  window._phWasRunning=true; renderPoHist(d.history); setTimeout(pollPoHist,2000);
 }
 async function refreshOrders(){
   const b=document.getElementById('poRefresh');b.disabled=true;b.style.opacity='.5';

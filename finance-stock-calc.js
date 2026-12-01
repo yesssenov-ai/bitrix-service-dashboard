@@ -140,10 +140,10 @@ function mockStock() {
 //   Штрихкод, SP_Производитель, SP_НомерГТД, reference_id, store_id.
 // «Номенклатура» (наименование) — из reference_id/поля названия; подгоним, когда
 // 1С опубликует сервис.
-async function fetchStockRaw() {
+async function fetchStockRaw(onDate) {
   if (!onecMod.isConfigured()) return mockStock();
   // Сервис fact/stock?date=YYYY-MM-DD — остаток на дату (по умолчанию сегодня). Ответ {count, items}.
-  const date = new Date().toISOString().slice(0, 10);
+  const date = onDate || new Date().toISOString().slice(0, 10);
   const data = await onecMod.onec('fact/stock', { date });
   const arr = Array.isArray(data) ? data : (data.items || data.rows || data.data || data.value || []);
   return arr.map((r, idx) => {
@@ -535,4 +535,4 @@ async function assignItemCode(itemCode, code, by) {
   return { ok: true, item_code: itemCode, code };
 }
 
-module.exports = { ensureSchema, syncStock, getStockBoard, listMinStock, setMinStock, bulkMinStock, probeStockRaw, checkStockAlarms, listCodes, upsertCode, deleteCode, assignItemCode };
+module.exports = { fetchStockRaw, ensureSchema, syncStock, getStockBoard, listMinStock, setMinStock, bulkMinStock, probeStockRaw, checkStockAlarms, listCodes, upsertCode, deleteCode, assignItemCode };
