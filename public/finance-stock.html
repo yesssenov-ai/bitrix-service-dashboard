@@ -317,7 +317,7 @@ svg.ovsvg{display:block;width:100%}
 
 <script>
 let DATA={rows:[],totals:{},filters:{}};
-const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmt=n=>Math.round(Number(n)||0).toLocaleString('ru-RU').replace(/,/g,' ');
 const dt=s=>s?new Date(s).toLocaleDateString('ru-RU'):'';
 /* ── Мультивыбор с поиском и «выбрать все» (слайсер как в Power BI) ──────── */
@@ -643,7 +643,7 @@ async function loadOrders(){
   const un=d.unmatched||[];
   document.getElementById('poUnBox').style.display=un.length?'':'none';
   document.getElementById('poUnNote').textContent=un.length?`${un.length} поз. · проверьте № заказа и партномер в 1С или наличие файла заказа в папке`:'';
-  document.getElementById('poUn').innerHTML=un.map(u=>`<tr><td>${esc(u.orderNo)}</td><td class="m">${esc(u.part)}</td><td class="w">${esc(u.name)}</td><td class="m">${esc(u.itemCode)}</td><td class="n">${fmt(u.qty)}</td><td class="m">${esc(u.gtd)}</td></tr>`).join('');
+  document.getElementById('poUn').innerHTML=un.map(u=>`<tr><td title="${esc(u.orderNo)}">${esc(u.orderNo)}</td><td class="m" title="${esc(u.part)}">${esc(u.part)}</td><td class="w" title="${esc(u.name)}">${esc(u.name)}</td><td class="m" title="${esc(u.itemCode)}">${esc(u.itemCode)}</td><td class="n">${fmt(u.qty)}</td><td class="m" title="${esc(u.gtd)}">${esc(u.gtd)}</td></tr>`).join('');
   document.getElementById('poEv').innerHTML=(d.events||[]).length?'<div class="t">Последние уведомления</div>'+d.events.map(e=>`<div class="e">${new Date(e.at).toLocaleString('ru-RU')} — ${esc(e.text.split('\n')[0])}</div>`).join(''):'';
   renderOrders();
   pollPoHist();
