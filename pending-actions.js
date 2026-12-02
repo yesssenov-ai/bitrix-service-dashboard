@@ -54,6 +54,8 @@ async function pendingForBid(bid) {
     count,
     breakdown: { procurement: proc.count || 0, tasks: tasks || 0, messages: messages || 0 },
     items: proc.items || [],
+    // Задачи — это задачи Битрикс24 (в доске ЦУП их нет): ведём прямо в список задач сотрудника.
+    tasksUrl: (() => { try { return new URL(process.env.BITRIX_WEBHOOK).origin + '/company/personal/user/' + bid + '/tasks/'; } catch (e) { return null; } })(),
   };
 }
 

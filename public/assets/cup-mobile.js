@@ -26,18 +26,21 @@
     '#pls-tb-more{display:none!important}#pls-toolbar.pls-tb-collapsed>*{display:none!important}#pls-toolbar.pls-tb-collapsed>#pls-tb-more{display:inline-flex!important}' +
     '#pls-toolbar.pls-tb-collapsed.open{flex-direction:column;align-items:flex-end;padding:6px;gap:5px;background:var(--surface,#fff);border:1px solid var(--line-2,#d6dbe4);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14)}' +
     '#pls-toolbar.pls-tb-collapsed.open>*{display:inline-flex!important}' +
-    '@media(max-width:640px){#pls-toolbar{display:none!important}}';
+    '@media(max-width:640px){#pls-toolbar{display:none!important}}' +
+    // Колокольчик и его панель — свои стили, чтобы работали и на страницах без cup-ui.css.
+    '.cup-bell-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.42); display:flex;align-items:flex-start;justify-content:center;padding:64px 14px 14px} .cup-bell-card{width:100%;max-width:520px;max-height:76vh;overflow:auto;background:var(--surface,#fff); border:1px solid var(--line,#e3e6ec);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)} .cup-bell-h{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line,#e3e6ec); position:sticky;top:0;background:var(--surface,#fff)} .cup-bell-h b{font-size:15px} .cup-bell-cnt{background:var(--accent,#C53B2F);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px} .cup-bell-x{margin-left:auto;width:32px;height:32px;border:1px solid var(--line,#e3e6ec);border-radius:9px;background:var(--surface,#fff); color:var(--text-3,#7b8494);display:flex;align-items:center;justify-content:center;cursor:pointer} .cup-bell-x svg{width:16px;height:16px} .cup-bell-rows{padding:9px 10px 2px} .cup-bell-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line,#e3e6ec);border-radius:11px; text-decoration:none;color:var(--text,#1b1f27);margin-bottom:7px} .cup-bell-row span{flex:1} .cup-bell-row b{font-variant-numeric:tabular-nums;color:var(--accent,#C53B2F)} .cup-bell-list{padding:0 10px 10px} .cup-bell-it{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-top:1px solid var(--line,#e3e6ec); text-decoration:none;color:var(--text,#1b1f27)} .cup-bell-it-t{font-size:13.5px} .cup-bell-it-s{font-size:12px;color:var(--text-3,#7b8494)} .cup-bell-empty{padding:42px 16px;text-align:center;color:var(--text-3,#7b8494);font-size:14px}#pls-toolbar>#pls-tb-bell{position:relative!important}#pls-tb-bell .cup-bell-badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--accent,#C53B2F);color:#fff;font:700 9.5px/15px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff)}';
   (document.head || document.documentElement).appendChild(st);
   var SVG = {
     msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 20l1.8-4.9A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>',
     kb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></svg>',
-    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>'
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
   };
   var here = (location.pathname || '');
   var isAdmin = false;
   // ЕДИНЫЙ порядок иконок во всех модулях ЦУП (идентично messenger.html/knowledge.html):
   // Мессенджер · База знаний · Календарь · Агент · Поиск · Помощь · Связь · Тема.
-  var ORDER = ['pls-tb-msg', 'pls-tb-kb', 'pls-tb-cal', 'pai-fab', 'pls-sr-btn', 'pls-help-btn', 'pls-fb-btn', 'themeToggle'];
+  var ORDER = ['pls-tb-bell', 'pls-tb-msg', 'pls-tb-kb', 'pls-tb-cal', 'pai-fab', 'pls-sr-btn', 'pls-help-btn', 'pls-fb-btn', 'themeToggle'];
   function bar() { var b = document.getElementById('pls-toolbar'); if (!b) { b = document.createElement('div'); b.id = 'pls-toolbar'; document.body.appendChild(b); } return b; }
   function mk(id, href, title, svg, cur) { if (document.getElementById(id)) return document.getElementById(id); var a = document.createElement('a'); a.id = id; a.href = href; a.title = title; a.className = 'pls-tb-ic' + (cur ? ' cur' : ''); a.innerHTML = svg; return a; }
   function toRight(b, px) { b.style.left = 'auto'; b.style.transform = 'none'; b.style.right = px + 'px'; }
@@ -125,6 +128,12 @@
   }
   function build() {
     var b = bar();
+    // Колокольчик: то же число, что на иконке приложения; клик — список «что ждёт меня».
+    var bl = mk('pls-tb-bell', '#', 'Уведомления — что ждёт ваших действий', SVG.bell, false);
+    if (!bl.__wired) { bl.__wired = 1; bl.classList.add('cup-tb-bell'); bl.style.position = 'relative';
+      bl.addEventListener('click', function (e) { e.preventDefault(); if (window.cupOpenBell) window.cupOpenBell(); }); }
+    if (bl.parentNode !== b) b.appendChild(bl);
+    if (window.cupRefreshBells) window.cupRefreshBells();
     var m = mk('pls-tb-msg', '/messenger.html', 'Мессенджер', SVG.msg, /messenger\.html/.test(here)); if (m.parentNode !== b) b.appendChild(m);
     if (isAdmin) { var k = mk('pls-tb-kb', '/knowledge.html', 'База знаний', SVG.kb, /knowledge\.html/.test(here)); if (k.parentNode !== b) b.appendChild(k); }
     var cl = mk('pls-tb-cal', '/calendar.html', 'Календарь', SVG.cal, /calendar\.html/.test(here)); if (cl.parentNode !== b) b.appendChild(cl);
@@ -223,15 +232,18 @@
   }
   function loadPending(){
     try{ fetch('/api/notify/pending-count').then(function(r){return r.json();}).then(function(d){
-      BELL={count:(d&&d.count)||0, breakdown:(d&&d.breakdown)||{}, items:(d&&d.items)||[]}; refreshBells();
+      BELL={count:(d&&d.count)||0, breakdown:(d&&d.breakdown)||{}, items:(d&&d.items)||[], tasksUrl:(d&&d.tasksUrl)||''}; refreshBells();
+      if(document.getElementById('cupBellOv')) openBell();
     }).catch(function(){}); }catch(e){}
   }
+  window.cupRefreshBells=refreshBells;
   function closeBell(){ var e=document.getElementById('cupBellOv'); if(e) e.remove(); }
   function openBell(){
     closeBell();
     var bd=BELL.breakdown||{}; var rows='';
-    if(bd.tasks) rows+='<a class="cup-bell-row" href="/board.html"><span>Мои задачи</span><b>'+bd.tasks+'</b></a>';
-    if(bd.procurement) rows+='<a class="cup-bell-row" href="/procurement.html"><span>Закупки — действия</span><b>'+bd.procurement+'</b></a>';
+    if(bd.messages) rows+='<a class="cup-bell-row" href="/messenger.html"><span>Непрочитанные сообщения</span><b>'+bd.messages+'</b></a>';
+    if(bd.tasks) rows+='<a class="cup-bell-row" href="'+esc(BELL.tasksUrl||'/board.html')+'" target="_blank" rel="noopener"><span>Задачи Битрикс24 в работе <small style="display:block;color:var(--text-3);font-size:11.5px">ждут выполнения — на вас ответственным</small></span><b>'+bd.tasks+'</b></a>';
+    if(bd.procurement) rows+='<a class="cup-bell-row" href="/procurement.html"><span>Закупки — ждут вашего действия</span><b>'+bd.procurement+'</b></a>';
     var items=(BELL.items&&BELL.items.length)?BELL.items.slice(0,12).map(function(it){
       var t=esc(it.title||it.label||it.name||'Действие'); var href=it.url||it.href||'';
       var sub=it.subtitle||it.module||it.stage||'';
@@ -622,7 +634,10 @@
     catch(e){ location.href='/login.html'; }
   }
 
+  window.cupOpenBell=function(){ openBell(); loadPending(); };
   function start(){ if(isHome) document.body.classList.add('cup-home');
+    // Открыли по пушу «Новых действий: N» — сразу показать список.
+    if(/[?&]bell=1/.test(location.search)) setTimeout(function(){ window.cupOpenBell(); }, 900);
     loadAccess(function(){ setGreetName(); applyGreetAccess(); }); build(); buildTopbar(); buildBurger(); buildHomeActions(); buildHomeGreet(); buildHomeFav(); track(); loadTop(); loadPending();
     setInterval(loadPending, 60000);
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') loadPending(); }); }

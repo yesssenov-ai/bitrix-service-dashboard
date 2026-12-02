@@ -339,6 +339,8 @@ async function ensureRooms() {
       source VARCHAR(20) DEFAULT 'cup', bitrix_event_id VARCHAR(40), created_at TIMESTAMPTZ DEFAULT NOW())`);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_tm_rbk_room_time ON ticketsmodule_room_bookings(room_id, start_at, end_at)`);
     await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_tm_rbk_bx ON ticketsmodule_room_bookings(bitrix_event_id) WHERE bitrix_event_id IS NOT NULL`);
+    // id встречи организатора в Б24 (через неё бронь «Экспо» меняется/отменяется из ЦУП).
+    await pool.query(`ALTER TABLE ticketsmodule_room_bookings ADD COLUMN IF NOT EXISTS bitrix_meeting_id VARCHAR(40)`);
     const c = await pool.query(`SELECT COUNT(*)::int AS n FROM ticketsmodule_calendar_rooms`);
     if (!c.rows[0].n) {
       await pool.query(`INSERT INTO ticketsmodule_calendar_rooms (name, building, color, position) VALUES
@@ -360,10 +362,10 @@ async function listRooms() {
 async function roomBookings(from, to) {
   await ensureRooms();
   const r = await pool.query(
-    `SELECT id, room_id, title, booker_name, start_at, end_at FROM ticketsmodule_room_bookings
+    `SELECT id, room_id, title, booker_name, user_id, source, bitrix_meeting_id, start_at, end_at FROM ticketsmodule_room_bookings
       WHERE start_at < ($2::date + 1) AND end_at >= $1::date ORDER BY start_at`, [from, to]);
   return r.rows.map(x => ({ id: x.id, room: 'r' + x.room_id, title: x.title || 'Бронь', who: x.booker_name || '',
-    startRaw: x.start_at, endRaw: x.end_at }));
+    startRaw: x.start_at, endRaw: x.end_at, source: x.source, ownerId: x.user_id, meeting: !!x.bitrix_meeting_id }));
 }
 // Создать бронь (с проверкой пересечения). Бросает «…занята» при конфликте.
 async function bookRoom(roomId, title, startLocal, endLocal, user) {
@@ -396,6 +398,26 @@ async function expoRoomId() {
       WHERE active=true AND (name ILIKE '%EXPO%' OR name ILIKE '%Экспо%') ORDER BY position, id LIMIT 1`);
   return r.rows[0] && r.rows[0].id;
 }
+// Время события Б24 → настоящие UTC-секунды. Поля DATE_*_TS_UTC у этого Б24 сдвинуты
+// на −5 ч (проверено 02.12.2026: бронь на 17:00 приходит с TS 07:00Z, а должно 12:00Z),
+// поэтому берём DATE_FROM/DATE_TO («04.12.2026 17:00:00» в поясе события) + смещение
+// пояса события (TZ_OFFSET_*). Для повторяющихся броней (RRULE) Б24 отдаёт каждое
+// вхождение отдельно с тем же ID, но своей DATE_FROM — так получаем каждое вхождение.
+function bxTime(str, offSec) {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(str || ''));
+  if (!m) return null;
+  const off = Number.isFinite(+offSec) && offSec !== '' && offSec != null ? +offSec : 18000;
+  return Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) / 1000) - off;
+}
+function bxInstance(ev) {
+  const sTs = bxTime(ev.DATE_FROM, ev.TZ_OFFSET_FROM), eTs = bxTime(ev.DATE_TO, ev.TZ_OFFSET_TO != null ? ev.TZ_OFFSET_TO : ev.TZ_OFFSET_FROM);
+  if (!sTs || !eTs) return null;
+  const recurring = !!(ev.RRULE && (typeof ev.RRULE === 'object' ? Object.keys(ev.RRULE).length : String(ev.RRULE).trim()));
+  const id = String(ev.ID || '');
+  // Ключ вхождения: у повторяющейся брони — ID@дата (у всех вхождений один ID).
+  const key = recurring ? id + '@' + String(ev.DATE_FROM).slice(0, 10) : id;
+  return { id, key, recurring, sTs, eTs: Math.max(eTs, sTs + 60), name: String(ev.NAME || 'Бронь') };
+}
 // Подтянуть все брони «Conference room» из Б24 в комнату «Экспо» (upsert по
 // bitrix_event_id) и снять те, что отменены в Б24 (нет в окне −3мес…+12мес).
 async function syncBitrixExpo() {
@@ -409,13 +431,19 @@ async function syncBitrixExpo() {
   const evs = Array.isArray(r && r.result) ? r.result : [];
   const seen = [];
   let added = 0, updated = 0;
+  // Разово: старые строки повторяющихся броней, записанные одной полосой «2025 → 2038»
+  // (из-за них ЦУП считал переговорную занятой ВСЕГДА), и строки со сдвинутым временем
+  // пересоздаются из Б24 заново.
+  await pool.query(`DELETE FROM ticketsmodule_room_bookings WHERE room_id=$1 AND source='bitrix'
+      AND end_at - start_at > interval '1 day'`, [rid]);
   for (const ev of evs) {
     if (String(ev.SECTION_ID || ev.SECT_ID || '') !== EXPO_SECTION) continue;
     if (String(ev.DELETED || '') === 'Y') continue;
-    const bxId = String(ev.ID || ''); const tsF = +ev.DATE_FROM_TS_UTC, tsT = +ev.DATE_TO_TS_UTC;
-    if (!bxId || !tsF || !tsT) continue;
+    const inst = bxInstance(ev);
+    if (!inst || !inst.id) continue;
+    const bxId = inst.key, tsF = inst.sTs, tsT = inst.eTs;
     seen.push(bxId);
-    const name = String(ev.NAME || 'Бронь').slice(0, 300);
+    const name = inst.name.slice(0, 300);
     const by = ev.CREATED_BY ? parseInt(ev.CREATED_BY, 10) : null;
     const up = await pool.query(
       `INSERT INTO ticketsmodule_room_bookings (room_id,title,user_id,booker_name,start_at,end_at,source,bitrix_event_id)
@@ -474,6 +502,42 @@ async function notifyParticipant(bid, info) {
   } catch (e) { /* best-effort */ }
 }
 
+
+// Время ЦУП (Казахстан) → UTC-секунды. Пояс берём фиксированный (+05:00, РК с 03.2024),
+// не из tzdata сервера/Б24 — устаревшая база считает Asia/Almaty как +06:00.
+const KZ_OFF = '+05:00';
+const toTs = local => Math.floor(new Date(String(local).slice(0, 16) + ':00' + KZ_OFF).getTime() / 1000);
+const hm = ts => new Date((ts + 5 * 3600) * 1000).toISOString().slice(11, 16);
+// Что реально стоит в «Conference room» Б24 на это время (кроме exceptLocId) — до отправки,
+// чтобы показать человеку, ЧЕМ занята переговорная, а не голое «занята».
+async function expoBitrixClashes(startLocal, endLocal, exceptLocId) {
+  const { b24 } = require('../bitrix');
+  const sTs = toTs(startLocal), eTs = toTs(endLocal);
+  const day = String(startLocal).slice(0, 10);
+  const r = await b24('calendar.event.get', { type: 'location', ownerId: 0, from: day + ' 00:00:00', to: day + ' 23:59:59' });
+  const evs = Array.isArray(r && r.result) ? r.result : [];
+  return evs.filter(ev => String(ev.SECTION_ID || ev.SECT_ID || '') === EXPO_SECTION && String(ev.DELETED || '') !== 'Y' && String(ev.ID) !== String(exceptLocId || ''))
+    .map(bxInstance).filter(x => x && x.sTs < eTs && x.eTs > sTs)
+    .map(x => ({ id: x.id, name: x.name + (x.recurring ? ' (еженедельно)' : ''), from: hm(x.sTs), to: hm(x.eTs) }));
+}
+async function expoBitrixFree(startLocal, endLocal, exceptLocId) {
+  let c = [];
+  try { c = await expoBitrixClashes(startLocal, endLocal, exceptLocId); }
+  catch (e) { console.warn('expo precheck:', e.message); return; }   // проверка — подсказка, не блокер
+  if (c.length) {
+    const e = new Error('В Битрикс24 переговорная EXPO в это время занята: ' + c.map(x => `${x.from}–${x.to} «${x.name}»`).join('; '));
+    e.code = 409; throw e;
+  }
+}
+// Отказ Б24 при создании/переносе: показываем его текст как есть и что отправили.
+function bxBusyError(e, startLocal, endLocal) {
+  const msg = String(e && e.message || e).replace(/^Bitrix API HTTP \d+:\s*/, '');
+  console.error('expo bitrix reject:', msg, 'for', startLocal, '→', endLocal);
+  const out = new Error(`Битрикс24 не принял бронь (${String(startLocal).slice(0, 16).replace('T', ' ')}–${String(endLocal).slice(11, 16)}): ${msg}`);
+  out.code = /занят|busy|occup|accessib/i.test(msg) ? 409 : 502;
+  return out;
+}
+
 // Создать бронь «Экспо» в Б24: встреча организатора + резерв переговорной (section 5)
 // + участники (attendees → им приходит приглашение Б24). Возвращает id встречи.
 async function bookExpoBitrix({ title, startLocal, endLocal, organizerBid, participantBids, note }) {
@@ -483,11 +547,18 @@ async function bookExpoBitrix({ title, startLocal, endLocal, organizerBid, parti
   const attendees = [...new Set([organizerBid, ...(participantBids || []).map(n => parseInt(n, 10)).filter(Boolean)])];
   const from = String(startLocal).replace('T', ' ').slice(0, 16) + ':00';
   const to = String(endLocal).replace('T', ' ').slice(0, 16) + ':00';
-  const r = await b24('calendar.event.add', {
-    type: 'user', ownerId: organizerBid, from, to, timezone: TZ,
-    name: String(title || 'Собрание').slice(0, 255), description: String(note || ''),
-    location: 'calendar_' + EXPO_SECTION + '_0', attendees, is_meeting: 'Y', host: organizerBid,
-  });
+  await expoBitrixFree(startLocal, endLocal);
+  let r;
+  try {
+    // Б24 понимает часовой пояс события только как timezone_from / timezone_to; без них
+    // время читается в поясе пользователя вебхука — бронь сдвигается и «занята» на
+    // соседней брони. timezone оставлен для старых версий API.
+    r = await b24('calendar.event.add', {
+      type: 'user', ownerId: organizerBid, from, to, timezone: TZ, timezone_from: TZ, timezone_to: TZ, skip_time: 'N',
+      name: String(title || 'Собрание').slice(0, 255), description: String(note || ''),
+      location: 'calendar_' + EXPO_SECTION + '_0', attendees, is_meeting: 'Y', host: organizerBid,
+    });
+  } catch (e) { throw bxBusyError(e, startLocal, endLocal); }
   const meetingId = r && r.result;
   if (!meetingId) throw new Error('Битрикс не создал событие');
   // id резерва переговорной (location event) — чтобы сразу отразить бронь в ЦУП.
@@ -522,11 +593,11 @@ async function createRoomBooking({ roomId, title, start, end, user, participants
     // Отразить бронь в ЦУП сразу (тему держим в title; синк её не затирает).
     try {
       if (locId) await pool.query(
-        `INSERT INTO ticketsmodule_room_bookings (room_id,title,user_id,booker_name,start_at,end_at,source,bitrix_event_id)
-         VALUES ($1,$2,$3,$4,($5)::timestamp AT TIME ZONE '${TZ}',($6)::timestamp AT TIME ZONE '${TZ}','bitrix',$7)
+        `INSERT INTO ticketsmodule_room_bookings (room_id,title,user_id,booker_name,start_at,end_at,source,bitrix_event_id,bitrix_meeting_id)
+         VALUES ($1,$2,$3,$4,($5)::timestamp AT TIME ZONE '${TZ}',($6)::timestamp AT TIME ZONE '${TZ}','bitrix',$7,$8)
          ON CONFLICT (bitrix_event_id) WHERE bitrix_event_id IS NOT NULL
-         DO UPDATE SET title=EXCLUDED.title, room_id=$1, user_id=$3, booker_name=$4, start_at=EXCLUDED.start_at, end_at=EXCLUDED.end_at`,
-        [expoId, String(title || 'Собрание').slice(0, 300), orgBid, orgName, sL, eL, String(locId)]);
+         DO UPDATE SET title=EXCLUDED.title, room_id=$1, user_id=$3, booker_name=$4, start_at=EXCLUDED.start_at, end_at=EXCLUDED.end_at, bitrix_meeting_id=EXCLUDED.bitrix_meeting_id`,
+        [expoId, String(title || 'Собрание').slice(0, 300), orgBid, orgName, sL, eL, String(locId), String(meetingId)]);
     } catch (e) { console.error('expo local insert:', e.message); }
     syncBitrixExpoThrottled(true).catch(() => {}); // фоновый дозин с Б24, ответ не блокируем
     let notified = 0;
@@ -550,8 +621,14 @@ router.get('/rooms', requireAuth(), async (req, res) => {
   try {
     syncBitrixExpoThrottled().catch(() => {});   // синк с Б24 в ФОНЕ — ответ не блокируем
     const rooms = await listRooms();
-    const bookings = await roomBookings(from, to);
-    res.json({ ok: true, rooms, bookings, source: 'cup', canManage: isAdmin(req) });
+    const adm = isAdmin(req), myBid = req.user.bitrix_user_id ? String(req.user.bitrix_user_id) : null;
+    const bookings = (await roomBookings(from, to)).map(b => {
+      const mine = b.source === 'bitrix' ? (myBid && String(b.ownerId) === myBid) : b.ownerId === req.user.id;
+      const editable = (mine || adm) && (b.source !== 'bitrix' || b.meeting);
+      const { ownerId, ...rest } = b;
+      return { ...rest, mine: !!mine, canEdit: !!editable, bitrixOnly: b.source === 'bitrix' && !b.meeting };
+    });
+    res.json({ ok: true, rooms, bookings, source: 'cup', canManage: adm });
   } catch (e) { console.error('cal rooms:', e.message); res.json({ ok: true, rooms: [], bookings: [], warn: e.message }); }
 });
 router.post('/rooms/book', requireAuth(), express.json(), async (req, res) => {
@@ -566,6 +643,71 @@ router.post('/rooms/book', requireAuth(), express.json(), async (req, res) => {
   } catch (e) { const code = e.code || (/занята/.test(e.message) ? 409 : 500); res.status(code).json({ ok: false, error: e.message }); }
 });
 // Список сотрудников для выбора участников собрания (bitrix id + имя).
+// ── Изменить / отменить бронь ────────────────────────────────────────────────
+// Право: автор брони или админ. Бронь ЦУП (Training) — правим у себя с проверкой
+// пересечения. Бронь «Экспо», созданная из ЦУП, — через встречу организатора в Б24
+// (Б24 сам переносит/снимает резерв переговорной). Бронь, заведённая прямо в Б24,
+// — только там: у ЦУП нет её встречи.
+async function bookingForEdit(req) {
+  await ensureRooms();
+  const id = parseInt(req.params.id, 10);
+  const r = await pool.query('SELECT * FROM ticketsmodule_room_bookings WHERE id=$1', [id]);
+  const b = r.rows[0];
+  if (!b) { const e = new Error('Бронь не найдена'); e.code = 404; throw e; }
+  const mine = b.source === 'bitrix'
+    ? (req.user.bitrix_user_id && String(b.user_id) === String(req.user.bitrix_user_id))
+    : b.user_id === req.user.id;
+  if (!mine && !isAdmin(req)) { const e = new Error('Изменить или отменить бронь может её автор или администратор'); e.code = 403; throw e; }
+  if (b.source === 'bitrix' && !b.bitrix_meeting_id) { const e = new Error('Эта бронь заведена прямо в Битрикс24 — изменить или отменить её можно только там'); e.code = 409; throw e; }
+  return b;
+}
+router.put('/rooms/bookings/:id', requireAuth(), express.json(), async (req, res) => {
+  try {
+    const b = await bookingForEdit(req);
+    const q = req.body || {};
+    const sL = String(q.start || '').slice(0, 16), eL = String(q.end || '').slice(0, 16);
+    if (!okDateTime(sL) || !okDateTime(eL) || eL <= sL) return res.status(400).json({ ok: false, error: 'Неверное время' });
+    const title = String(q.title || b.title || 'Собрание').slice(0, 300);
+    const clash = await pool.query(
+      `SELECT 1 FROM ticketsmodule_room_bookings WHERE room_id=$1 AND id<>$4
+         AND start_at < ($3)::timestamp AT TIME ZONE '${TZ}' AND end_at > ($2)::timestamp AT TIME ZONE '${TZ}' LIMIT 1`,
+      [b.room_id, sL, eL, b.id]);
+    if (clash.rows.length) return res.status(409).json({ ok: false, error: 'На это время переговорная уже занята' });
+    if (b.source === 'bitrix') {
+      await expoBitrixFree(sL, eL, b.bitrix_event_id);
+      const { b24 } = require('../bitrix');
+      const g = await b24('calendar.event.getbyid', { id: b.bitrix_meeting_id }).catch(() => null);
+      const ev = g && g.result;
+      if (!ev) return res.status(409).json({ ok: false, error: 'Встреча в Битрикс24 не найдена — возможно, её уже удалили там' });
+      try {
+        await b24('calendar.event.update', {
+          id: b.bitrix_meeting_id, type: 'user', ownerId: ev.OWNER_ID || b.user_id,
+          from: sL.replace('T', ' ') + ':00', to: eL.replace('T', ' ') + ':00', timezone_from: TZ, timezone_to: TZ, skip_time: 'N',
+          name: title, location: ev.LOCATION || ('calendar_' + EXPO_SECTION + '_0'),
+        });
+      } catch (e) { throw bxBusyError(e, sL, eL); }
+    }
+    await pool.query(`UPDATE ticketsmodule_room_bookings SET title=$2, start_at=($3)::timestamp AT TIME ZONE '${TZ}', end_at=($4)::timestamp AT TIME ZONE '${TZ}' WHERE id=$1`, [b.id, title, sL, eL]);
+    if (b.source === 'bitrix') syncBitrixExpoThrottled(true).catch(() => {});
+    try { await auditLog(req.user.id, req.user.username, 'ROOM_BOOK_EDIT', null, { id: b.id, title, from: sL, to: eL }); } catch (e) {}
+    res.json({ ok: true });
+  } catch (e) { res.status(e.code && e.code < 600 ? e.code : 500).json({ ok: false, error: e.message }); }
+});
+router.delete('/rooms/bookings/:id', requireAuth(), async (req, res) => {
+  try {
+    const b = await bookingForEdit(req);
+    if (b.source === 'bitrix') {
+      const { b24 } = require('../bitrix');
+      try { await b24('calendar.event.delete', { id: b.bitrix_meeting_id }); }
+      catch (e) { if (!/not found|не найден/i.test(e.message)) throw new Error('Битрикс24 не отменил встречу: ' + e.message); }
+    }
+    await pool.query('DELETE FROM ticketsmodule_room_bookings WHERE id=$1', [b.id]);
+    if (b.source === 'bitrix') syncBitrixExpoThrottled(true).catch(() => {});
+    try { await auditLog(req.user.id, req.user.username, 'ROOM_BOOK_CANCEL', null, { id: b.id, title: b.title }); } catch (e) {}
+    res.json({ ok: true });
+  } catch (e) { res.status(e.code && e.code < 600 ? e.code : 500).json({ ok: false, error: e.message }); }
+});
+
 router.get('/rooms/people', requireAuth(), async (req, res) => {
   try {
     const { USERS } = require('../constants');

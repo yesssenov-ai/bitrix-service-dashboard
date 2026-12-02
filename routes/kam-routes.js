@@ -11,7 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 const express = require('express');
 const router = express.Router();
-const { requireAuth } = require('../auth');
+const { requireAuth, requireAnyModuleApi } = require('../auth');
 const { b24 } = require('../bitrix');
 const { memo } = require('../cache');
 const kam = require('../kam-calc');
@@ -19,6 +19,9 @@ const kp = require('../kam-projects');
 
 const ADMIN_ROLES = ['admin', 'superadmin', 'coordinator'];
 const VIEW_ROLES = ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head'];
+// Просмотр КАМ: роли продаж — как раньше, плюс любой, кому выдан модуль «КАМ» (код PROJ)
+// в «Доступ к модулям».
+const VIEW = requireAnyModuleApi(['PROJ'], VIEW_ROLES);
 
 // GET /api/kam/field-probe — найти коды полей сделки по названию (разовая разведка).
 // Нужно подтвердить: «Группа компаний (УС)», «Название отдела/лаборатории/факультета»,
@@ -48,7 +51,7 @@ router.get('/field-probe', requireAuth(ADMIN_ROLES), async (req, res) => {
 });
 
 // ── READ: дерево / узел / портфель КАМ / подразделения ───────────────────────
-router.get('/tree', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/tree', VIEW, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     const full = ADMIN_ROLES.includes(req.user.role);
@@ -57,7 +60,7 @@ router.get('/tree', requireAuth(VIEW_ROLES), async (req, res) => {
     res.json(await memo(key, 120 * 1000, () => kam.getTree({ full, userBid })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/project-tree', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/project-tree', VIEW, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     const full = ADMIN_ROLES.includes(req.user.role);
@@ -66,21 +69,21 @@ router.get('/project-tree', requireAuth(VIEW_ROLES), async (req, res) => {
     res.json(await memo(key, 120 * 1000, () => kam.getProjectTree({ full, userBid })));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/node/:type/:key', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/node/:type/:key', VIEW, async (req, res) => {
   try { res.json(await kam.getNode(req.params.type, decodeURIComponent(req.params.key))); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/kam/:bid', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/kam/:bid', VIEW, async (req, res) => {
   try { res.json(await kam.getKamPortfolio(req.params.bid)); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/units', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/units', VIEW, async (req, res) => {
   try { res.json(await kam.listUnits(req.query.company || '')); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Опции проекта для выпадающего списка сделки + компания проекта из реестра ЦУП
 // (на клиенте список фильтруется по компании сделки).
-router.get('/project-options', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/project-options', VIEW, async (req, res) => {
   try {
     const opts = await kam.listProjectOptions();
     let reg = {};
@@ -94,7 +97,7 @@ router.get('/projects/review', requireAuth(ADMIN_ROLES), async (req, res) => {
   try { res.set('Cache-Control', 'no-store'); res.json({ items: await kp.needReview(), statuses: kp.STATUSES }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/projects/export.xlsx', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/projects/export.xlsx', VIEW, async (req, res) => {
   try {
     const full = ADMIN_ROLES.includes(req.user.role);
     const userBid = req.user.bitrix_user_id ? parseInt(req.user.bitrix_user_id, 10) : null;
@@ -105,13 +108,13 @@ router.get('/projects/export.xlsx', requireAuth(VIEW_ROLES), async (req, res) =>
     res.send(buf);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/project/:id', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/project/:id', VIEW, async (req, res) => {
   try { const p = await kp.get(req.params.id); if (!p) return res.status(404).json({ error: 'Проект не найден' }); res.json({ project: p, statuses: kp.STATUSES }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Править карточку: админ/координатор — любую; КАМ — проект своей компании, и перенести
 // можно только в свою компанию.
-router.put('/project/:id', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.put('/project/:id', VIEW, express.json(), async (req, res) => {
   try {
     const cur = await kp.get(req.params.id);
     if (!cur) return res.status(404).json({ error: 'Проект не найден' });
@@ -129,7 +132,7 @@ router.put('/project/:id', requireAuth(VIEW_ROLES), express.json(), async (req, 
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Аналитика КАМ (вкладка «Аналитика»): скоуп как у дерева (админ — всё, КАМ — свои).
-router.get('/analytics', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/analytics', VIEW, async (req, res) => {
   try {
     res.set('Cache-Control', 'no-store');
     const full = ADMIN_ROLES.includes(req.user.role);
@@ -139,11 +142,11 @@ router.get('/analytics', requireAuth(VIEW_ROLES), async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Глубокая детализация компании по стадиям (п.8).
-router.get('/company-stages', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/company-stages', VIEW, async (req, res) => {
   try { res.set('Cache-Control', 'no-store'); res.json(await kam.getCompanyStages(req.query.company || '')); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.get('/deals', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/deals', VIEW, async (req, res) => {
   try {
     if (req.query.type) return res.json(await kam.nodeDeals(req.query.type, decodeURIComponent(req.query.key || ''), req.query.project ? decodeURIComponent(req.query.project) : ''));
     res.json(await kam.listDeals(req.query.company || '', req.query.unit || ''));
@@ -162,7 +165,7 @@ router.post('/assign-kam', requireAuth(ADMIN_ROLES), express.json(), async (req,
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Создать подразделение: админ/координатор — любой компании; назначенный КАМ — своей.
-router.post('/unit', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/unit', VIEW, express.json(), async (req, res) => {
   try {
     const { companyId, name, kind } = req.body || {};
     if (!(await kam.canManageCompany(req.user.bitrix_user_id, req.user.role, companyId)))
@@ -171,7 +174,7 @@ router.post('/unit', requireAuth(VIEW_ROLES), express.json(), async (req, res) =
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Создать проект (enum «В рамках проекта») в Битриксе; при наличии dealId — сразу назначить.
-router.post('/project-create', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/project-create', VIEW, express.json(), async (req, res) => {
   try {
     const { companyId, name, dealId } = req.body || {};
     if (!(await kam.canManageCompany(req.user.bitrix_user_id, req.user.role, companyId)))
@@ -195,7 +198,7 @@ router.post('/move-company', requireAuth(ADMIN_ROLES), express.json(), async (re
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Назначить подразделение/проект сделке: админ/координатор — любой; назначенный КАМ — своей компании.
-router.post('/deal-unit', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/deal-unit', VIEW, express.json(), async (req, res) => {
   try {
     const { dealId, unit } = req.body || {};
     const cid = await kam.dealCompanyId(dealId);
@@ -204,7 +207,7 @@ router.post('/deal-unit', requireAuth(VIEW_ROLES), express.json(), async (req, r
     res.json(await kam.setDealUnit(dealId, unit, req.user && req.user.username));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-router.post('/deal-project', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/deal-project', VIEW, express.json(), async (req, res) => {
   try {
     const { dealId, projectId } = req.body || {};
     const cid = await kam.dealCompanyId(dealId);
@@ -216,7 +219,7 @@ router.post('/deal-project', requireAuth(VIEW_ROLES), express.json(), async (req
 
 // ── Планируемый срок покупки (п.6) ───────────────────────────────────────────
 // По одной сделке: админ/координатор любой, КАМ — своей компании.
-router.post('/deal-planned', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/deal-planned', VIEW, express.json(), async (req, res) => {
   try {
     const { dealId, date } = req.body || {};
     const cid = await kam.dealCompanyId(dealId);
@@ -226,7 +229,7 @@ router.post('/deal-planned', requireAuth(VIEW_ROLES), express.json(), async (req
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // На весь проект: проставится во все сделки проекта, которые пользователь вправе менять.
-router.post('/project-planned', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/project-planned', VIEW, express.json(), async (req, res) => {
   try {
     const { project, date } = req.body || {};
     res.json(await kam.setProjectPlanned(project, date, req.user.bitrix_user_id, req.user.role, req.user && req.user.username));
@@ -235,7 +238,7 @@ router.post('/project-planned', requireAuth(VIEW_ROLES), express.json(), async (
 
 // ── Комментарии (п.5): таймлайн Битрикса, как в «План продаж» ────────────────
 // Лента комментариев сделки.
-router.get('/deal/:id/comments', requireAuth(VIEW_ROLES), async (req, res) => {
+router.get('/deal/:id/comments', VIEW, async (req, res) => {
   try {
     const { USERS } = require('../constants');
     const id = parseInt(req.params.id, 10);
@@ -249,7 +252,7 @@ router.get('/deal/:id/comments', requireAuth(VIEW_ROLES), async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message, items: [] }); }
 });
 // Добавить комментарий к сделке (в таймлайн Битрикса).
-router.post('/deal/:id/comments', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/deal/:id/comments', VIEW, express.json(), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const text = String((req.body || {}).text || '').trim();
@@ -264,7 +267,7 @@ router.post('/deal/:id/comments', requireAuth(VIEW_ROLES), express.json(), async
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Комментарий на весь проект → во все его сделки (которые пользователь вправе менять).
-router.post('/project-comment', requireAuth(VIEW_ROLES), express.json(), async (req, res) => {
+router.post('/project-comment', VIEW, express.json(), async (req, res) => {
   try {
     const { project, text } = req.body || {};
     res.json(await kam.addProjectComment(project, text, req.user));

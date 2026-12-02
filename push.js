@@ -105,6 +105,7 @@ async function broadcastBadges() {
       const payload = { type: 'badge', count };
       if (count > (prev >= 0 ? prev : 0)) {
         payload.notify = { title: 'ProLabSupport ЦУП', body: `Новых действий для вас: ${count}` };
+        payload.url = '/portal.html?bell=1';   // клик по пушу — сразу список «что ждёт меня»
       }
       await _send(s, payload);
       await pool.query('UPDATE ticketsmodule_push_subs SET last_count=$1, updated_at=NOW() WHERE id=$2', [count, s.id]).catch(() => {});

@@ -128,7 +128,7 @@ const SEARCH = '<script src="/assets/search.js?v=1" defer></script>';
 const TOUR = '<script src="/assets/tour.js?v=1" defer></script>';
 // Мобильная нижняя навигация (app-shell). На всех страницах дизайн-системы,
 // кроме входа; видна только на узких экранах (≤640px).
-const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=13" defer></script>';
+const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=14" defer></script>';
 app.use((req, res, next) => {
   const orig = res.sendFile.bind(res);
   res.sendFile = (fp, opts, cb) => {
@@ -213,6 +213,7 @@ app.get('/stats.html', requireModule('STATS'), (_, res) => res.sendFile(path.joi
 app.get('/contracts.html', requireModule('CONTR'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'contracts.html')));
 app.get('/plansales.html', requireModule('SALE'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'plansales.html')));
 app.get('/nct.html', requireModule('NKT'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'nct.html')));
+app.get('/kam.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam.html')));
 app.get('/projects.html', requireModule('PROJ'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'projects.html')));
 app.get('/logistics.html', requireModule('LOG'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics.html')));
 app.get('/operational.html', requireModule('OPS'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'operational.html')));

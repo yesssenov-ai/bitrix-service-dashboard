@@ -153,8 +153,13 @@ button{font-family:inherit;cursor:pointer}
 .wkbody .hours .h{height:48px;font-size:10.5px;color:var(--faint);font-weight:700;text-align:right;padding:2px 7px 0;position:relative;top:-7px}
 .wkcol{border-right:1px solid var(--line);position:relative}
 .wkcol .slot{height:48px;border-bottom:1px solid var(--line)}
-.wev{position:absolute;left:3px;right:3px;border-radius:8px;padding:4px 7px;font-size:11px;font-weight:700;color:#fff;overflow:hidden;box-shadow:0 2px 6px rgba(20,25,35,.14);cursor:pointer}
-.wev small{display:block;font-weight:600;opacity:.92;font-size:10px}
+.wev{position:absolute;left:2px;right:2px;border-radius:5px;padding:2px 6px;font-size:10.5px;font-weight:600;line-height:1.3;color:#fff;overflow:hidden;cursor:pointer;border-left:3px solid rgba(0,0,0,.18)}
+.wev .bt,.rev .bt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wev .bt b,.rev .bt b{font-weight:500;opacity:.85;margin-right:4px}
+.wev small{display:block;font-weight:400;opacity:.85;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wev:hover,.rev:hover{filter:brightness(1.07)}
+.wev.short small,.rev.short small{display:none}
+.wev:not(.short) .bt,.rev:not(.short) .bt{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 
 /* popover / модалки */
 .pop-ov{position:fixed;inset:0;z-index:50;background:rgba(18,23,34,.14);display:none;align-items:center;justify-content:center;padding:20px}
@@ -206,8 +211,8 @@ button{font-family:inherit;cursor:pointer}
 .rmbody .hours .h{height:52px;font-size:10.5px;color:var(--faint);font-weight:700;text-align:right;padding:2px 7px 0;position:relative;top:-7px}
 .rmcol{border-right:1px solid var(--line);position:relative}
 .rmcol .slot{height:52px;border-bottom:1px solid var(--line)}
-.rev{position:absolute;left:5px;right:5px;border-radius:10px;padding:6px 10px;font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(20,25,35,.16);cursor:pointer}
-.rev small{display:block;font-weight:600;opacity:.92;font-size:10.5px;margin-top:2px}
+.rev{position:absolute;left:4px;right:4px;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:600;line-height:1.3;color:#fff;overflow:hidden;cursor:pointer;border-left:3px solid rgba(0,0,0,.18)}
+.rev small{display:block;font-weight:400;opacity:.85;font-size:10px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 svg{display:block}
 /* Липкая верхняя строка: бренд + бургер + выход. Всегда на экране. */
 .topstrip{display:flex;align-items:center;gap:12px;height:50px;flex:none;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:40}
@@ -398,7 +403,7 @@ function rollWord(cat,n){return cat==='trip'?('командиров'+plural(n,'�
 const CHEV_SVG='<svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:3px"><path d="M9 6l6 6-6 6"/></svg>';
 function asBar(ev){return isAllDay(ev)||isMultiDay(ev)}
 
-let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),1900)}
+let tT;function toast(m,ms){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms||(String(m).length>60?6000:1900))}
 async function api(method,path,body){
   const opt={method,credentials:'same-origin',headers:{}};
   if(body){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}
@@ -439,7 +444,7 @@ function normBooking(b){
   const d=sd?iso(sd):todayIso();
   const t=sd?pad(sd.getHours())+':'+pad(sd.getMinutes()):'09:00';
   const e=ed?pad(ed.getHours())+':'+pad(ed.getMinutes()):t;
-  return {room:b.room,title:b.title||'Бронь',who:b.who||'',d,t,e};
+  return {id:b.id,room:b.room,title:b.title||'Бронь',who:b.who||'',d,t,e,canEdit:!!b.canEdit,bitrixOnly:!!b.bitrixOnly,mine:!!b.mine,source:b.source};
 }
 
 /* ── render dispatch ── */
@@ -552,7 +557,7 @@ function renderWeek(){
   for(let hr=8;hr<=19;hr++)h+=`<div class="h">${hr}:00</div>`;
   h+='</div>';
   days.forEach(dt=>{const d=iso(dt);h+='<div class="wkcol">';for(let hr=8;hr<=19;hr++)h+='<div class="slot"></div>';
-    EVENTS.forEach(ev=>{if(!visible(ev)||asBar(ev)||ev.start.slice(0,10)!==d)return;const[sh,sm]=timeOf(ev.start).split(':').map(Number);const[eh,em]=(timeOf(ev.end)||timeOf(ev.start)).split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(26,((eh*60+em)-(sh*60+sm))/60*48-3);const c=catColor(ev.category);h+=`<div class="wev" data-ev="${ev.id}" style="top:${top}px;height:${hgt}px;background:${c}">${esc(ev.title)}<small>${timeOf(ev.start)}–${timeOf(ev.end)||''}</small></div>`});
+    EVENTS.forEach(ev=>{if(!visible(ev)||asBar(ev)||ev.start.slice(0,10)!==d)return;const[sh,sm]=timeOf(ev.start).split(':').map(Number);const[eh,em]=(timeOf(ev.end)||timeOf(ev.start)).split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(17,((eh*60+em)-(sh*60+sm))/60*48-2);const c=catColor(ev.category);h+=`<div class="wev" data-ev="${ev.id}" style="top:${top}px;height:${hgt}px;background:${c}">${esc(ev.title)}<small>${timeOf(ev.start)}–${timeOf(ev.end)||''}</small></div>`});
     h+='</div>';});
   return h+'</div>';
 }
@@ -573,7 +578,7 @@ function renderRooms(){
   h+='</div>';
   const today=iso(CUR);
   ROOMS.forEach(r=>{h+='<div class="rmcol">';for(let hr=8;hr<=19;hr++)h+='<div class="slot"></div>';
-    BOOKINGS.filter(b=>b.room===r.id&&b.d===today).forEach(b=>{const[sh,sm]=b.t.split(':').map(Number),[eh,em]=b.e.split(':').map(Number);const top=((sh-8)*60+sm)/60*52,hgt=Math.max(30,((eh*60+em)-(sh*60+sm))/60*52-3);h+=`<div class="rev" style="top:${top}px;height:${hgt}px;background:${r.color}" onclick="toast('${esc(r.name)}: ${esc(b.title)}${b.who?' · '+esc(b.who):''}')">${esc(b.title)}<small>${b.t}–${b.e}${b.who?' · '+esc(b.who):''}</small></div>`});
+    BOOKINGS.filter(b=>b.room===r.id&&b.d===today).forEach(b=>{const[sh,sm]=b.t.split(':').map(Number),[eh,em]=b.e.split(':').map(Number);const top=((sh-8)*60+sm)/60*52,hgt=Math.max(18,((eh*60+em)-(sh*60+sm))/60*52-2);h+=bkBlock(b,'rev',top,hgt,r.color,`${b.t}–${b.e}${b.who&&b.who!==b.title?' · '+b.who:''}`,40)});
     h+='</div>';});
   return h+'</div>';
 }
@@ -585,7 +590,7 @@ function renderRoomsWeek(){
   for(let hr=8;hr<=19;hr++)h+=`<div class="h">${hr}:00</div>`;
   h+='</div>';
   days.forEach(dt=>{const d=iso(dt);h+='<div class="wkcol">';for(let hr=8;hr<=19;hr++)h+='<div class="slot"></div>';
-    BOOKINGS.filter(b=>b.d===d).forEach(b=>{const[sh,sm]=b.t.split(':').map(Number),[eh,em]=b.e.split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(26,((eh*60+em)-(sh*60+sm))/60*48-3);h+=`<div class="wev" style="top:${top}px;height:${hgt}px;background:${roomColor(b.room)}" onclick="toast('${esc(roomName(b.room))}: ${esc(b.title)}')">${esc(b.title)}<small>${esc(roomName(b.room))}</small></div>`});
+    BOOKINGS.filter(b=>b.d===d).forEach(b=>{const[sh,sm]=b.t.split(':').map(Number),[eh,em]=b.e.split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(26,((eh*60+em)-(sh*60+sm))/60*48-3);h+=bkBlock(b,'wev',top,hgt,roomColor(b.room),roomName(b.room),34)});
     h+='</div>';});
   return h+'</div>';
 }
@@ -595,7 +600,7 @@ function renderRoomsMonth(){
   weeksGrid().forEach(week=>{
     const per=week.map(dt=>BOOKINGS.filter(b=>b.d===iso(dt)));const rows=Math.min(5,Math.max(0,...per.map(a=>a.length)));
     h+=`<div class="mweek" style="min-height:${Math.max(118,30+rows*22+8)}px"><div class="mcells">`+week.map(dt=>{const mut=dt.getMonth()!==curM;const isT=iso(dt)===todayIso();return `<div class="mcell ${mut?'mut':''} ${isT?'today':''}"><div class="dn">${dt.getDate()}</div></div>`}).join('')+'</div><div class="movl">';
-    week.forEach((dt,col)=>{const arr=BOOKINGS.filter(b=>b.d===iso(dt)).sort((a,b)=>a.t.localeCompare(b.t));arr.slice(0,5).forEach((b,k)=>{const left=col/7*100,top=30+k*22;h+=`<div class="mtimed" style="left:${left}%;width:calc(${100/7}% - 6px);top:${top}px" onclick="toast('${esc(roomName(b.room))}: ${esc(b.title)}')"><span class="cd" style="background:${roomColor(b.room)}"></span><span class="tm">${b.t}</span><span class="tt">${esc(b.title)}</span></div>`})});
+    week.forEach((dt,col)=>{const arr=BOOKINGS.filter(b=>b.d===iso(dt)).sort((a,b)=>a.t.localeCompare(b.t));arr.slice(0,5).forEach((b,k)=>{const left=col/7*100,top=30+k*22;h+=`<div class="mtimed" style="left:${left}%;width:calc(${100/7}% - 6px);top:${top}px" title="${esc(b.t+'–'+b.e+' '+b.title+' · '+roomName(b.room))}" onclick="openBooking(${b.id})"><span class="cd" style="background:${roomColor(b.room)}"></span><span class="tm">${b.t}</span><span class="tt">${esc(b.title)}</span></div>`})});
     h+='</div></div>';
   });
   return h+'</div>';
@@ -687,6 +692,46 @@ async function delEvent(){
   if(!EDIT.id)return;
   const d=await api('DELETE','/events/'+EDIT.id);
   if(d&&d.ok){closeEdit();toast('Удалено');loadEvents();}else toast('Не удалось удалить');
+}
+
+/* ── блок брони в сетке: компактно, время + тема в одну строку, полный текст в подсказке ── */
+function bkBlock(b,cls,top,hgt,color,sub,twoLine){
+  const tip=`${b.t}–${b.e} · ${b.title}${sub?' · '+sub:''}`;
+  return `<div class="${cls}${hgt<twoLine?' short':''}" style="top:${top}px;height:${hgt}px;background:${color}" title="${esc(tip)}" onclick="event.stopPropagation();openBooking(${b.id})"><span class="bt"><b>${b.t}</b>${esc(b.title)}</span>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+}
+/* ── карточка брони: просмотр, изменение, отмена ── */
+let BK=null;
+function openBooking(id){
+  const b=BOOKINGS.find(x=>String(x.id)===String(id)); if(!b)return; BK=b;
+  const color=roomColor(b.room);
+  let h=`<div class="ph"><div class="cc" style="background:${color}"></div><h3>${esc(roomName(b.room))}</h3><button class="x" onclick="closeBook()">×</button></div><div class="pb">`;
+  if(b.canEdit){
+    h+=`<div class="fld"><label>Тема</label><input id="kTitle" value="${esc(b.title)}"></div>`;
+    h+=`<div class="two"><div class="fld"><label>Дата</label><input type="date" id="kDate" value="${b.d}"></div><div class="fld"><label>Время</label><div style="display:flex;gap:6px"><input type="time" id="kFrom" value="${b.t}"><input type="time" id="kTo" value="${b.e}"></div></div></div>`;
+    if(b.who&&b.who!==b.title)h+=`<div class="chint">Забронировал(а): ${esc(b.who)}</div>`;
+    if(b.source==='bitrix')h+=`<div class="chint">Бронь синхронизирована с Битрикс24 — изменения и отмена применятся и там, участники получат обновление.</div>`;
+    h+=`<div class="actions"><button class="danger" onclick="cancelBooking()">Отменить бронь</button><button onclick="closeBook()">Закрыть</button><button class="pri" onclick="saveBooking()">Сохранить</button></div>`;
+  }else{
+    h+=`<div class="fld"><label>Тема</label><div style="font-size:13.5px;font-weight:600">${esc(b.title)}</div></div>`;
+    h+=`<div class="fld"><label>Когда</label><div style="font-size:13px">${parseD(b.d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'})}, ${b.t}–${b.e}</div></div>`;
+    if(b.who&&b.who!==b.title)h+=`<div class="fld"><label>Забронировал(а)</label><div style="font-size:13px">${esc(b.who)}</div></div>`;
+    h+=`<div class="chint">${b.bitrixOnly?'Бронь заведена прямо в Битрикс24 — изменить или отменить её можно там.':'Изменить или отменить бронь может её автор или администратор.'}</div>`;
+    h+=`<div class="actions"><button onclick="closeBook()">Закрыть</button></div>`;
+  }
+  document.getElementById('bookModal').innerHTML=h+'</div>';
+  document.getElementById('bookOv').classList.add('on');
+}
+async function saveBooking(){
+  if(!BK)return;
+  const d=document.getElementById('kDate').value,f=document.getElementById('kFrom').value,t=document.getElementById('kTo').value;
+  if(!d||!f||!t||t<=f){toast('Проверьте дату и время');return;}
+  const r=await api('PUT','/rooms/bookings/'+BK.id,{title:document.getElementById('kTitle').value.trim(),start:d+'T'+f,end:d+'T'+t});
+  if(r&&r.ok){closeBook();toast('Бронь изменена');loadRooms();}else toast((r&&r.error)||'Не удалось изменить',6000);
+}
+async function cancelBooking(){
+  if(!BK||!confirm('Отменить бронь «'+BK.title+'»?'))return;
+  const r=await api('DELETE','/rooms/bookings/'+BK.id);
+  if(r&&r.ok){closeBook();toast('Бронь отменена');loadRooms();}else toast((r&&r.error)||'Не удалось отменить',6000);
 }
 
 /* ── бронь переговорной ── */
