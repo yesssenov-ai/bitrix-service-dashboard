@@ -153,7 +153,7 @@ router.get('/stock/orders/stats', requireModuleApi('STOCK'), async (req, res) =>
 router.post('/stock/orders/history', requireAuth(['admin', 'superadmin']), (req, res) => {
   try { res.json({ ok: true, history: require('../stock-orders').startHistory() }); } catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
-router.get('/stock/orders/history', requireModuleApi('STOCK'), (req, res) => res.json({ ok: true, history: require('../stock-orders').historyStatus() }));
+router.get('/stock/orders/history', requireModuleApi('STOCK'), async (req, res) => res.json({ ok: true, history: await require('../stock-orders').historyStatus() }));
 let pobusy = false;
 router.post('/stock/orders/refresh', requireModuleApi('STOCK'), async (req, res) => {
   if (pobusy) return res.json({ ok: false, error: 'Уже обновляется — подождите' });

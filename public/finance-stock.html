@@ -731,7 +731,7 @@ function renderOrders(){
   if(!list.length){document.getElementById('poList').innerHTML='<tr><td colspan="10" class="f" style="padding:16px">Заказов нет</td></tr>';poFoldIcon();return;}
   document.getElementById('poList').innerHTML=list.map(o=>{
     const open=PO_OPEN.has(o.id), tq=o.qty||1;
-    const ship=o.lines.reduce((a,l)=>a+Math.min(l.shipped,l.qty),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0), wait=Math.max(0,o.qty-o.arrived);
+    const ship=o.lines.reduce((a,l)=>a+(l.pre?0:Math.min(l.shipped,l.qty)),0), stock=o.lines.reduce((a,l)=>a+l.onStock,0), wait=Math.max(0,o.qty-o.arrived);
     const pb=`<span class="po-pb" title="Отгружено ${ship} · на складе ${stock} · ждём ${wait} из ${o.qty}"><i style="width:${ship/tq*100}%;background:var(--po-ship)"></i><i style="width:${stock/tq*100}%;background:var(--po-stock)"></i><i style="width:${wait/tq*100}%;background:var(--po-wait);opacity:.55"></i></span>`;
     const mix=o.status==='partial'?poMix(wait,stock,ship):null;
     let h=`<tr class="o${open?' open':''} s-${o.status}"${mix?` style="--po-mixbar:${mix.bar}"`:''} onclick="poToggle('${o.id}')">
@@ -765,11 +765,13 @@ function renderOrders(){
 let _phT=null;
 function renderPoHist(h){
   const el=document.getElementById('poHist'); if(!el)return;
-  if(!h||!h.startedAt){el.innerHTML='';return;}
+  if(!h||h.never){el.innerHTML=['admin','superadmin'].includes(ROLE)?'<span class="warn">История из 1С не восстанавливалась — нажмите иконку часов справа от «Статистики»</span>':'';return;}
+  if(h.interrupted){el.innerHTML='<span style="color:var(--warn)">Восстановление истории прервалось (перезапуск сервера) — продолжится автоматически через пару минут</span>';return;}
+  if(!h.startedAt){el.innerHTML='';return;}
   if(h.running){ const pct=h.total?Math.round(h.done/h.total*100):0;
     el.innerHTML=`<span style="color:var(--warn)">История из 1С: ${esc(h.phase||'')} ${h.total?`${h.done} из ${h.total} снимков (${pct}%)`:''}${h.current?' · '+d2(h.current):''}</span>`; }
   else if(h.error) el.innerHTML=`<span class="warn">История: ${esc(h.error)}</span>`;
-  else el.innerHTML=`История восстановлена: ${h.snapshots} снимков 1С · с приходом ${h.restored} поз. · нет в истории ${h.notFound}${(h.failedDates||[]).length?` · <span class="warn" title="${esc(h.failedDates.join('\n'))}">не загрузились ${h.failedDates.length} дат</span>`:''}`;
+  else el.innerHTML=`История восстановлена ${h.finishedAt?new Date(h.finishedAt).toLocaleString('ru-RU').slice(0,17)+' ':''}: ${h.snapshots} снимков 1С · с приходом ${h.restored} поз. · нет в истории ${h.notFound}${(h.failedDates||[]).length?` · <span class="warn" title="${esc(h.failedDates.join('\n'))}">не загрузились ${h.failedDates.length} дат</span>`:''}`;
 }
 async function pollPoHist(){
   clearTimeout(_phT);

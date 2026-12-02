@@ -59,6 +59,8 @@ async function collect(userId) {
   const old = await gm.listIds(token, `in:inbox -from:me older_than:1d newer_than:7d ${NOISE}`, 200);
   const threadIds = [...new Set(old.ids.map(x => x.threadId))].slice(0, MAX_THREADS);
   const waiting = [];
+  const prefs = await gm.getPrefs(userId).catch(() => ({ skipGroups: [] }));
+  let skippedByRule = 0;
   for (const tid of threadIds) {
     try {
       const t = await gm.threadMeta(token, tid);
@@ -67,6 +69,10 @@ async function collect(userId) {
       if (!last) continue;
       const lastFrom = emailOf(((last.payload && last.payload.headers) || []).find(h => String(h.name).toLowerCase() === 'from')?.value);
       if ((last.labelIds || []).includes('SENT') || lastFrom === email) continue;      // ответил я
+      // Личное правило: письмо пришло только через группу (sales@…), меня нет в To/Cc — ответа не ждёт.
+      const lh = (last.payload && last.payload.headers) || [];
+      const hv = n => (lh.find(h => String(h.name).toLowerCase() === n) || {}).value;
+      if (gm.addressing(email, hv('to'), hv('cc'), prefs.skipGroups).noReplyNeeded) { skippedByRule++; continue; }
       const first = msgs.find(x => !(x.labelIds || []).includes('SENT')) || last;
       const fh = (first.payload && first.payload.headers) || [];
       waiting.push({
@@ -82,7 +88,7 @@ async function collect(userId) {
     email, received: metas.length, receivedCapped: day.capped, unread: unread.length,
     groups: Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, 6),
     senders: Object.values(senders).sort((a, b) => b.n - a.n).filter(s => s.n > 1).slice(0, 5),
-    waiting, waitingChecked: threadIds.length, waitingCapped: old.capped || threadIds.length >= MAX_THREADS,
+    waiting, waitingChecked: threadIds.length, skippedByRule, skipGroups: prefs.skipGroups, waitingCapped: old.capped || threadIds.length >= MAX_THREADS,
     unreadTop: unread.sort((a, b) => b.at - a.at).slice(0, 5).map(m => ({ from: nameOf(m.from), subject: m.subject || '(без темы)' })),
   };
 }
@@ -98,6 +104,7 @@ function build(name, d) {
     d.waiting.slice(0, 7).forEach(w => L.push(`• ${cut(w.from, 30)} — «${cut(w.subject, 60)}» · ${ago(w.age)}`));
     if (d.waiting.length > 7) L.push(`…и ещё ${d.waiting.length - 7}`);
   }
+  if (d.skippedByRule) L.push(`Не считаю ждущими ответа: ${d.skippedByRule} — пришли только через ${d.skipGroups.map(g => g.split('@')[0] + '@').join(', ')} (ваше правило).`);
   if (d.unreadTop.length) {
     L.push('', 'Не прочитано за сутки:');
     d.unreadTop.forEach(u => L.push(`• ${cut(u.from, 30)} — «${cut(u.subject, 60)}»`));

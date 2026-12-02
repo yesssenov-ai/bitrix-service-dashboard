@@ -96,6 +96,10 @@ function ensure() {
     CREATE TABLE IF NOT EXISTS ticketsmodule_po_meta (
       id INT PRIMARY KEY DEFAULT 1, files_at TIMESTAMPTZ, files_error TEXT, match_at TIMESTAMPTZ, match_note TEXT,
       stock_rows INT, baseline_done BOOLEAN DEFAULT FALSE);
+    ALTER TABLE ticketsmodule_po_meta ADD COLUMN IF NOT EXISTS hist_started_at TIMESTAMPTZ;
+    ALTER TABLE ticketsmodule_po_meta ADD COLUMN IF NOT EXISTS hist_finished_at TIMESTAMPTZ;
+    ALTER TABLE ticketsmodule_po_meta ADD COLUMN IF NOT EXISTS hist_result JSONB;
+    ALTER TABLE ticketsmodule_po_meta ADD COLUMN IF NOT EXISTS hist_error TEXT;
   `).catch(e => { _ready = null; throw e; });
   return _ready;
 }
@@ -690,7 +694,24 @@ async function getStats(year) {
 // «нет в истории» (пришли и ушли между снимками или № заказа в 1С не проставлен).
 // Уведомления при восстановлении не рассылаются.
 let _hist = null;
-function historyStatus() { return _hist || { running: false }; }
+async function historyStatus() {
+  if (_hist) return _hist;
+  try {
+    await ensure();
+    const m = (await pool.query('SELECT hist_started_at, hist_finished_at, hist_result, hist_error FROM ticketsmodule_po_meta WHERE id=1')).rows[0];
+    if (!m || !m.hist_started_at) return { running: false, never: true };
+    if (!m.hist_finished_at) return { running: false, startedAt: m.hist_started_at, interrupted: true };
+    const r = m.hist_result || {};
+    return Object.assign({ running: false, startedAt: m.hist_started_at, finishedAt: m.hist_finished_at, error: m.hist_error || undefined, persisted: true }, r);
+  } catch (e) { return { running: false }; }
+}
+// Запуск прервался перезапуском сервера (деплой) — возобновить через 2 минуты после старта.
+async function resumeHistoryIfInterrupted() {
+  try {
+    const h = await historyStatus();
+    if (h.interrupted) { console.log('po history: прерванное восстановление — перезапуск'); startHistory(); }
+  } catch (e) { console.warn('po history resume:', e.message); }
+}
 function historyDates(from) {
   const out = [], today = new Date(); today.setUTCHours(0, 0, 0, 0);
   const recent = new Date(today - 120 * 86400000);
@@ -705,6 +726,7 @@ function startHistory() {
   (async () => {
     try {
       await ensure();
+      await setMeta({ hist_started_at: new Date(), hist_finished_at: null, hist_error: null });
       const { rows: lines } = await pool.query(`SELECT l.id, l.qty, l.part_norm, f.po_no, f.po_date FROM ticketsmodule_po_lines l
         JOIN ticketsmodule_po_files f ON f.file_id=l.file_id WHERE NOT f.removed ORDER BY f.po_date NULLS LAST, l.file_id, l.line_no`);
       if (!lines.length) throw new Error('нет позиций заказов — сначала «Обновить файлы»');
@@ -782,6 +804,11 @@ function startHistory() {
       Object.assign(_hist, { restored, notFound, snapshots: snaps.length });
     } catch (e) { _hist.error = e.message; }
     _hist.running = false; _hist.phase = ''; _hist.finishedAt = new Date().toISOString();
+    // Итог — в БД: виден после перезапуска сервера, а прерванный запуск возобновится сам.
+    try {
+      await setMeta({ hist_finished_at: new Date(), hist_error: _hist.error || null,
+        hist_result: JSON.stringify({ snapshots: _hist.snapshots || 0, restored: _hist.restored || 0, notFound: _hist.notFound || 0, failedDates: _hist.failedDates || [] }) });
+    } catch (e) { console.warn('po history meta:', e.message); }
   })();
   return _hist;
 }
@@ -794,6 +821,7 @@ function startHistory() {
 // 1С сама нам не сообщает об изменениях, поэтому это опрос; задержка = не больше интервала.
 let _tick = null, _tickBusy = false;
 function startTicker() {
+  setTimeout(resumeHistoryIfInterrupted, 120 * 1000);
   if (_tick || process.env.PO_STOCK_EVERY_MIN === '0') return;
   const every = Math.max(10, Number(process.env.PO_STOCK_EVERY_MIN || 20)) * 60 * 1000;
   _tick = setInterval(async () => {

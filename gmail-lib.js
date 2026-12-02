@@ -30,8 +30,65 @@ function ensure() {
   _ready = pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_user_google (
       id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, email VARCHAR(200) NOT NULL,
       token_enc TEXT NOT NULL, digest_at TIME, digest_sent DATE, revoked_at TIMESTAMPTZ,
-      created_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE (user_id, email))`).catch(e => { _ready = null; throw e; });
+      created_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE (user_id, email))`)
+    // Личные правила почты сотрудника (задаёт сам, в т.ч. через бота): по пользователю,
+    // а не по ящику — переживают переподключение. skip_groups — адреса групп (sales@…),
+    // письма которых, если сотрудник сам не в To/Cc, НЕ ждут его ответа; notes — его
+    // постоянные указания, как относиться к почте (подмешиваются агенту в личном чате).
+    .then(() => pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_user_mail_prefs (
+      user_id INTEGER PRIMARY KEY, skip_groups TEXT[] DEFAULT '{}', notes JSONB DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ DEFAULT NOW())`))
+    .catch(e => { _ready = null; throw e; });
   return _ready;
+}
+
+// ── Личные правила почты ────────────────────────────────────────────────────
+const normAddr = a => String(a || '').trim().toLowerCase().replace(/^mailto:/, '');
+async function getPrefs(userId) {
+  await ensure();
+  const r = await pool.query('SELECT skip_groups, notes FROM ticketsmodule_user_mail_prefs WHERE user_id=$1', [userId]);
+  const row = r.rows[0] || {};
+  return { skipGroups: (row.skip_groups || []).map(normAddr), notes: Array.isArray(row.notes) ? row.notes : [] };
+}
+// action: list | skip_group_add | skip_group_remove | note_add | note_remove (value — адрес / текст / номер заметки с 1)
+async function setPref(userId, action, value) {
+  const p = await getPrefs(userId);
+  const v = String(value == null ? '' : value).trim();
+  if (action === 'skip_group_add' || action === 'skip_group_remove') {
+    let a = normAddr(v);
+    if (a && !a.includes('@')) {   // «sales» → sales@<домен ящика>
+      const mb = await mailbox(userId);
+      const dom = mb && String(mb.email).split('@')[1];
+      if (dom) a = a + '@' + dom;
+    }
+    if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(a)) throw new Error('Нужен адрес группы, например sales@prolabsupport.kz');
+    if (action === 'skip_group_add') { if (!p.skipGroups.includes(a)) p.skipGroups.push(a); }
+    else p.skipGroups = p.skipGroups.filter(x => x !== a);
+  } else if (action === 'note_add') {
+    if (!v) throw new Error('Пустое правило');
+    if (p.notes.length >= 15) throw new Error('Правил уже 15 — удалите лишние');
+    p.notes.push(v.slice(0, 300));
+  } else if (action === 'note_remove') {
+    const i = parseInt(v, 10) - 1;
+    if (i >= 0 && i < p.notes.length) p.notes.splice(i, 1);
+    else p.notes = p.notes.filter(n => n !== v);
+  } else if (action !== 'list') throw new Error('Неизвестное действие: ' + action);
+  if (action !== 'list') {
+    await pool.query(`INSERT INTO ticketsmodule_user_mail_prefs (user_id, skip_groups, notes, updated_at) VALUES ($1,$2,$3::jsonb,NOW())
+      ON CONFLICT (user_id) DO UPDATE SET skip_groups=EXCLUDED.skip_groups, notes=EXCLUDED.notes, updated_at=NOW()`,
+      [userId, p.skipGroups, JSON.stringify(p.notes)]);
+  }
+  return p;
+}
+// Письмо адресовано лично мне? И через какие группы пришло (адреса моего домена в To/Cc, кроме меня).
+function addressing(myEmail, to, cc, skipGroups) {
+  const me = normAddr(myEmail), dom = me.split('@')[1] || '';
+  const list = (String(to || '') + ',' + String(cc || '')).split(',')
+    .map(x => { const m = x.match(/<([^>]+)>/); return normAddr(m ? m[1] : x); }).filter(x => x.includes('@'));
+  const toMe = list.includes(me);
+  const groups = [...new Set(list.filter(a => a !== me && dom && a.endsWith('@' + dom)))];
+  const skipped = !toMe && groups.some(g => (skipGroups || []).includes(g));
+  return { toMe, groups, noReplyNeeded: skipped };
 }
 
 // ── Подпись state и шифрование токена ────────────────────────────────────────
@@ -178,10 +235,14 @@ async function mailFind(user, q, limit) {
     const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?${qs}`, { headers: { authorization: 'Bearer ' + token }, timeout: 20000 });
     return r.ok ? r.json() : { id, error: 'HTTP ' + r.status };
   });
+  const prefs = await getPrefs(user.id).catch(() => ({ skipGroups: [], notes: [] }));
   const items = metas2.map((m, i) => {
     if (!m || m.error) return { id: ids[i], error: (m && m.error) || 'нет данных' };
     const h = m.payload && m.payload.headers;
+    const ad = addressing(email, hdr(h, 'to'), hdr(h, 'cc'), prefs.skipGroups);
     return {
+      toMe: ad.toMe, viaGroups: ad.groups.length ? ad.groups : undefined,
+      noReplyNeeded: ad.noReplyNeeded || undefined,
       id: m.id, thread: m.threadId,
       date: m.internalDate ? new Date(Number(m.internalDate) + 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ') : hdr(h, 'date'),
       from: hdr(h, 'from'), to: hdr(h, 'to'), cc: hdr(h, 'cc'), subject: hdr(h, 'subject'),
@@ -189,7 +250,8 @@ async function mailFind(user, q, limit) {
       snippet: String(m.snippet || '').slice(0, 200),
     };
   });
-  return { mailbox: email, query: q || '', shown: items.length, more: !!d.nextPageToken, items };
+  return { mailbox: email, query: q || '', shown: items.length, more: !!d.nextPageToken,
+    myRules: (prefs.skipGroups.length || prefs.notes.length) ? { noReplyIfOnlyVia: prefs.skipGroups, notes: prefs.notes } : undefined, items };
 }
 
 function decodeB64(data) { return Buffer.from(String(data || '').replace(/-/g, '+').replace(/_/g, '/'), 'base64'); }
@@ -280,7 +342,8 @@ async function headersOf(token, ids, names) {
   });
 }
 async function threadMeta(token, threadId) {
-  return gfetch(token, '/users/me/threads/' + threadId, { format: 'metadata', metadataHeaders: 'From', fields: 'id,messages(id,labelIds,internalDate,payload/headers)' });
+  // Повтор metadataHeaders — массивом пар (URLSearchParams из объекта повтор не умеет).
+  return gfetch(token, '/users/me/threads/' + threadId, [['format', 'metadata'], ['metadataHeaders', 'From'], ['metadataHeaders', 'To'], ['metadataHeaders', 'Cc'], ['fields', 'id,messages(id,labelIds,internalDate,payload/headers)']]);
 }
 
-module.exports = { REDIRECT, tokenCall, accessToken, listIds, headersOf, threadMeta, configured, ensure, authUrl, finishConnect, status, disconnect, mailCount, mailFind, mailRead, signState, readState, seal, unseal, stripHtml, walk };
+module.exports = { getPrefs, setPref, addressing, REDIRECT, tokenCall, accessToken, listIds, headersOf, threadMeta, configured, ensure, authUrl, finishConnect, status, disconnect, mailCount, mailFind, mailRead, signState, readState, seal, unseal, stripHtml, walk };
