@@ -546,6 +546,11 @@ async function reprocess(user, id, via) {
   if (m.organizer_id !== user.id && !['admin', 'superadmin'].includes(user.role)) throw Object.assign(new Error('Только организатор'), { code: 403 });
   if (new Date(m.start_at) > new Date()) throw Object.assign(new Error('Встреча ещё не началась'), { code: 409 });
   await tokenFor(m.organizer_id);   // разрешения Google (в т.ч. на записи) — до сброса статуса
+  if (m.recording_file) {             // протокол из готовой записи: пространства Meet нет — только запись
+    await pool.query(`UPDATE ticketsmodule_meetings SET status='processing', error=NULL, updated_at=NOW() WHERE id=$1`, [m.id]);
+    runImport(m.id).catch(() => {});
+    return { ok: true, result: 'started' };
+  }
   const had = m.protocol ? m.status : null;
   if (via === 'whisper') {
     // Скачать запись и расшифровать — минуты: в фоне, страница протокола обновится сама.
@@ -585,7 +590,15 @@ async function myRecordings(user) {
     meetingId: map.get(f.id) ? map.get(f.id).id : null }));
 }
 // «Планёрка (2026-12-03 10:31 GMT+05:00)» → «Планёрка»
-const cleanName = n => String(n || 'Встреча').replace(/\.mp4$/i, '').replace(/\s*\(\d{4}-\d{2}-\d{2}[^)]*\)\s*$/, '').replace(/\s*[-–]\s*Recording$/i, '').trim() || 'Встреча';
+const cleanName = n => String(n || 'Встреча').replace(/\.mp4$/i, '').replace(/\s*[-–]\s*Recording$/i, '')
+  .replace(/\s*[-–(]\s*\d{4}[\/-]\d{2}[\/-]\d{2}[ T]\d{1,2}:\d{2}[^)]*\)?\s*$/, '').trim() || 'Встреча';
+// Время начала из имени файла Meet: «Тема - 2026/12/03 10:51 GMT+05:00 - Recording».
+function startFromName(n) {
+  const m = /(\d{4})[\/-](\d{2})[\/-](\d{2})[ T](\d{1,2}):(\d{2})\s*(?:GMT|UTC)?([+-]\d{2}):?(\d{2})?/.exec(String(n || ''));
+  if (!m) return null;
+  const d = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4].padStart(2, '0')}:${m[5]}:00${m[6] ? m[6] + ':' + (m[7] || '00') : KZ_OFF}`);
+  return isNaN(d) ? null : d;
+}
 async function importRecording(user, fileId, title) {
   await ensure();
   const t = await tokenFor(user.id);
@@ -593,29 +606,47 @@ async function importRecording(user, fileId, title) {
   const ex = await pool.query('SELECT id FROM ticketsmodule_meetings WHERE organizer_id=$1 AND recording_file=$2', [user.id, f.id]);
   if (ex.rows[0]) return { ok: true, id: ex.rows[0].id, existed: true };
   const dur = f.videoMediaMetadata && +f.videoMediaMetadata.durationMillis || 0;
-  const end = new Date(f.createdTime), start = new Date(end.getTime() - (dur || 3600e3));
+  const nameStart = startFromName(f.name);
+  const start = nameStart || new Date(new Date(f.createdTime).getTime() - (dur || 3600e3));
+  const end = new Date(start.getTime() + (dur || 3600e3));
   const r = await pool.query(`INSERT INTO ticketsmodule_meetings (organizer_id, organizer_bid, organizer_email, title, start_at, end_at, attendees, record, protocol_on, status, recording_file, recording_uri)
      VALUES ($1,$2,$3,$4,$5,$6,'[]'::jsonb,TRUE,TRUE,'processing',$7,$8) RETURNING id`,
     [user.id, user.bitrix_user_id || null, t.email, String(title || cleanName(f.name)).slice(0, 300), start.toISOString(), end.toISOString(), f.id, `https://drive.google.com/file/d/${f.id}/view`]);
   const id = r.rows[0].id;
-  // Расшифровка часовой записи — минуты: делаем в фоне, страница протокола сама обновится.
-  (async () => {
-    try {
-      if (!sttOn()) throw new Error('Не настроено распознавание речи (OPENAI_API_KEY)');
-      const text = await transcribeRecording(t.token, f.id, start.toISOString(), id);
-      if (!text) throw new Error('в записи не распознано речи');
-      const m = await get(id);
-      await pool.query(`UPDATE ticketsmodule_meetings SET transcript=$2, updated_at=NOW() WHERE id=$1`, [id, text]);
-      const p = await buildProtocol(m, { text, minutes: Math.round(dur / 60000) || null, started: start.toISOString(), ended: end.toISOString(), speakers: [], ownStt: true });
-      await pool.query(`UPDATE ticketsmodule_meetings SET protocol=$2::jsonb, status='protocol_ready', error=NULL, updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(p)]);
-      const sent = await deliver(await get(id), p);
-      await pool.query(`UPDATE ticketsmodule_meetings SET sent=$2::jsonb, drive_file_id=COALESCE($3, drive_file_id), updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(sent), sent.driveFileId]);
-    } catch (e) {
-      console.warn('meet import', id, e.message);
-      await pool.query(`UPDATE ticketsmodule_meetings SET status='error', error=$2, updated_at=NOW() WHERE id=$1`, [id, 'Протокол не составлен: ' + e.message.slice(0, 400)]).catch(() => {});
-    }
-  })();
+  runImport(id).catch(() => {});
   return { ok: true, id };
+}
+
+// Расшифровать загруженную запись и собрать протокол (фоном). Используется при импорте
+// и при «Проверить расшифровку» / «Через Whisper» для таких встреч.
+async function runImport(id) {
+  const m = await get(id);
+  try {
+    if (!sttOn()) throw new Error('Не настроено распознавание речи (OPENAI_API_KEY)');
+    const t = await tokenFor(m.organizer_id);
+    const nt = cleanName(m.title), ns = startFromName(m.title);
+    if (nt !== m.title || ns) {             // старые импорты: «Тема - 2026/12/03 10:51 GMT+05:00» → «Тема», время из имени
+      const dur = new Date(m.end_at) - new Date(m.start_at);
+      if (ns) { m.start_at = ns; m.end_at = new Date(ns.getTime() + dur); }
+      m.title = nt;
+      await pool.query(`UPDATE ticketsmodule_meetings SET title=$2, start_at=$3, end_at=$4 WHERE id=$1`, [id, nt, m.start_at, m.end_at]);
+    }
+    await pool.query(`UPDATE ticketsmodule_meetings SET status='processing', error=NULL, updated_at=NOW() WHERE id=$1`, [id]);
+    const text = await transcribeRecording(t.token, m.recording_file, new Date(m.start_at).toISOString(), id);
+    if (!text) throw new Error('в записи не распознано речи');
+    await pool.query(`UPDATE ticketsmodule_meetings SET transcript=$2, updated_at=NOW() WHERE id=$1`, [id, text]);
+    const minutes = Math.max(1, Math.round((new Date(m.end_at) - new Date(m.start_at)) / 60000));
+    const p = await buildProtocol(m, { text, minutes, started: new Date(m.start_at).toISOString(), ended: new Date(m.end_at).toISOString(), speakers: [], ownStt: true, source: 'whisper' });
+    await pool.query(`UPDATE ticketsmodule_meetings SET protocol=$2::jsonb, status='protocol_ready', error=NULL, updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(p)]);
+    const sent = await deliver(await get(id), p);
+    await pool.query(`UPDATE ticketsmodule_meetings SET sent=$2::jsonb, drive_file_id=COALESCE($3, drive_file_id), updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(sent), sent.driveFileId]);
+    return 'done';
+  } catch (e) {
+    console.warn('meet import', id, e.message);
+    await pool.query(`UPDATE ticketsmodule_meetings SET status=$2, error=$3, updated_at=NOW() WHERE id=$1`,
+      [id, m.protocol ? 'protocol_ready' : 'error', 'Протокол не составлен: ' + e.message.slice(0, 400)]).catch(() => {});
+    throw e;
+  }
 }
 
 // ── Задачи протокола → Битрикс24 (только по кнопке организатора) ─────────────
