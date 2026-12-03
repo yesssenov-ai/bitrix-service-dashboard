@@ -367,6 +367,16 @@ async function roomBookings(from, to) {
   return r.rows.map(x => ({ id: x.id, room: 'r' + x.room_id, title: x.title || 'Бронь', who: x.booker_name || '',
     startRaw: x.start_at, endRaw: x.end_at, source: x.source, ownerId: x.user_id, meeting: !!x.bitrix_meeting_id }));
 }
+// «Занята» с объяснением: чья бронь и во сколько (по местному времени).
+async function clashMessage(roomId, sL, eL, exceptId) {
+  const r = await pool.query(
+    `SELECT title, to_char(start_at AT TIME ZONE '${TZ}','HH24:MI') AS f, to_char(end_at AT TIME ZONE '${TZ}','HH24:MI') AS t
+       FROM ticketsmodule_room_bookings WHERE room_id=$1 AND ($4::int IS NULL OR id<>$4)
+        AND start_at < ($3)::timestamp AT TIME ZONE '${TZ}' AND end_at > ($2)::timestamp AT TIME ZONE '${TZ}'
+      ORDER BY start_at LIMIT 3`, [roomId, sL, eL, exceptId || null]);
+  if (!r.rows.length) return null;
+  return 'На это время переговорная занята: ' + r.rows.map(x => `${x.f}–${x.t} «${x.title || 'Бронь'}»`).join('; ');
+}
 // Создать бронь (с проверкой пересечения). Бросает «…занята» при конфликте.
 async function bookRoom(roomId, title, startLocal, endLocal, user) {
   await ensureRooms();
@@ -377,7 +387,7 @@ async function bookRoom(roomId, title, startLocal, endLocal, user) {
     `SELECT 1 FROM ticketsmodule_room_bookings WHERE room_id=$1
        AND start_at < ($3)::timestamp AT TIME ZONE '${TZ}' AND end_at > ($2)::timestamp AT TIME ZONE '${TZ}' LIMIT 1`,
     [rid, sL, eL]);
-  if (clash.rows.length) throw new Error('На это время переговорная уже занята');
+  if (clash.rows.length) throw new Error((await clashMessage(rid, sL, eL)) || 'На это время переговорная уже занята');
   const r = await pool.query(
     `INSERT INTO ticketsmodule_room_bookings (room_id, title, user_id, booker_name, start_at, end_at, source)
      VALUES ($1,$2,$3,$4, ($5)::timestamp AT TIME ZONE '${TZ}', ($6)::timestamp AT TIME ZONE '${TZ}','cup') RETURNING id`,
@@ -586,7 +596,7 @@ async function createRoomBooking({ roomId, title, start, end, user, participants
       `SELECT 1 FROM ticketsmodule_room_bookings WHERE room_id=$1
          AND start_at < ($3)::timestamp AT TIME ZONE '${TZ}' AND end_at > ($2)::timestamp AT TIME ZONE '${TZ}' LIMIT 1`,
       [expoId, sL, eL]);
-    if (clash.rows.length) { const e = new Error('На это время переговорная уже занята'); e.code = 409; throw e; }
+    if (clash.rows.length) { const e = new Error((await clashMessage(expoId, sL, eL)) || 'На это время переговорная уже занята'); e.code = 409; throw e; }
     const pbids = (Array.isArray(participants) ? participants : []).map(n => parseInt(n, 10)).filter(Boolean);
     const { meetingId, locId } = await bookExpoBitrix({ title, startLocal: sL, endLocal: eL, organizerBid: orgBid, participantBids: pbids, note });
     const orgName = (user.display_name || user.username || '');
@@ -672,7 +682,7 @@ router.put('/rooms/bookings/:id', requireAuth(), express.json(), async (req, res
       `SELECT 1 FROM ticketsmodule_room_bookings WHERE room_id=$1 AND id<>$4
          AND start_at < ($3)::timestamp AT TIME ZONE '${TZ}' AND end_at > ($2)::timestamp AT TIME ZONE '${TZ}' LIMIT 1`,
       [b.room_id, sL, eL, b.id]);
-    if (clash.rows.length) return res.status(409).json({ ok: false, error: 'На это время переговорная уже занята' });
+    if (clash.rows.length) return res.status(409).json({ ok: false, error: (await clashMessage(b.room_id, sL, eL, b.id)) || 'На это время переговорная уже занята' });
     if (b.source === 'bitrix') {
       await expoBitrixFree(sL, eL, b.bitrix_event_id);
       const { b24 } = require('../bitrix');
