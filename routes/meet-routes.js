@@ -16,8 +16,11 @@ router.get('/status', requireAuth(), async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-router.get('/people', requireAuth(), (req, res) => {
-  res.json({ ok: true, people: meet.people().map(p => ({ bid: p.bid, name: p.name, hasEmail: !!p.email })) });
+router.get('/people', requireAuth(), async (req, res) => {
+  try {
+    const ppl = await meet.people();
+    res.json({ ok: true, people: ppl.filter(p => p.uid !== req.user.id).map(p => ({ uid: p.uid, name: p.name, hasEmail: !!p.email })) });
+  } catch (e) { fail(res, e); }
 });
 
 // Протокол из уже готовой записи Meet (встреча была назначена не через ЦУП).

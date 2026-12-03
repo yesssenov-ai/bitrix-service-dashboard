@@ -103,12 +103,21 @@ async function enableArtifacts(token, meetCode) {
   return name;
 }
 
-// ── Люди ЦУП: имена и почты по Bitrix-id ─────────────────────────────────────
-function people() {
-  const { USERS, USER_EMAILS } = require('./constants');
-  return Object.entries(USERS || {}).filter(([id]) => id !== '1')
-    .map(([id, name]) => ({ bid: Number(id), name, email: (USER_EMAILS[id] || '').toLowerCase() }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+// ── Люди ЦУП: все активные сотрудники с учёткой в ЦУП ─────────────────────────
+// Почта для приглашения: подключённый Google сотрудника → почта из Битрикса → логин-почта.
+async function people() {
+  const { USER_EMAILS } = require('./constants');
+  await gm().ensure().catch(() => {});
+  const r = await pool.query(`SELECT u.id, u.display_name, u.username, u.bitrix_user_id,
+      (SELECT g.email FROM ticketsmodule_user_google g WHERE g.user_id=u.id AND g.revoked_at IS NULL ORDER BY g.created_at DESC LIMIT 1) AS gmail
+    FROM ticketsmodule_users u WHERE u.active = true AND u.role <> 'viewer' ORDER BY u.display_name`).catch(async () =>
+    pool.query(`SELECT id, display_name, username, bitrix_user_id, NULL AS gmail FROM ticketsmodule_users WHERE active = true ORDER BY display_name`));
+  return r.rows.filter(u => u.display_name && !/^(admin|test)/i.test(u.username || ''))
+    .map(u => {
+      const bid = u.bitrix_user_id ? Number(u.bitrix_user_id) : null;
+      const email = String(u.gmail || (bid && USER_EMAILS[String(bid)]) || (/@/.test(u.username || '') ? u.username : '') || '').toLowerCase();
+      return { uid: u.id, bid, name: u.display_name, email };
+    }).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
 const okEmail = e => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(String(e || '').trim());
 const isLocal = s => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(s || ''));
@@ -123,13 +132,14 @@ async function create(user, input) {
   const sL = String(q.start || '').slice(0, 16), eL = String(q.end || '').slice(0, 16);
   if (!isLocal(sL) || !isLocal(eL) || eL <= sL) throw Object.assign(new Error('Проверьте дату и время'), { code: 400 });
   const tok = await tokenFor(user.id);
-  const dir = people();
-  const bids = [...new Set((q.people || []).map(n => parseInt(n, 10)).filter(Boolean))];
+  const dir = await people();
+  const uids = [...new Set((q.people || []).map(n => parseInt(n, 10)).filter(Boolean))];
   const att = [];
-  for (const b of bids) {
-    const p = dir.find(x => x.bid === b);
-    if (p) att.push({ bid: b, name: p.name, email: p.email || null });
+  for (const u of uids) {
+    const p = dir.find(x => x.uid === u);
+    if (p && p.uid !== user.id) att.push({ uid: p.uid, bid: p.bid, name: p.name, email: p.email || null });
   }
+  const bids = att.map(a => a.bid).filter(Boolean);
   for (const g of (q.guests || [])) {
     const e = String(g || '').trim().toLowerCase();
     if (okEmail(e) && !att.some(a => a.email === e)) att.push({ name: e, email: e, external: !/@prolabsupport\.kz$/i.test(e) });
@@ -230,7 +240,7 @@ function canSee(user, m) {
   if (m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role)) return true;
   const bid = user.bitrix_user_id ? Number(user.bitrix_user_id) : null;
   const em = String(user.email || '').toLowerCase();
-  return (m.attendees || []).some(a => (bid && a.bid === bid) || (em && a.email === em));
+  return (m.attendees || []).some(a => (a.uid && a.uid === user.id) || (bid && a.bid === bid) || (em && a.email === em));
 }
 async function listFor(user, from, to) {
   await ensure();
@@ -418,7 +428,7 @@ async function buildProtocol(m, tr) {
   const js = out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1);
   let p; try { p = JSON.parse(js); } catch (e) { throw new Error('Модель вернула не JSON'); }
   // Ответственного сопоставляем с сотрудником (по имени) — нужен Bitrix-id для задачи.
-  const dir = people();
+  const dir = (await people()).filter(x => x.bid);
   const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
   const tasks = (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 30).map(t => {
     const o = norm(t.owner);

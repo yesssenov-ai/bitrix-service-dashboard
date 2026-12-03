@@ -178,7 +178,8 @@ button{font-family:inherit;cursor:pointer}
 .mt-chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 4px 0 8px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);font-size:11.5px}
 .mt-chip .ext{color:var(--text-3);font-size:10.5px}.mt-chip button{border:0;background:none;color:var(--text-3);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
 .mt-chips input{flex:1;min-width:140px;border:0;outline:0;font:12.5px inherit;background:transparent;color:var(--text);height:22px}
-.mt-sug{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(16,22,36,.14);max-height:200px;overflow:auto;z-index:5;display:none}
+.mt-dd{margin-left:auto;display:inline-flex;align-items:center;cursor:pointer;padding:0 2px}
+.mt-sug{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(16,22,36,.14);max-height:260px;overflow:auto;z-index:5;display:none}
 .mt-sug div{padding:7px 10px;font-size:12.5px;cursor:pointer}.mt-sug div:hover,.mt-sug div.on{background:var(--surface-2)}
 .mt-opts{border:1px solid var(--line);border-radius:9px;margin:4px 0 4px}
 .mt-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer}
@@ -758,7 +759,7 @@ async function openMeetNew(pre){
 function closeMeet(){document.getElementById('meetOv').classList.remove('on')}
 function renderMeetNew(){
   const st=MSTATUS||{};const ready=st.connected&&st.meet;
-  const chips=MT.people.map(b=>{const p=(MPEOPLE||[]).find(x=>x.bid===b);return `<span class="mt-chip">${esc(p?p.name:'#'+b)}${p&&!p.hasEmail?'<span class="ext">нет почты</span>':''}<button onclick="mtDel('p',${b})">×</button></span>`}).join('')+
+  const chips=MT.people.map(b=>{const p=(MPEOPLE||[]).find(x=>x.uid===b);return `<span class="mt-chip">${esc(p?p.name:'#'+b)}${p&&!p.hasEmail?'<span class="ext">нет почты</span>':''}<button onclick="mtDel('p',${b})">×</button></span>`}).join('')+
     MT.guests.map((g,i)=>`<span class="mt-chip">${esc(g)}${/@prolabsupport\.kz$/i.test(g)?'':'<span class="ext">внешний</span>'}<button onclick="mtDel('g',${i})">×</button></span>`).join('');
   const opt=(k,icon,t,sub,st2)=>`<div class="mt-opt ${MT[k]?'on':''}" onclick="MT.${k}=!MT.${k};renderMeetNew()">${gi(icon,st2)}<div class="t">${t}<small>${sub}</small></div><span class="mt-sw"></span></div>`;
   let h=`<div class="ph"><div class="cc" style="background:#1a73e8"></div><h3>Новая встреча Google Meet</h3><button class="x" onclick="closeMeet()">×</button></div><div class="pb">`;
@@ -766,7 +767,7 @@ function renderMeetNew(){
   else if(!ready)h+=`<div class="mt-warn">Встречи создаются от вашего аккаунта Google. Подключите его один раз — Google спросит разрешения на календарь и Google Meet (почта, если подключена, продолжит работать).<div style="margin-top:8px"><a class="mt-btn pri" href="/google/connect?meet=1">${gi('video')}Подключить Google</a></div></div>`;
   h+=`<div class="mt-f"><label>Тема</label><input class="mt-in" id="mtTitle" value="${esc(MT.title)}" placeholder="Например: Планёрка по проекту KAZ Minerals" oninput="MT.title=this.value"></div>`;
   h+=`<div class="mt-f"><label>Когда</label><div class="mt-row"><input class="mt-in" type="date" value="${MT.date}" onchange="MT.date=this.value;mtRoomHint()"><input class="mt-in" type="time" value="${MT.from}" onchange="mtShift(this.value)"><input class="mt-in" type="time" value="${MT.to}" onchange="MT.to=this.value;mtRoomHint()"></div></div>`;
-  h+=`<div class="mt-f"><label>Участники</label><div class="mt-chips" id="mtChips">${chips}<input id="mtPIn" placeholder="${MT.people.length||MT.guests.length?'Добавить…':'Сотрудник или e-mail'}" oninput="mtSug(this.value)" onkeydown="mtKey(event)" onblur="setTimeout(()=>{const s=document.getElementById('mtSug');if(s)s.style.display='none'},150)"><div class="mt-sug" id="mtSug"></div></div></div>`;
+  h+=`<div class="mt-f"><label>Участники</label><div class="mt-chips" id="mtChips">${chips}<input id="mtPIn" placeholder="${MT.people.length||MT.guests.length?'Добавить…':'Выберите сотрудника или введите e-mail'}" autocomplete="off" oninput="mtSug(this.value)" onfocus="mtSug(this.value)" onclick="mtSug(this.value)" onkeydown="mtKey(event)" onblur="setTimeout(()=>{const s=document.getElementById('mtSug');if(s)s.style.display='none'},180)"><span class="mt-dd" onmousedown="event.preventDefault();const i=document.getElementById('mtPIn');i.focus();mtSug(i.value)">${gi('users','color:var(--text-3)')}</span><div class="mt-sug" id="mtSug"></div></div></div>`;
   const ro=ROOMS.map(r=>`<option value="${r.rid||r.id}" ${String(MT.roomId)===String(r.rid||r.id)?'selected':''}>${esc(r.name)}</option>`).join('');
   h+=`<div class="mt-f"><label>Переговорная</label><select class="mt-in" onchange="MT.roomId=this.value;mtRoomHint()"><option value="">Без переговорной — только онлайн</option>${ro}</select><div id="mtRoomHint" style="font-size:11px;color:var(--text-3);margin-top:4px"></div></div>`;
   h+=`<div class="mt-opts">${opt('record','rec','Записывать встречу','Запись и расшифровка начнутся автоматически, сохранятся на Диске организатора','color:#d93025')}${opt('protocol','doc','Протокол после встречи','Итоги, решения и задачи — участникам в Telegram и на почту')}${opt('autotasks','task','Задачи из протокола в Битрикс24','Создаются после вашего подтверждения на странице протокола')}</div>`;
@@ -776,14 +777,15 @@ function renderMeetNew(){
 function mtShift(v){const [h1,m1]=MT.from.split(':').map(Number),[h2,m2]=MT.to.split(':').map(Number);const dur=(h2*60+m2)-(h1*60+m1);MT.from=v;const [a,b]=v.split(':').map(Number);const e=a*60+b+(dur>0?dur:60);MT.to=pad(Math.min(23,Math.floor(e/60)))+':'+pad(e%60);renderMeetNew();}
 function mtDel(k,v){if(k==='p')MT.people=MT.people.filter(x=>x!==v);else MT.guests.splice(v,1);renderMeetNew();document.getElementById('mtPIn').focus();}
 let MSUG=[],MSUGI=0;
-function mtSug(q){const box=document.getElementById('mtSug');q=String(q||'').trim().toLowerCase();if(!q){box.style.display='none';return;}
-  MSUG=(MPEOPLE||[]).filter(p=>!MT.people.includes(p.bid)&&p.name.toLowerCase().includes(q)).slice(0,8);MSUGI=0;
+function mtSug(q){const box=document.getElementById('mtSug');if(!box)return;q=String(q||'').trim().toLowerCase();
+  // Пусто — весь список сотрудников ЦУП; ввод — фильтр по имени.
+  MSUG=(MPEOPLE||[]).filter(p=>!MT.people.includes(p.uid)&&(!q||p.name.toLowerCase().includes(q)));MSUGI=0;
   const em=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(q);
-  box.innerHTML=MSUG.map((p,i)=>`<div class="${i===0?'on':''}" onmousedown="mtPick(${p.bid})">${esc(p.name)}</div>`).join('')+(em?`<div onmousedown="mtGuest('${esc(q)}')">Пригласить ${esc(q)}</div>`:'');
-  box.style.display=(MSUG.length||em)?'block':'none';}
+  box.innerHTML=(em?`<div onmousedown="mtGuest('${esc(q)}')">Пригласить ${esc(q)}</div>`:'')+MSUG.map((p,i)=>`<div class="${i===0&&!em?'on':''}" onmousedown="mtPick(${p.uid})">${esc(p.name)}${p.hasEmail?'':'<span style="float:right;color:var(--text-3);font-size:11px">нет почты</span>'}</div>`).join('')+(!MSUG.length&&!em?`<div style="color:var(--text-3);cursor:default">${q?'Никого не найдено — можно ввести e-mail':'Все сотрудники добавлены'}</div>`:'');
+  box.style.display='block';}
 function mtPick(b){MT.people.push(b);renderMeetNew();document.getElementById('mtPIn').focus();}
 function mtGuest(e){if(!MT.guests.includes(e))MT.guests.push(e);renderMeetNew();document.getElementById('mtPIn').focus();}
-function mtKey(e){const v=e.target.value.trim();if(e.key==='Enter'||e.key===','){e.preventDefault();if(MSUG.length)mtPick(MSUG[MSUGI].bid);else if(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v))mtGuest(v.toLowerCase());}
+function mtKey(e){const v=e.target.value.trim();if(e.key==='Enter'||e.key===','){e.preventDefault();if(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v))mtGuest(v.toLowerCase());else if(MSUG.length)mtPick(MSUG[MSUGI].uid);else if(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v))mtGuest(v.toLowerCase());}
   else if(e.key==='Backspace'&&!v){if(MT.guests.length)MT.guests.pop();else MT.people.pop();renderMeetNew();document.getElementById('mtPIn').focus();}}
 async function mtRoomHint(){const el=document.getElementById('mtRoomHint');if(!el)return;if(!MT.roomId){el.textContent='';return;}
   const d=await api('GET','/rooms?from='+MT.date+'&to='+MT.date);if(!d||!d.ok)return;
