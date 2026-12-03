@@ -1,2 +1,6 @@
+# ffmpeg — вынуть звук из записи встречи Google Meet (meet-lib.js).
+[phases.setup]
+nixPkgs = ["...", "ffmpeg"]
+
 [phases.install]
 cmds = ["npm ci --prefer-offline"]

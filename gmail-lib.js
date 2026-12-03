@@ -22,6 +22,9 @@ const MEET_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events',
   'https://www.googleapis.com/auth/meetings.space.settings',
   'https://www.googleapis.com/auth/meetings.space.readonly',
+  // Скачать запись встречи (файл, созданный Meet) — расшифровываем её сами: расшифровка
+  // Google Meet русский язык не поддерживает.
+  'https://www.googleapis.com/auth/drive.meet.readonly',
 ];
 const COUNT_CAP = 2000;          // дальше это уже выгрузка ящика, а не ответ
 const BODY_CAP = 12000;          // в модель — не больше; ответ почти всегда в начале письма

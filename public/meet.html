@@ -115,9 +115,11 @@ function render(){
     <span>${gi('users')}${(m.attendees||[]).length+1} участн.</span>${m.room?`<span>${gi('door')}${esc(m.room)}</span>`:''}<span>${gi('video')}организатор ${esc(m.organizer||'')}</span></div></div>
     <span class="stat ${st[1]}">${st[1]==='ok'?gi('check','width:12px;height:12px'):''}${st[0]}</span></div>`;
   if(!p){
-    const why=m.status==='scheduled'?(new Date(m.endRaw)>new Date()?'Встреча ещё не прошла. Протокол появится здесь и придёт участникам в течение получаса после её окончания.':'Встреча закончилась — жду расшифровку от Google (обычно 5–30 минут).')
-      :m.status==='processing'?'Расшифровка получена, составляю протокол.':esc(m.error||'Протокола нет.');
-    h+=`<div class="sec"><p>${why}</p>${m.canManage&&new Date(m.endRaw)<new Date()&&m.status!=='processing'?`<div style="margin-top:10px"><button class="btn" onclick="reproc()">${gi('refresh')}Проверить расшифровку сейчас</button></div>`:''}</div></div>`;
+    const started=new Date(m.startRaw)<new Date();
+    const why=m.status==='scheduled'?(!started?'Встреча ещё не началась. Протокол появится здесь и придёт участникам после её окончания.':'Протокол будет готов через 5–15 минут после того, как все выйдут из встречи (не по времени в расписании) — Google сначала сохраняет запись, затем ЦУП её расшифровывает.')
+      :m.status==='processing'?'Расшифровываю запись и составляю протокол — обычно 2–10 минут, страница обновится сама.':esc(m.error||'Протокола нет.');
+    if(m.status==='processing'||m.status==='scheduled')setTimeout(load,20000);
+    h+=`<div class="sec"><p>${why}</p>${m.canManage&&new Date(m.startRaw)<new Date()&&m.status!=='processing'?`<div style="margin-top:10px"><button class="btn" onclick="reproc()">${gi('refresh')}Проверить расшифровку сейчас</button></div>`:''}</div></div>`;
     h+=side(m,null)+'</div>';$('#root').innerHTML=h;return;
   }
   h+=`<div class="sec"><h5>Кратко</h5><p>${esc(p.summary)}</p></div>`;
@@ -146,6 +148,7 @@ function side(m,p){
   h+=`<div class="card"><div class="sh">Участники</div>${[{name:m.organizer+' (организатор)'}].concat(m.attendees||[]).map(a=>`<div class="sl"><span class="av" style="background:${col(a.name)}">${esc(ini(a.name))}</span>${esc(a.name)}${a.external?'<small>внешний</small>':''}</div>`).join('')}</div>`;
   if(m.sent)h+=`<div class="card"><div class="sh">Отправлено</div><div class="sl">${gi('send')}Telegram, почта, ЦУП<small>${m.sent.people||0} чел.</small></div></div>`;
   if(p&&(p.quotes||[]).length)h+=`<div class="card"><div class="sh">Из расшифровки</div>${p.quotes.map(q=>`<div class="q"><span>${esc(q.time)}</span><b>${esc(q.who)}:</b> ${esc(q.text)}</div>`).join('')}</div>`;
+  if(p)h+=`<div class="card"><div class="sh">Расшифровка</div><div class="sl">${gi('doc')}${p.source==='whisper'?'Whisper по записи':'Google Meet'}${m.canManage&&p.source!=='whisper'?`<small><a href="#" onclick="reproc('whisper');return false" style="color:var(--accent)">Через Whisper</a></small>`:''}</div></div>`;
   if(p&&m.canManage&&(p.tasks||[]).some(t=>!t.b24&&t.ownerBid))h+=`<button class="btn pri" style="width:100%" id="tkBtn" onclick="mkTasks()">${gi('task')}Создать задачи в Битрикс24</button>`;
   return h+'</div>';
 }
@@ -158,7 +161,7 @@ async function mkTasks(){
   if(r&&r.ok){toast('Создано задач: '+r.created+(r.skipped&&r.skipped.length?' · без ответственного: '+r.skipped.length:''),4000);load();}
   else{b.disabled=false;toast((r&&r.error)||'Ошибка',6000);}
 }
-async function reproc(){toast('Проверяю расшифровку…');const r=await api('POST','/'+ID+'/reprocess');if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);load();}else toast((r&&r.error)||'Ошибка',6000);}
+async function reproc(via){if(via==='whisper'&&!confirm('Пересобрать протокол: расшифровать запись через Whisper вместо расшифровки Google? Займёт 2–10 минут.'))return;toast(via==='whisper'?'Расшифровываю запись через Whisper…':'Проверяю расшифровку…',8000);const r=await api('POST','/'+ID+'/reprocess',via?{via}:undefined);if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);load();}else toast((r&&r.error)||'Ошибка',6000);}
 load();
 </script>
 <script src="/assets/cup-theme.js" defer></script>

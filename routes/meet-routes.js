@@ -20,6 +20,20 @@ router.get('/people', requireAuth(), (req, res) => {
   res.json({ ok: true, people: meet.people().map(p => ({ bid: p.bid, name: p.name, hasEmail: !!p.email })) });
 });
 
+// Протокол из уже готовой записи Meet (встреча была назначена не через ЦУП).
+router.get('/recordings', requireAuth(), async (req, res) => {
+  try { res.json({ ok: true, recordings: await meet.myRecordings(req.user) }); } catch (e) { fail(res, e); }
+});
+router.post('/import', requireAuth(), express.json(), async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!b.fileId) return res.status(400).json({ ok: false, error: 'Не выбрана запись' });
+    const r = await meet.importRecording(req.user, String(b.fileId), b.title);
+    try { await auditLog(req.user.id, req.user.username, 'MEET_IMPORT', null, { id: r.id }); } catch (e) {}
+    res.json(r);
+  } catch (e) { fail(res, e); }
+});
+
 router.get('/', requireAuth(), async (req, res) => {
   try {
     const from = okDate(req.query.from) ? req.query.from : new Date().toISOString().slice(0, 10);
@@ -53,8 +67,8 @@ router.delete('/:id', requireAuth(), async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-router.post('/:id/reprocess', requireAuth(), async (req, res) => {
-  try { res.json(await meet.reprocess(req.user, req.params.id)); } catch (e) { fail(res, e); }
+router.post('/:id/reprocess', requireAuth(), express.json(), async (req, res) => {
+  try { res.json(await meet.reprocess(req.user, req.params.id, (req.body || {}).via)); } catch (e) { fail(res, e); }
 });
 
 router.post('/:id/tasks', requireAuth(), express.json(), async (req, res) => {

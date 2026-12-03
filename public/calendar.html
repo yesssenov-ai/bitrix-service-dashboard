@@ -356,6 +356,7 @@ svg{display:block}
         <button data-rv="month">Месяц</button>
       </div>
       <button id="meetBtn" class="mt-btn" onclick="openMeetNew()" title="Встреча Google Meet с записью и протоколом"><svg class="gi" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></svg>Встреча Meet</button>
+      <button id="recBtn" class="mt-btn" onclick="openRecImport()" title="Протокол из уже записанной встречи Google Meet"><svg class="gi" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Протокол из записи</button>
       <button id="bookBtn" style="display:none;border:0;background:var(--accent);color:#fff;font-size:13px;font-weight:700;padding:9px 15px;border-radius:10px;font-family:inherit">Забронировать</button>
       <button class="gear" id="gearBtn" title="Цвета событий (для админа)" style="display:none">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
@@ -809,13 +810,34 @@ async function openMeetCard(id){
   const stx=m.status==='scheduled'?(m.record?(m.recordSet?'Запись и расшифровка включены · протокол придёт после встречи':esc(m.recordNote||'Запись не включена')):'Без записи'):(MST[m.status]||m.status)+(m.error?' — '+esc(m.error):'');
   rows+=`<div class="row">${gi(m.status==='protocol_ready'?'doc':'rec',m.status==='scheduled'&&m.record?'color:#d93025':'color:var(--text-3)')}${stx}</div>`;
   let act='';
-  if(m.protocol||m.status==='protocol_ready')act+=`<button class="pri" onclick="location.href='/meet.html?id=${m.id}'">Открыть протокол</button>`;
-  else if(!past&&m.meetUri)act+=`<button class="pri" onclick="window.open('${esc(m.meetUri)}','_blank')">Войти в Meet</button>`;
+  const hasP=m.protocol||m.status==='protocol_ready';
+  if(hasP)act+=`<button class="pri" onclick="location.href='/meet.html?id=${m.id}'">Открыть протокол</button>`;
+  else if(s<new Date()&&m.status!=='cancelled')act+=`<button${past?' class="pri"':''} onclick="location.href='/meet.html?id=${m.id}'">Статус протокола</button>`;
+  if(!hasP&&!past&&m.meetUri)act+=`<button class="pri" onclick="window.open('${esc(m.meetUri)}','_blank')">Войти в Meet</button>`;
   if(m.canManage&&!past&&m.status==='scheduled')act+=`<button onclick="cancelMeet(${m.id})">Отменить</button>`;
-  if(m.canManage&&past&&!m.protocol&&['no_transcript','error','scheduled'].includes(m.status))act+=`<button onclick="reprocMeet(${m.id})">Проверить расшифровку</button>`;
+  if(m.canManage&&s<new Date()&&!m.protocol&&['no_transcript','error','scheduled'].includes(m.status))act+=`<button onclick="reprocMeet(${m.id})">Проверить расшифровку</button>`;
   act+=`<button onclick="closePop()">Закрыть</button>`;
   document.getElementById('pop').innerHTML=`<div class="ph"><div class="cc" style="background:${m.status==='protocol_ready'?'#2e9e5e':'#1a73e8'}"></div><h3>${esc(m.title)}</h3><button class="x" onclick="closePop()">×</button></div><div class="pb">${rows}<div class="actions">${act}</div></div>`;
   document.getElementById('popOv').classList.add('on');
+}
+/* протокол из уже готовой записи Meet */
+async function openRecImport(){
+  document.getElementById('meetModal').innerHTML='<div class="pb" style="padding:30px;color:var(--text-3);font-size:12.5px">Ищу ваши записи встреч на Google Диске…</div>';document.getElementById('meetOv').classList.add('on');
+  const st=await meetApi('GET','/status');
+  let h=`<div class="ph"><div class="cc" style="background:#1a73e8"></div><h3>Протокол из записи встречи</h3><button class="x" onclick="closeMeet()">×</button></div><div class="pb">`;
+  if(!(st&&st.connected&&st.meet)){h+=`<div class="mt-warn">ЦУП читает записи с вашего Google Диска (папка «Meet Recordings»). Подключите Google один раз — Google спросит разрешения на календарь, Meet и записи встреч.<div style="margin-top:8px"><a class="mt-btn pri" href="/google/connect?meet=1">${gi('video')}Подключить Google</a></div></div></div>`;document.getElementById('meetModal').innerHTML=h;return;}
+  const r=await meetApi('GET','/recordings');
+  if(!r||!r.ok){h+=`<div class="mt-warn">${esc((r&&r.error)||'Не удалось получить записи')}</div></div>`;document.getElementById('meetModal').innerHTML=h;return;}
+  const list=r.recordings||[];
+  h+=`<div style="font-size:11.5px;color:var(--text-3);margin:-2px 0 10px">Ваши последние записи Google Meet. Выберите встречу — ЦУП расшифрует запись и составит протокол (2–10 минут).</div>`;
+  h+=list.length?`<div class="mt-opts" style="max-height:360px;overflow:auto">${list.map(f=>{const d=new Date(f.created);return `<div class="mt-opt" onclick="${f.meetingId?`location.href='/meet.html?id=${f.meetingId}'`:`importRec('${esc(f.id)}')`}">${gi(f.meetingId?'doc':'rec',f.meetingId?'':'color:#d93025')}<div class="t">${esc(f.name.replace(/\.mp4$/i,''))}<small>${d.getDate()} ${MON[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}${f.minutes?' · '+f.minutes+' мин':''}${f.meetingId?' · протокол уже есть':''}</small></div><span style="font-size:11.5px;color:${f.meetingId?'var(--text-3)':'var(--accent)'};font-weight:600;white-space:nowrap">${f.meetingId?'Открыть':'Составить'}</span></div>`}).join('')}</div>`:`<div class="mt-warn">Записей Google Meet на вашем Диске не найдено. Запись появляется в течение получаса после встречи, если в ней была нажата «Запись».</div>`;
+  h+=`<div class="mt-foot"><span class="note">Записи берутся с Диска ${esc(st.email||'')}</span><button class="mt-btn" onclick="closeMeet()">Закрыть</button></div></div>`;
+  document.getElementById('meetModal').innerHTML=h;
+}
+async function importRec(fileId){
+  toast('Запускаю расшифровку записи…');
+  const r=await meetApi('POST','/import',{fileId});
+  if(r&&r.ok)location.href='/meet.html?id='+r.id;else toast((r&&r.error)||'Не удалось',7000);
 }
 async function cancelMeet(id){if(!confirm('Отменить встречу? Участники получат уведомление об отмене от Google.'))return;const r=await meetApi('DELETE','/'+id);if(r&&r.ok){closePop();toast('Встреча отменена');loadEvents();}else toast((r&&r.error)||'Не удалось отменить',6000);}
 async function reprocMeet(id){toast('Проверяю расшифровку…');const r=await meetApi('POST','/'+id+'/reprocess');if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);closePop();loadEvents();}else toast((r&&r.error)||'Ошибка',6000);}
