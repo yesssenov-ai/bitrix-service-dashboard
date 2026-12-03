@@ -88,7 +88,7 @@ async function enableArtifacts(token, meetCode) {
   const name = sp.name;
   // Расшифровку Meet включаем всегда (основной источник, MEET_TRANSCRIBER=google по
   // умолчанию). Whisper по записи — запасной путь, если расшифровки Meet нет.
-  const gTr = useGoogle() || !sttOn() ? 'ON' : 'OFF';
+  const gTr = trMode() === 'whisper' ? 'OFF' : 'ON';   // hybrid: расшифровка Meet нужна ради говорящих
   const cfg = { config: { artifactConfig: {
     recordingConfig: { autoRecordingGeneration: 'ON' },
     transcriptionConfig: { autoTranscriptionGeneration: gTr },
@@ -282,10 +282,13 @@ const sttOn = () => !!(process.env.OPENAI_API_KEY || process.env.STT_API_KEY);
 // Чем расшифровывать: google — встроенная расшифровка Meet (с именами говорящих), а если
 // её нет — Whisper по записи; whisper — сразу Whisper по записи (для русской речи, если
 // Google по-русски не расшифрует). Переключается переменной MEET_TRANSCRIBER на Railway.
-const useGoogle = () => (process.env.MEET_TRANSCRIBER || 'google').toLowerCase() !== 'whisper';
+// hybrid (по умолчанию при ключе OpenAI): текст — Whisper, кто говорит — Meet.
+// google — и текст, и говорящие от Meet (для встреч на английском); whisper — только Whisper.
+const trMode = () => { const v = String(process.env.MEET_TRANSCRIBER || '').toLowerCase(); return ['google', 'whisper', 'hybrid'].includes(v) ? v : (sttOn() ? 'hybrid' : 'google'); };
+const useGoogle = () => trMode() === 'google';
 const SEG_SEC = 1200;                       // кусок 20 мин ≈ 5 МБ при 32 кбит/с (Whisper — до 25 МБ)
 function ffmpegPath() {
-  try { const p = require('ffmpeg-static'); if (p) return p; } catch (e) {}
+  try { const p = require('ffmpeg-static'); if (p && require('fs').existsSync(p)) return p; } catch (e) {}
   return 'ffmpeg';
 }
 async function downloadDrive(token, fileId, dest) {
@@ -321,10 +324,13 @@ async function whisperSegments(buf, name) {
   const r = await global.fetch(process.env.STT_URL || 'https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: form });
   if (!r.ok) throw new Error('Whisper: HTTP ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 160));
   const d = await r.json();
-  return Array.isArray(d.segments) && d.segments.length ? d.segments.map(x => ({ start: x.start, text: x.text })) : [{ start: 0, text: d.text || '' }];
+  return Array.isArray(d.segments) && d.segments.length ? d.segments.map(x => ({ start: x.start, end: x.end, text: x.text })) : [{ start: 0, end: 0, text: d.text || '' }];
 }
 // Расшифровать файл записи. startIso — начало записи (для меток времени по Казахстану).
-async function transcribeRecording(token, fileId, startIso, tag) {
+// marks — кто когда говорил по данным самого Meet [{s,e,who}] (мс): Google по-русски пишет
+// текст неверно, но говорящих и время различает точно. Каждой фразе Whisper ставим того,
+// чья реплика в Meet больше всего перекрывается с ней по времени.
+async function transcribeRecording(token, fileId, startIso, tag, marks) {
   const fs = require('fs'), path = require('path'), os = require('os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'meet-' + tag + '-'));
   try {
@@ -335,16 +341,60 @@ async function transcribeRecording(token, fileId, startIso, tag) {
     fs.unlinkSync(src);
     const parts = fs.readdirSync(dir).filter(f => /^part\d+\.mp3$/.test(f)).sort();
     if (!parts.length) throw new Error('в записи нет звука');
-    const t0 = new Date(startIso).getTime(), lines = [];
+    const t0 = new Date(startIso).getTime(), segs = [];
     for (let i = 0; i < parts.length; i++) {
-      const segs = await whisperSegments(fs.readFileSync(path.join(dir, parts[i])), parts[i]);
-      for (const sg of segs) {
+      const got = await whisperSegments(fs.readFileSync(path.join(dir, parts[i])), parts[i]);
+      for (const sg of got) {
         const tx = String(sg.text || '').trim(); if (!tx) continue;
-        lines.push(`[${hmKz(new Date(t0 + (i * SEG_SEC + (sg.start || 0)) * 1000).toISOString())}] ${tx}`);
+        const a = t0 + (i * SEG_SEC + (sg.start || 0)) * 1000, b = t0 + (i * SEG_SEC + (sg.end || sg.start || 0)) * 1000;
+        segs.push({ s: a, e: Math.max(b, a + 500), text: tx });
       }
     }
-    return lines.join('\n');
+    return labelSegments(segs, marks || []);
   } finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {} }
+}
+function whoFor(seg, marks) {
+  let best = null, bestOv = 0;
+  for (const m of marks) {
+    const ov = Math.min(seg.e, m.e) - Math.max(seg.s, m.s);
+    if (ov > bestOv) { bestOv = ov; best = m.who; }
+  }
+  if (best) return best;
+  // Нет перекрытия — ближайшая реплика не дальше 4 с.
+  let near = null, d0 = 4000;
+  for (const m of marks) { const d = Math.min(Math.abs(seg.s - m.e), Math.abs(m.s - seg.e)); if (d < d0) { d0 = d; near = m.who; } }
+  return near;
+}
+// Фразы → строки «[ЧЧ:ММ] Имя: текст»; подряд идущие фразы одного человека склеиваем.
+function labelSegments(segs, marks) {
+  const out = [];
+  for (const sg of segs) {
+    const who = marks.length ? (whoFor(sg, marks) || 'Участник') : null;
+    const last = out[out.length - 1];
+    if (last && last.who === who && sg.s - last.e < 15000) { last.text += ' ' + sg.text; last.e = sg.e; }
+    else out.push({ s: sg.s, e: sg.e, who, text: sg.text });
+  }
+  return out.map(x => `[${hmKz(new Date(x.s).toISOString())}] ${x.who ? x.who + ': ' : ''}${x.text}`).join('\n');
+}
+// Кто когда говорил — из расшифровки Meet (её текст по-русски не используем).
+async function speakerMarks(token, recName, who) {
+  const trs = await pageAll(token, `${MEET}/${recName}/transcripts`, 'transcripts', 20).catch(() => []);
+  const marks = []; let pending = false;
+  for (const tr of trs) {
+    if (tr.state !== 'FILE_GENERATED') { pending = true; continue; }
+    const ent = await pageAll(token, `${MEET}/${tr.name}/entries`, 'transcriptEntries', 20000).catch(() => []);
+    for (const x of ent) {
+      const a = new Date(x.startTime).getTime(), b = new Date(x.endTime || x.startTime).getTime();
+      if (a) marks.push({ s: a, e: Math.max(b, a + 500), who: who.get(x.participant) || 'Участник' });
+    }
+  }
+  return { marks, pending, any: trs.length > 0 };
+}
+async function participantsMap(token, recName) {
+  const who = new Map();
+  const ppl = await pageAll(token, `${MEET}/${recName}/participants`, 'participants', 500).catch(() => []);
+  for (const p of ppl) who.set(p.name, (p.signedinUser && p.signedinUser.displayName) || (p.anonymousUser && p.anonymousUser.displayName) || (p.phoneUser && p.phoneUser.displayName) || 'Участник');
+  return who;
 }
 
 // Собрать расшифровку встречи. null — ещё не готова; { none:true } — её не будет.
@@ -363,44 +413,53 @@ async function fetchTranscript(m, opts) {
   if (mine.some(r => !r.endTime)) return null;                      // ещё идёт
   const parts = [], who = new Map();
   let recordingUri = null, docUri = null, any = false, pending = false, source = null;
+  let named = false;
   for (const rec of mine) {
-    const ppl = await pageAll(t.token, `${MEET}/${rec.name}/participants`, 'participants', 500).catch(() => []);
-    for (const p of ppl) who.set(p.name, (p.signedinUser && p.signedinUser.displayName) || (p.anonymousUser && p.anonymousUser.displayName) || (p.phoneUser && p.phoneUser.displayName) || 'Участник');
+    const w = await participantsMap(t.token, rec.name);
+    for (const v of w.values()) who.set(v, v);
     const recs2 = await pageAll(t.token, `${MEET}/${rec.name}/recordings`, 'recordings', 20).catch(() => []);
     const rf = recs2.find(x => x.driveDestination && x.driveDestination.exportUri);
     if (rf) recordingUri = rf.driveDestination.exportUri;
-    // 1) Встроенная расшифровка Google Meet — с именами говорящих.
-    let gotGoogle = false;
+    const tl = await pageAll(t.token, `${MEET}/${rec.name}/transcripts`, 'transcripts', 1).catch(() => []);
+    if (tl[0] && tl[0].docsDestination && tl[0].docsDestination.exportUri) docUri = tl[0].docsDestination.exportUri;
+    // 1) Только Meet (английские встречи): его текст и говорящие.
     if (google) {
       const trs = await pageAll(t.token, `${MEET}/${rec.name}/transcripts`, 'transcripts', 20).catch(() => []);
+      let got = false;
       for (const tr of trs) {
         if (tr.state !== 'FILE_GENERATED') { pending = true; continue; }
-        if (tr.docsDestination && tr.docsDestination.exportUri) docUri = tr.docsDestination.exportUri;
         const ent = await pageAll(t.token, `${MEET}/${tr.name}/entries`, 'transcriptEntries', 20000);
         for (const x of ent) {
           const tx = String(x.text || '').trim(); if (!tx) continue;
-          any = true; gotGoogle = true;
-          parts.push(`[${hmKz(x.startTime)}] ${who.get(x.participant) || 'Участник'}: ${tx}`);
+          any = true; got = true;
+          parts.push(`[${hmKz(x.startTime)}] ${w.get(x.participant) || 'Участник'}: ${tx}`);
         }
       }
-      if (gotGoogle) { source = 'google'; continue; }
-      if (pending) continue;                       // расшифровка Google ещё готовится — ждём её
+      if (got) { source = 'google'; named = true; continue; }
+      if (pending) continue;
     }
-    // 2) Запасной путь — сами расшифровываем запись (Whisper).
+    // 2) Whisper по записи; говорящие — из расшифровки Meet (если она велась).
     if (sttOn() && recs2.length) {
       if (recs2.some(x => x.state !== 'FILE_GENERATED')) { pending = true; continue; }
+      let marks = [];
+      if (trMode() !== 'whisper' || (opts && opts.via === 'whisper')) {
+        const sm = await speakerMarks(t.token, rec.name, w);
+        // Расшифровка Meet ещё готовится — ждём её до 40 мин после конца, потом идём без имён.
+        if (sm.pending && Date.now() - new Date(rec.endTime).getTime() < 40 * 60e3) { pending = true; continue; }
+        marks = sm.marks;
+      }
       for (const rc of recs2) {
         const fid = rc.driveDestination && rc.driveDestination.file;
         if (!fid) continue;
-        const txt = await transcribeRecording(t.token, fid, rc.startTime || rec.startTime, m.id);
-        if (txt) { any = true; parts.push(txt); source = 'whisper'; }
+        const txt = await transcribeRecording(t.token, fid, rc.startTime || rec.startTime, m.id, marks);
+        if (txt) { any = true; parts.push(txt); source = marks.length ? 'hybrid' : 'whisper'; if (marks.length) named = true; }
       }
     }
   }
   if (pending && !any) return null;
   if (!any) return { none: true, why: 'в Meet не было ни расшифровки, ни записи (не включены «Расшифровка» / «Запись»)', recordingUri, recs: mine };
   const ms = mine.reduce((a, r) => a + (new Date(r.endTime) - new Date(r.startTime)), 0);
-  return { text: parts.join('\n'), recordingUri, docUri, record: mine[0].name, started: mine[0].startTime, ended: mine[mine.length - 1].endTime, minutes: Math.round(ms / 60000), speakers: [...new Set(who.values())], ownStt: source === 'whisper', source };
+  return { text: parts.join('\n'), recordingUri, docUri, record: mine[0].name, started: mine[0].startTime, ended: mine[mine.length - 1].endTime, minutes: Math.round(ms / 60000), speakers: [...new Set(who.values())], ownStt: !named, source };
 }
 
 const PROTOCOL_SYSTEM = `Ты составляешь протокол рабочей встречи компании ProLabSupport (сервис лабораторного оборудования, Казахстан) по её расшифровке.
@@ -632,11 +691,23 @@ async function runImport(id) {
       await pool.query(`UPDATE ticketsmodule_meetings SET title=$2, start_at=$3, end_at=$4 WHERE id=$1`, [id, nt, m.start_at, m.end_at]);
     }
     await pool.query(`UPDATE ticketsmodule_meetings SET status='processing', error=NULL, updated_at=NOW() WHERE id=$1`, [id]);
-    const text = await transcribeRecording(t.token, m.recording_file, new Date(m.start_at).toISOString(), id);
+    // Говорящие: ищем эту встречу в Meet по времени — если расшифровка Meet велась, будут имена.
+    let marks = [], speakers = [];
+    try {
+      const a = new Date(new Date(m.start_at).getTime() - 20 * 60e3).toISOString(), b = new Date(new Date(m.start_at).getTime() + 20 * 60e3).toISOString();
+      const recs = await pageAll(t.token, `${MEET}/conferenceRecords?filter=${encodeURIComponent(`start_time>="${a}" AND start_time<="${b}"`)}`, 'conferenceRecords', 20);
+      const rec = recs.sort((x, y) => Math.abs(new Date(x.startTime) - new Date(m.start_at)) - Math.abs(new Date(y.startTime) - new Date(m.start_at)))[0];
+      if (rec) {
+        const w = await participantsMap(t.token, rec.name);
+        speakers = [...new Set(w.values())];
+        marks = (await speakerMarks(t.token, rec.name, w)).marks;
+      }
+    } catch (e) { console.warn('meet import marks', id, e.message); }
+    const text = await transcribeRecording(t.token, m.recording_file, new Date(m.start_at).toISOString(), id, marks);
     if (!text) throw new Error('в записи не распознано речи');
     await pool.query(`UPDATE ticketsmodule_meetings SET transcript=$2, updated_at=NOW() WHERE id=$1`, [id, text]);
     const minutes = Math.max(1, Math.round((new Date(m.end_at) - new Date(m.start_at)) / 60000));
-    const p = await buildProtocol(m, { text, minutes, started: new Date(m.start_at).toISOString(), ended: new Date(m.end_at).toISOString(), speakers: [], ownStt: true, source: 'whisper' });
+    const p = await buildProtocol(m, { text, minutes, started: new Date(m.start_at).toISOString(), ended: new Date(m.end_at).toISOString(), speakers, ownStt: !marks.length, source: marks.length ? 'hybrid' : 'whisper' });
     await pool.query(`UPDATE ticketsmodule_meetings SET protocol=$2::jsonb, status='protocol_ready', error=NULL, updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(p)]);
     const sent = await deliver(await get(id), p);
     await pool.query(`UPDATE ticketsmodule_meetings SET sent=$2::jsonb, drive_file_id=COALESCE($3, drive_file_id), updated_at=NOW() WHERE id=$1`, [id, JSON.stringify(sent), sent.driveFileId]);
