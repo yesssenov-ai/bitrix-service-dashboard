@@ -551,7 +551,7 @@ async function reprocess(user, id, via) {
     runImport(m.id).catch(() => {});
     return { ok: true, result: 'started' };
   }
-  const had = m.protocol ? m.status : null;
+  const had = m.protocol ? 'protocol_ready' : null;
   if (via === 'whisper') {
     // Скачать запись и расшифровать — минуты: в фоне, страница протокола обновится сама.
     await pool.query(`UPDATE ticketsmodule_meetings SET status='processing', error=NULL, updated_at=NOW() WHERE id=$1`, [m.id]);
