@@ -14,6 +14,15 @@ const fetch = require('node-fetch');
 const { pool } = require('./auth');
 
 const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+// Встречи Google Meet (meet-lib.js) — подключаются ОТДЕЛЬНО и по желанию, поверх почты
+// (include_granted_scopes): календарь — создать встречу со ссылкой Meet; settings —
+// включить автозапись и расшифровку у встречи, созданной Календарём; readonly —
+// забрать расшифровку после встречи для протокола. Почту эти права не расширяют.
+const MEET_SCOPES = [
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/meetings.space.settings',
+  'https://www.googleapis.com/auth/meetings.space.readonly',
+];
 const COUNT_CAP = 2000;          // дальше это уже выгрузка ящика, а не ответ
 const BODY_CAP = 12000;          // в модель — не больше; ответ почти всегда в начале письма
 const BASE_URL = () => String(process.env.PUBLIC_URL || process.env.DASH_URL || 'https://nms.prolabsupport.kz').replace(/\/+$/, '');
@@ -31,6 +40,7 @@ function ensure() {
       id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, email VARCHAR(200) NOT NULL,
       token_enc TEXT NOT NULL, digest_at TIME, digest_sent DATE, revoked_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ DEFAULT NOW(), UNIQUE (user_id, email))`)
+    .then(() => pool.query(`ALTER TABLE ticketsmodule_user_google ADD COLUMN IF NOT EXISTS scopes TEXT`))
     // Личные правила почты сотрудника (задаёт сам, в т.ч. через бота): по пользователю,
     // а не по ящику — переживают переподключение. skip_groups — адреса групп (sales@…),
     // письма которых, если сотрудник сам не в To/Cc, НЕ ждут его ответа; notes — его
@@ -124,11 +134,13 @@ function unseal(b64) {
 }
 
 // ── OAuth ────────────────────────────────────────────────────────────────────
-function authUrl(user) {
+function authUrl(user, opts) {
+  const meet = !!(opts && opts.meet);
   const q = new URLSearchParams({
     client_id: process.env.GOOGLE_CLIENT_ID, redirect_uri: REDIRECT(), response_type: 'code',
-    scope: SCOPE, access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false',
-    state: signState({ uid: user.id, at: Date.now(), n: crypto.randomBytes(6).toString('hex') }),
+    scope: meet ? [SCOPE].concat(MEET_SCOPES).join(' ') : SCOPE, access_type: 'offline', prompt: 'consent',
+    include_granted_scopes: meet ? 'true' : 'false',
+    state: signState({ uid: user.id, at: Date.now(), n: crypto.randomBytes(6).toString('hex'), ...(meet ? { meet: 1 } : {}) }),
   });
   return 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString();
 }
@@ -156,10 +168,12 @@ async function finishConnect(user, code, state) {
   const email = String(prof.emailAddress || '').toLowerCase();
   if (!email) throw new Error('Не удалось узнать адрес ящика');
   // Новому ящику — сводка по умолчанию в 09:00 по будням (меняется/выключается в профиле).
-  await pool.query(`INSERT INTO ticketsmodule_user_google (user_id, email, token_enc, digest_at) VALUES ($1,$2,$3,'09:00')
-    ON CONFLICT (user_id, email) DO UPDATE SET token_enc=$3, revoked_at=NULL`, [user.id, email, seal(d.refresh_token)]);
+  if (st.meet && !MEET_SCOPES.every(x => String(d.scope || '').includes(x)))
+    throw new Error('Google выдал не все разрешения для встреч — при подключении оставьте отмеченными Календарь и Google Meet');
+  await pool.query(`INSERT INTO ticketsmodule_user_google (user_id, email, token_enc, digest_at, scopes) VALUES ($1,$2,$3,'09:00',$4)
+    ON CONFLICT (user_id, email) DO UPDATE SET token_enc=$3, revoked_at=NULL, scopes=$4`, [user.id, email, seal(d.refresh_token), String(d.scope || '')]);
   _access.delete(user.id);
-  return { email };
+  return { email, meet: !!st.meet };
 }
 
 // ── Доступ к ящику ───────────────────────────────────────────────────────────
@@ -303,9 +317,10 @@ async function mailRead(user, id) {
 
 async function status(userId) {
   await ensure();
-  const r = await pool.query(`SELECT email, created_at, revoked_at FROM ticketsmodule_user_google WHERE user_id=$1 ORDER BY created_at DESC`, [userId]);
+  const r = await pool.query(`SELECT email, created_at, revoked_at, scopes FROM ticketsmodule_user_google WHERE user_id=$1 ORDER BY created_at DESC`, [userId]);
   const live = r.rows.find(x => !x.revoked_at);
-  return { configured: configured(), connected: !!live, email: live ? live.email : null, since: live ? live.created_at : null, revoked: !live && r.rows.length > 0 };
+  const meet = !!(live && MEET_SCOPES.every(x => String(live.scopes || '').includes(x)));
+  return { configured: configured(), connected: !!live, email: live ? live.email : null, since: live ? live.created_at : null, revoked: !live && r.rows.length > 0, meet };
 }
 
 async function disconnect(userId) {
@@ -346,4 +361,4 @@ async function threadMeta(token, threadId) {
   return gfetch(token, '/users/me/threads/' + threadId, [['format', 'metadata'], ['metadataHeaders', 'From'], ['metadataHeaders', 'To'], ['metadataHeaders', 'Cc'], ['fields', 'id,messages(id,labelIds,internalDate,payload/headers)']]);
 }
 
-module.exports = { getPrefs, setPref, addressing, REDIRECT, tokenCall, accessToken, listIds, headersOf, threadMeta, configured, ensure, authUrl, finishConnect, status, disconnect, mailCount, mailFind, mailRead, signState, readState, seal, unseal, stripHtml, walk };
+module.exports = { MEET_SCOPES, getPrefs, setPref, addressing, REDIRECT, tokenCall, accessToken, listIds, headersOf, threadMeta, configured, ensure, authUrl, finishConnect, status, disconnect, mailCount, mailFind, mailRead, signState, readState, seal, unseal, stripHtml, walk };

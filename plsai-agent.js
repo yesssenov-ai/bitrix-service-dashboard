@@ -1034,4 +1034,4 @@ async function listAvailableModels() {
   } catch (e) { return { ok: false, error: e.message }; }
 }
 
-module.exports = { precheck, relationsOf, isBlockedTable, checkReadonlyRole, buildSystem, nowKz, runAgent, allowedTablesFor, ownerScopeBids, guardedSelect, buildCtx, exportAgentTable, voteExample, TABLE_META, agentModelInfo, listAvailableModels };
+module.exports = { callModel, precheck, relationsOf, isBlockedTable, checkReadonlyRole, buildSystem, nowKz, runAgent, allowedTablesFor, ownerScopeBids, guardedSelect, buildCtx, exportAgentTable, voteExample, TABLE_META, agentModelInfo, listAvailableModels };

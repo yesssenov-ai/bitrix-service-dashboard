@@ -15,7 +15,8 @@ const back = (res, status, msg) => res.redirect('/account.html?google=' + encode
 router.get('/connect', requirePageAuth(), (req, res) => {
   if (req.user._imp) return back(res, 'error', 'В режиме «вход от имени» почту подключать нельзя');
   if (!gmail.configured()) return back(res, 'error', 'Подключение почты Google ещё не настроено администратором');
-  res.redirect(gmail.authUrl(req.user));
+  // ?meet=1 — добавить разрешения для встреч Google Meet (календарь, автозапись, расшифровка).
+  res.redirect(gmail.authUrl(req.user, { meet: req.query.meet === '1' }));
 });
 
 // Google Диск ЦУП — подключает суперадмин, выбирая в Google техническую учётку (bitrix@prolabsupport.kz).
@@ -55,9 +56,11 @@ router.get('/finish', requirePageAuth(), async (req, res) => {
   }
   try {
     const r = await gmail.finishConnect(req.user, String(req.query.code), String(req.query.state));
-    try { await auditLog(req.user.id, req.user.username, 'GOOGLE_MAIL_CONNECTED', null, { email: r.email }, req.ip, req.headers['user-agent']); } catch (e) {}
+    try { await auditLog(req.user.id, req.user.username, r.meet ? 'GOOGLE_MEET_CONNECTED' : 'GOOGLE_MAIL_CONNECTED', null, { email: r.email }, req.ip, req.headers['user-agent']); } catch (e) {}
+    if (r.meet) return res.redirect('/calendar.html?meet=ready');
     back(res, 'ok', r.email);
   } catch (e) {
+    if (st && st.meet) return res.redirect('/calendar.html?meet=error&msg=' + encodeURIComponent(String(e.message).slice(0, 200)));
     back(res, 'error', e.message);
   }
 });

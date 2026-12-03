@@ -38,6 +38,8 @@ const MODULES = {
   'Тренинг-центр': { codes: TC_CODES },
   'МЛК':           { codes: ['KP'] },
   'База знаний':   { public: true },
+  // Протоколы встреч Google Meet: в ЦУП их видят участники; на Диске через бота — только админы.
+  'Встречи':       { codes: [] },
 };
 
 const gm = () => require('./gmail-lib');

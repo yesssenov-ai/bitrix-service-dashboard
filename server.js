@@ -213,6 +213,7 @@ app.get('/stats.html', requireModule('STATS'), (_, res) => res.sendFile(path.joi
 app.get('/contracts.html', requireModule('CONTR'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'contracts.html')));
 app.get('/plansales.html', requireModule('SALE'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'plansales.html')));
 app.get('/nct.html', requireModule('NKT'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'nct.html')));
+app.get('/meet.html', requirePageAuth(), (_, res) => res.sendFile(path.join(__dirname, 'public', 'meet.html')));
 app.get('/kam.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam.html')));
 app.get('/projects.html', requireModule('PROJ'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'projects.html')));
 app.get('/logistics.html', requireModule('LOG'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics.html')));
@@ -254,6 +255,7 @@ app.use('/api/plansales', require('./routes/plansales-routes').router);
 app.use('/api/nct', require('./routes/nct-routes').router);
 app.use('/api/projects', require('./routes/projects-routes').router);
 app.use('/api/kam', require('./routes/kam-routes').router);
+app.use('/api/meet', require('./routes/meet-routes').router);
 app.use('/api/feedback', require('./routes/feedback-routes').router);
 app.use('/api/myday', require('./routes/myday-routes').router);
 app.use('/api/search', require('./routes/search-routes').router);
@@ -1086,6 +1088,8 @@ initDB().then(() => {
       require('./mail-digest').tick().catch(e => console.error('mail digest error:', e.message));
       // Плановые запросы ProLab AI («каждое утро присылай …») — тот же цикл.
       require('./plsai-schedules').tick().catch(e => console.error('plsai schedules error:', e.message));
+      // Встречи Google Meet: после конца встречи — расшифровка → протокол участникам.
+      require('./meet-lib').tick().catch(e => console.error('meet tick error:', e.message));
     }, 5 * 60 * 1000);
 
     // Автосинхронизация Компаний из Bitrix — КАЖДЫЙ день в 03:00 UTC (08:00 Алматы).

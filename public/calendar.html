@@ -159,6 +159,40 @@ button{font-family:inherit;cursor:pointer}
 .wev small{display:block;font-weight:400;opacity:.85;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wev:hover,.rev:hover{filter:brightness(1.07)}
 .wev.short small,.rev.short small{display:none}
+/* встречи Google Meet: светлая плитка, синяя кромка; протокол готов — зелёная */
+.wev.gm,.aev.gm .bar-c{}
+.wev.gm{background:color-mix(in srgb,#1a73e8 10%,var(--surface))!important;color:#123a73;border-left-color:#1a73e8}
+.wev.gm.done{background:color-mix(in srgb,#2e9e5e 10%,var(--surface))!important;color:#1c5a37;border-left-color:#2e9e5e}
+:root[data-theme="dark"] .wev.gm{color:#bcd3f7}:root[data-theme="dark"] .wev.gm.done{color:#a9dcbf}
+.gi{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block}
+.pop .row .gi{margin-top:1px}
+.wev.gm .bt{display:block!important;white-space:nowrap!important;-webkit-line-clamp:unset!important}
+.wev .gi{display:inline-block;width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-1.5px;margin-right:3px}
+.recdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#d93025;margin-right:3px;vertical-align:1px}
+/* окно встречи */
+#meetOv .pop{max-width:560px}
+.mt-f{margin-bottom:11px}.mt-f>label{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin-bottom:5px}
+.mt-in{width:100%;box-sizing:border-box;height:32px;border:1px solid var(--line-2);border-radius:7px;padding:0 10px;font:12.5px var(--f-ui,inherit);color:var(--text);background:var(--surface)}
+.mt-row{display:grid;grid-template-columns:1.3fr .8fr .8fr;gap:8px}
+.mt-chips{display:flex;flex-wrap:wrap;gap:5px;min-height:32px;border:1px solid var(--line-2);border-radius:7px;padding:4px 6px;align-items:center;position:relative;box-sizing:border-box}
+.mt-chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 4px 0 8px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);font-size:11.5px}
+.mt-chip .ext{color:var(--text-3);font-size:10.5px}.mt-chip button{border:0;background:none;color:var(--text-3);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
+.mt-chips input{flex:1;min-width:140px;border:0;outline:0;font:12.5px inherit;background:transparent;color:var(--text);height:22px}
+.mt-sug{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px rgba(16,22,36,.14);max-height:200px;overflow:auto;z-index:5;display:none}
+.mt-sug div{padding:7px 10px;font-size:12.5px;cursor:pointer}.mt-sug div:hover,.mt-sug div.on{background:var(--surface-2)}
+.mt-opts{border:1px solid var(--line);border-radius:9px;margin:4px 0 4px}
+.mt-opt{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12.5px;cursor:pointer}
+.mt-opt:last-child{border-bottom:0}.mt-opt .t{flex:1}.mt-opt small{display:block;color:var(--text-3);font-size:11px;margin-top:1px}
+.mt-opt .gi{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--text-3)}
+.mt-sw{width:28px;height:16px;border-radius:8px;background:var(--line-2);position:relative;flex:none;transition:.15s}.mt-sw::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:.15s}
+.mt-opt.on .mt-sw{background:var(--accent)}.mt-opt.on .mt-sw::after{left:14px}
+.mt-foot{display:flex;align-items:center;gap:8px;margin:12px -18px -16px;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 14px 14px}
+.mt-foot .note{font-size:11px;color:var(--text-3);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-warn{font-size:11.5px;color:var(--text-2);background:color-mix(in srgb,#c99400 10%,var(--surface));border:1px solid color-mix(in srgb,#c99400 30%,var(--surface));border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45}
+.mt-btn{height:30px;padding:0 13px;border-radius:7px;font:600 12px inherit;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+.mt-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.mt-btn:disabled{opacity:.6;cursor:default}
+.mt-btn .gi{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mt-link{color:#1a73e8;font-family:var(--f-mono,monospace);font-size:11.5px;text-decoration:none}
 .wev:not(.short) .bt,.rev:not(.short) .bt{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 
 /* popover / модалки */
@@ -321,6 +355,7 @@ svg{display:block}
         <button data-rv="week">Неделя</button>
         <button data-rv="month">Месяц</button>
       </div>
+      <button id="meetBtn" class="mt-btn" onclick="openMeetNew()" title="Встреча Google Meet с записью и протоколом"><svg class="gi" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></svg>Встреча Meet</button>
       <button id="bookBtn" style="display:none;border:0;background:var(--accent);color:#fff;font-size:13px;font-weight:700;padding:9px 15px;border-radius:10px;font-family:inherit">Забронировать</button>
       <button class="gear" id="gearBtn" title="Цвета событий (для админа)" style="display:none">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
@@ -332,6 +367,7 @@ svg{display:block}
 
 <div class="pop-ov" id="popOv"><div class="pop" id="pop"></div></div>
 <div class="pop-ov" id="editOv"><div class="pop" id="editModal" style="max-width:440px"></div></div>
+<div class="pop-ov" id="meetOv"><div class="pop" id="meetModal"></div></div>
 <div class="pop-ov" id="bookOv"><div class="pop" id="bookModal" style="max-width:420px"></div></div>
 <div class="pop-ov" id="colorOv"><div class="pop" style="max-width:384px">
   <div class="ph"><div class="cc" style="background:var(--accent)"></div><h3>Цвета событий</h3><button class="x" onclick="closeColors()">×</button></div>
@@ -344,10 +380,10 @@ const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
 const WD_FULL=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MONN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const CNAME={meet:'Встречи',task:'Задачи и дела',trip:'Командировки',vac:'Отпуска',bd:'Дни рождения',agent:'От агента ЦУП'};
-const TAG={meet:'Встреча',task:'Задача',trip:'Командировка',vac:'Отпуск',sick:'Больничный',bd:'День рождения',agent:'Агент ЦУП',imp:'Важное'};
-const FILTER_CATS=['meet','task','trip','vac','bd','agent'];
-let CATC={meet:'#2f6bed',task:'#7a4ecc',trip:'#0ea5a4',vac:'#16a37a',bd:'#e0569b',agent:'#d9821a',sick:'#e8821f',imp:'#e5484d'};
+const CNAME={gmeet:'Google Meet',meet:'Встречи',task:'Задачи и дела',trip:'Командировки',vac:'Отпуска',bd:'Дни рождения',agent:'От агента ЦУП'};
+const TAG={gmeet:'Google Meet',meet:'Встреча',task:'Задача',trip:'Командировка',vac:'Отпуск',sick:'Больничный',bd:'День рождения',agent:'Агент ЦУП',imp:'Важное'};
+const FILTER_CATS=['gmeet','meet','task','trip','vac','bd','agent'];
+let CATC={gmeet:'#1a73e8',meet:'#2f6bed',task:'#7a4ecc',trip:'#0ea5a4',vac:'#16a37a',bd:'#e0569b',agent:'#d9821a',sick:'#e8821f',imp:'#e5484d'};
 let ME=null, ADMIN=false;
 let VIEW='agenda', SCOPE='company', ROOMVIEW='day';
 let CUR=new Date(); CUR.setHours(0,0,0,0);
@@ -421,10 +457,12 @@ async function loadEvents(){
   if(SCOPE==='rooms')return loadRooms();
   const [from,to]=range();const seq=++loadSeq;
   document.getElementById('loading').classList.add('on');
-  const d=await api('GET',`/events?from=${from}&to=${to}&scope=${SCOPE}`);
+  const [d,mt]=await Promise.all([api('GET',`/events?from=${from}&to=${to}&scope=${SCOPE}`),meetApi('GET',`?from=${from}&to=${to}`).catch(()=>null)]);
   if(seq!==loadSeq)return;
   document.getElementById('loading').classList.remove('on');
   if(d&&d.ok){EVENTS=d.events||[];if(d.colors)CATC=Object.assign({},CATC,d.colors);}
+  MEETS=(mt&&mt.ok&&mt.meetings)||[];
+  EVENTS=EVENTS.concat(MEETS.map(meetToEv));
   render();miniMonth();
 }
 async function loadRooms(){
@@ -557,7 +595,7 @@ function renderWeek(){
   for(let hr=8;hr<=19;hr++)h+=`<div class="h">${hr}:00</div>`;
   h+='</div>';
   days.forEach(dt=>{const d=iso(dt);h+='<div class="wkcol">';for(let hr=8;hr<=19;hr++)h+='<div class="slot"></div>';
-    EVENTS.forEach(ev=>{if(!visible(ev)||asBar(ev)||ev.start.slice(0,10)!==d)return;const[sh,sm]=timeOf(ev.start).split(':').map(Number);const[eh,em]=(timeOf(ev.end)||timeOf(ev.start)).split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(17,((eh*60+em)-(sh*60+sm))/60*48-2);const c=catColor(ev.category);h+=`<div class="wev" data-ev="${ev.id}" style="top:${top}px;height:${hgt}px;background:${c}">${esc(ev.title)}<small>${timeOf(ev.start)}–${timeOf(ev.end)||''}</small></div>`});
+    EVENTS.forEach(ev=>{if(!visible(ev)||asBar(ev)||ev.start.slice(0,10)!==d)return;const[sh,sm]=timeOf(ev.start).split(':').map(Number);const[eh,em]=(timeOf(ev.end)||timeOf(ev.start)).split(':').map(Number);const top=((sh-8)*60+sm)/60*48,hgt=Math.max(17,((eh*60+em)-(sh*60+sm))/60*48-2);const c=catColor(ev.category);h+=ev.source==='gmeet'?meetTile(ev,top,hgt):`<div class="wev${hgt<34?' short':''}" data-ev="${ev.id}" title="${esc(timeOf(ev.start)+'–'+(timeOf(ev.end)||'')+' '+ev.title)}" style="top:${top}px;height:${hgt}px;background:${c}"><span class="bt"><b>${timeOf(ev.start)}</b>${esc(ev.title)}</span><small>${timeOf(ev.start)}–${timeOf(ev.end)||''}</small></div>`});
     h+='</div>';});
   return h+'</div>';
 }
@@ -628,6 +666,7 @@ function renderCatList(){
 function findEv(id){return EVENTS.find(e=>e.id===id)}
 function openEvent(id){
   const ev=findEv(id);if(!ev)return;
+  if(ev.source==='gmeet'){openMeetCard(ev.mid);return;}
   if(ev.source==='calendar'&&ev.editable){openEdit(ev);return;}
   const c=catColor(ev.category),a=evStart(ev),b=evEnd(ev);
   const when=(ev.end&&ev.end.slice(0,10)!==ev.start.slice(0,10))?`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}`:`${WD_FULL[(a.getDay()+6)%7]}, ${a.getDate()} ${MON[a.getMonth()]}`;
@@ -693,6 +732,95 @@ async function delEvent(){
   const d=await api('DELETE','/events/'+EDIT.id);
   if(d&&d.ok){closeEdit();toast('Удалено');loadEvents();}else toast('Не удалось удалить');
 }
+
+
+/* ══ Встречи Google Meet (meet-lib): назначение, карточка, протокол ══ */
+let MEETS=[], MT=null, MPEOPLE=null, MSTATUS=null;
+const GI={video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/>',rec:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',task:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/>',door:'<path d="M4 21h16M6 21V4h12v17M14 12h.01"/>'};
+const gi=(n,st)=>`<svg class="gi" viewBox="0 0 24 24"${st?` style="${st}"`:''}>${GI[n]}</svg>`;
+async function meetApi(method,path,body){const r=await fetch('/api/meet'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});if(r.status===401){location.href='/login.html';return null;}return r.json().catch(()=>({ok:false,error:'Ошибка сети'}));}
+function locStr(d){return iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())}
+function meetToEv(m){const s=new Date(m.startRaw),e=new Date(m.endRaw);return {id:'gm:'+m.id,mid:m.id,source:'gmeet',category:'gmeet',title:m.title,start:locStr(s),end:locStr(e),location:m.room||'',m};}
+function meetTile(ev,top,hgt){const m=ev.m,done=m.hasProtocol;const sub=done?`Протокол готов${m.tasks?' · '+m.tasks+' задач':''}`:`${m.record?'<span class="recdot"></span>запись · ':''}${m.room?esc(m.room)+' · ':''}${(m.attendees||[]).length} участн.`;
+  return `<div class="wev gm${done?' done':''}${hgt<34?' short':''}" data-ev="${ev.id}" title="${esc(timeOf(ev.start)+'–'+timeOf(ev.end)+' '+m.title)}" style="top:${top}px;height:${hgt}px"><span class="bt">${gi(done?'doc':'video')}<b>${timeOf(ev.start)}</b>${esc(m.title)}</span><small>${sub}</small></div>`;}
+
+async function openMeetNew(pre){
+  MT={title:'',date:iso(CUR),from:'',to:'',people:[],guests:[],roomId:'',record:true,protocol:true,autotasks:false,note:''};
+  const n=new Date();n.setMinutes(n.getMinutes()<30?30:60,0,0);if(iso(CUR)!==todayIso())n.setHours(10,0,0,0);
+  MT.from=pad(n.getHours())+':'+pad(n.getMinutes());const e2=new Date(n.getTime()+3600e3);MT.to=pad(e2.getHours())+':'+pad(e2.getMinutes());
+  if(pre)Object.assign(MT,pre);
+  document.getElementById('meetModal').innerHTML='<div class="pb" style="padding:30px;color:var(--text-3);font-size:12.5px">Загрузка…</div>';document.getElementById('meetOv').classList.add('on');
+  const [st,pp,rr]=await Promise.all([meetApi('GET','/status'),MPEOPLE?null:meetApi('GET','/people'),ROOMS.length?null:api('GET','/rooms?from='+todayIso()+'&to='+todayIso())]);
+  MSTATUS=st||{};if(pp&&pp.ok)MPEOPLE=pp.people;if(rr&&rr.ok)ROOMS=rr.rooms||[];
+  renderMeetNew();
+}
+function closeMeet(){document.getElementById('meetOv').classList.remove('on')}
+function renderMeetNew(){
+  const st=MSTATUS||{};const ready=st.connected&&st.meet;
+  const chips=MT.people.map(b=>{const p=(MPEOPLE||[]).find(x=>x.bid===b);return `<span class="mt-chip">${esc(p?p.name:'#'+b)}${p&&!p.hasEmail?'<span class="ext">нет почты</span>':''}<button onclick="mtDel('p',${b})">×</button></span>`}).join('')+
+    MT.guests.map((g,i)=>`<span class="mt-chip">${esc(g)}${/@prolabsupport\.kz$/i.test(g)?'':'<span class="ext">внешний</span>'}<button onclick="mtDel('g',${i})">×</button></span>`).join('');
+  const opt=(k,icon,t,sub,st2)=>`<div class="mt-opt ${MT[k]?'on':''}" onclick="MT.${k}=!MT.${k};renderMeetNew()">${gi(icon,st2)}<div class="t">${t}<small>${sub}</small></div><span class="mt-sw"></span></div>`;
+  let h=`<div class="ph"><div class="cc" style="background:#1a73e8"></div><h3>Новая встреча Google Meet</h3><button class="x" onclick="closeMeet()">×</button></div><div class="pb">`;
+  if(!st.configured)h+=`<div class="mt-warn">Google ещё не настроен администратором ЦУП.</div>`;
+  else if(!ready)h+=`<div class="mt-warn">Встречи создаются от вашего аккаунта Google. Подключите его один раз — Google спросит разрешения на календарь и Google Meet (почта, если подключена, продолжит работать).<div style="margin-top:8px"><a class="mt-btn pri" href="/google/connect?meet=1">${gi('video')}Подключить Google</a></div></div>`;
+  h+=`<div class="mt-f"><label>Тема</label><input class="mt-in" id="mtTitle" value="${esc(MT.title)}" placeholder="Например: Планёрка по проекту KAZ Minerals" oninput="MT.title=this.value"></div>`;
+  h+=`<div class="mt-f"><label>Когда</label><div class="mt-row"><input class="mt-in" type="date" value="${MT.date}" onchange="MT.date=this.value;mtRoomHint()"><input class="mt-in" type="time" value="${MT.from}" onchange="mtShift(this.value)"><input class="mt-in" type="time" value="${MT.to}" onchange="MT.to=this.value;mtRoomHint()"></div></div>`;
+  h+=`<div class="mt-f"><label>Участники</label><div class="mt-chips" id="mtChips">${chips}<input id="mtPIn" placeholder="${MT.people.length||MT.guests.length?'Добавить…':'Сотрудник или e-mail'}" oninput="mtSug(this.value)" onkeydown="mtKey(event)" onblur="setTimeout(()=>{const s=document.getElementById('mtSug');if(s)s.style.display='none'},150)"><div class="mt-sug" id="mtSug"></div></div></div>`;
+  const ro=ROOMS.map(r=>`<option value="${r.rid||r.id}" ${String(MT.roomId)===String(r.rid||r.id)?'selected':''}>${esc(r.name)}</option>`).join('');
+  h+=`<div class="mt-f"><label>Переговорная</label><select class="mt-in" onchange="MT.roomId=this.value;mtRoomHint()"><option value="">Без переговорной — только онлайн</option>${ro}</select><div id="mtRoomHint" style="font-size:11px;color:var(--text-3);margin-top:4px"></div></div>`;
+  h+=`<div class="mt-opts">${opt('record','rec','Записывать встречу','Запись и расшифровка начнутся автоматически, сохранятся на Диске организатора','color:#d93025')}${opt('protocol','doc','Протокол после встречи','Итоги, решения и задачи — участникам в Telegram и на почту')}${opt('autotasks','task','Задачи из протокола в Битрикс24','Создаются после вашего подтверждения на странице протокола')}</div>`;
+  h+=`<div class="mt-foot"><span class="note">${st.email?'Организатор — вы ('+esc(st.email)+')':'Организатор — вы'}</span><button class="mt-btn" onclick="closeMeet()">Отмена</button><button class="mt-btn pri" id="mtGo" ${ready?'':'disabled'} onclick="saveMeet()">${gi('video')}Создать встречу</button></div></div>`;
+  document.getElementById('meetModal').innerHTML=h;mtRoomHint();
+}
+function mtShift(v){const [h1,m1]=MT.from.split(':').map(Number),[h2,m2]=MT.to.split(':').map(Number);const dur=(h2*60+m2)-(h1*60+m1);MT.from=v;const [a,b]=v.split(':').map(Number);const e=a*60+b+(dur>0?dur:60);MT.to=pad(Math.min(23,Math.floor(e/60)))+':'+pad(e%60);renderMeetNew();}
+function mtDel(k,v){if(k==='p')MT.people=MT.people.filter(x=>x!==v);else MT.guests.splice(v,1);renderMeetNew();document.getElementById('mtPIn').focus();}
+let MSUG=[],MSUGI=0;
+function mtSug(q){const box=document.getElementById('mtSug');q=String(q||'').trim().toLowerCase();if(!q){box.style.display='none';return;}
+  MSUG=(MPEOPLE||[]).filter(p=>!MT.people.includes(p.bid)&&p.name.toLowerCase().includes(q)).slice(0,8);MSUGI=0;
+  const em=/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(q);
+  box.innerHTML=MSUG.map((p,i)=>`<div class="${i===0?'on':''}" onmousedown="mtPick(${p.bid})">${esc(p.name)}</div>`).join('')+(em?`<div onmousedown="mtGuest('${esc(q)}')">Пригласить ${esc(q)}</div>`:'');
+  box.style.display=(MSUG.length||em)?'block':'none';}
+function mtPick(b){MT.people.push(b);renderMeetNew();document.getElementById('mtPIn').focus();}
+function mtGuest(e){if(!MT.guests.includes(e))MT.guests.push(e);renderMeetNew();document.getElementById('mtPIn').focus();}
+function mtKey(e){const v=e.target.value.trim();if(e.key==='Enter'||e.key===','){e.preventDefault();if(MSUG.length)mtPick(MSUG[MSUGI].bid);else if(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v))mtGuest(v.toLowerCase());}
+  else if(e.key==='Backspace'&&!v){if(MT.guests.length)MT.guests.pop();else MT.people.pop();renderMeetNew();document.getElementById('mtPIn').focus();}}
+async function mtRoomHint(){const el=document.getElementById('mtRoomHint');if(!el)return;if(!MT.roomId){el.textContent='';return;}
+  const d=await api('GET','/rooms?from='+MT.date+'&to='+MT.date);if(!d||!d.ok)return;
+  const s=new Date(MT.date+'T'+MT.from),e=new Date(MT.date+'T'+MT.to);const room=(d.rooms||[]).find(r=>String(r.rid||r.id)===String(MT.roomId));
+  const busy=(d.bookings||[]).filter(b=>room&&b.room===room.id&&new Date(b.startRaw)<e&&new Date(b.endRaw)>s);
+  el.innerHTML=busy.length?`<span style="color:var(--bad,#c0392b)">Занята: ${busy.map(b=>{const a=new Date(b.startRaw),z=new Date(b.endRaw);return pad(a.getHours())+':'+pad(a.getMinutes())+'–'+pad(z.getHours())+':'+pad(z.getMinutes())+' «'+esc(b.title)+'»'}).join('; ')}</span>`:`Свободна ${MT.from}–${MT.to}`;}
+async function saveMeet(){
+  if(!MT.title.trim()){toast('Укажите тему встречи');return;}
+  if(!MT.date||!MT.from||!MT.to||MT.to<=MT.from){toast('Проверьте дату и время');return;}
+  const b=document.getElementById('mtGo');b.disabled=true;b.innerHTML='Создаю…';
+  const r=await meetApi('POST','',{title:MT.title.trim(),start:MT.date+'T'+MT.from,end:MT.date+'T'+MT.to,people:MT.people,guests:MT.guests,roomId:MT.roomId||null,record:MT.record,protocol:MT.protocol,autotasks:MT.autotasks});
+  if(r&&r.ok){closeMeet();toast(r.recordNote?r.recordNote:'Встреча создана — приглашения отправлены',r.recordNote?8000:2500);if(r.noMail&&r.noMail.length)setTimeout(()=>toast('Нет почты у: '+r.noMail.join(', ')+' — им придёт только уведомление ЦУП',6000),2600);loadEvents();}
+  else{b.disabled=false;b.innerHTML=gi('video')+'Создать встречу';if(r&&r.needConnect){MSTATUS.meet=false;renderMeetNew();}toast((r&&r.error)||'Не удалось создать встречу',7000);}
+}
+const MST={scheduled:'Запланирована',processing:'Готовлю протокол…',protocol_ready:'Протокол готов',recorded:'Записана',no_transcript:'Без протокола',error:'Ошибка',cancelled:'Отменена'};
+async function openMeetCard(id){
+  const r=await meetApi('GET','/'+id);if(!r||!r.ok){toast((r&&r.error)||'Встреча недоступна');return;}
+  const m=r.meeting,s=new Date(m.startRaw),e=new Date(m.endRaw),past=e<new Date();
+  const when=`${WD_FULL[(s.getDay()+6)%7]}, ${s.getDate()} ${MON[s.getMonth()]} · ${pad(s.getHours())}:${pad(s.getMinutes())}–${pad(e.getHours())}:${pad(e.getMinutes())}`;
+  let rows=`<div style="font-size:11.5px;color:var(--text-3);margin:-4px 0 10px">${when} · организатор ${esc(m.organizer||'')}</div>`;
+  if(m.meetUri)rows+=`<div class="row">${gi('link','color:var(--text-3)')}<a class="mt-link" href="${esc(m.meetUri)}" target="_blank" rel="noopener">${esc(m.meetUri.replace(/^https?:\/\//,''))}</a></div>`;
+  rows+=`<div class="row">${gi('users','color:var(--text-3)')}${esc((m.attendees||[]).map(a=>a.name).join(', ')||'—')}</div>`;
+  if(m.room)rows+=`<div class="row">${gi('door','color:var(--text-3)')}${esc(m.room)}</div>`;
+  const stx=m.status==='scheduled'?(m.record?(m.recordSet?'Запись и расшифровка включены · протокол придёт после встречи':esc(m.recordNote||'Запись не включена')):'Без записи'):(MST[m.status]||m.status)+(m.error?' — '+esc(m.error):'');
+  rows+=`<div class="row">${gi(m.status==='protocol_ready'?'doc':'rec',m.status==='scheduled'&&m.record?'color:#d93025':'color:var(--text-3)')}${stx}</div>`;
+  let act='';
+  if(m.protocol||m.status==='protocol_ready')act+=`<button class="pri" onclick="location.href='/meet.html?id=${m.id}'">Открыть протокол</button>`;
+  else if(!past&&m.meetUri)act+=`<button class="pri" onclick="window.open('${esc(m.meetUri)}','_blank')">Войти в Meet</button>`;
+  if(m.canManage&&!past&&m.status==='scheduled')act+=`<button onclick="cancelMeet(${m.id})">Отменить</button>`;
+  if(m.canManage&&past&&!m.protocol&&['no_transcript','error','scheduled'].includes(m.status))act+=`<button onclick="reprocMeet(${m.id})">Проверить расшифровку</button>`;
+  act+=`<button onclick="closePop()">Закрыть</button>`;
+  document.getElementById('pop').innerHTML=`<div class="ph"><div class="cc" style="background:${m.status==='protocol_ready'?'#2e9e5e':'#1a73e8'}"></div><h3>${esc(m.title)}</h3><button class="x" onclick="closePop()">×</button></div><div class="pb">${rows}<div class="actions">${act}</div></div>`;
+  document.getElementById('popOv').classList.add('on');
+}
+async function cancelMeet(id){if(!confirm('Отменить встречу? Участники получат уведомление об отмене от Google.'))return;const r=await meetApi('DELETE','/'+id);if(r&&r.ok){closePop();toast('Встреча отменена');loadEvents();}else toast((r&&r.error)||'Не удалось отменить',6000);}
+async function reprocMeet(id){toast('Проверяю расшифровку…');const r=await meetApi('POST','/'+id+'/reprocess');if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);closePop();loadEvents();}else toast((r&&r.error)||'Ошибка',6000);}
+(function(){const q=new URLSearchParams(location.search);const v=q.get('meet');if(!v)return;history.replaceState(null,'',location.pathname);
+  setTimeout(()=>{if(v==='ready'){toast('Google подключён для встреч');openMeetNew();}else if(v==='error')toast('Google: '+(q.get('msg')||'ошибка подключения'),8000);},600);})();
 
 /* ── блок брони в сетке: компактно, время + тема в одну строку, полный текст в подсказке ── */
 function bkBlock(b,cls,top,hgt,color,sub,twoLine){

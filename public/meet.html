@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЦУП — Протокол встречи</title>
+<meta name="theme-color" content="#f6f7f9">
+<script>(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="/assets/cup-ui.css">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:var(--f-ui);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.hdr{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.hdr::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 60%)}
+.logo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;letter-spacing:-.3px}
+.logo .mk{width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900}
+.allmod{font-size:12.5px;color:var(--text-3);border:1px solid var(--line-2);padding:6px 11px;border-radius:7px;white-space:nowrap}
+.allmod:hover{border-color:var(--accent);color:var(--accent)}
+.ttl{font-weight:800;font-size:15px;letter-spacing:-.2px;margin-left:4px}.ttl small{color:var(--text-3);font-weight:600;font-size:12px;margin-left:5px}
+.gi{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 18px 40px}
+.proto{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media(max-width:900px){.proto{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.phd{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
+.phd h2{margin:0 0 5px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--text-3)}
+.meta span{display:inline-flex;gap:5px;align-items:center}
+.stat{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:11px;font-size:11px;font-weight:600;white-space:nowrap;border:1px solid var(--line);color:var(--text-2);background:var(--surface-2)}
+.stat.ok{color:#1c5a37;background:color-mix(in srgb,#2e9e5e 11%,var(--surface));border-color:color-mix(in srgb,#2e9e5e 30%,var(--surface))}
+:root[data-theme="dark"] .stat.ok{color:#a9dcbf}
+.stat.wait{color:#123a73;background:color-mix(in srgb,#1a73e8 10%,var(--surface));border-color:color-mix(in srgb,#1a73e8 28%,var(--surface))}
+:root[data-theme="dark"] .stat.wait{color:#bcd3f7}
+.sec{padding:14px 20px;border-bottom:1px solid var(--line)}.sec:last-child{border-bottom:0}
+.sec h5{margin:0 0 8px;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.sec p{margin:0;font-size:12.5px;line-height:1.6;color:var(--text-2)}
+.dec{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.dec li{display:flex;gap:9px;font-size:12.5px;line-height:1.5;color:var(--text-2)}
+.dec li .n{flex:none;width:18px;height:18px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font:600 10px var(--f-ui);color:var(--text-3)}
+table.tk{width:100%;border-collapse:collapse;font-size:12px}
+table.tk th{text-align:left;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);padding:0 8px 7px;border-bottom:1px solid var(--line)}
+table.tk td{padding:8px;border-bottom:1px solid var(--line);color:var(--text-2);vertical-align:top}
+table.tk tr:last-child td{border-bottom:0}
+table.tk td.ck{width:24px}
+.who{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.av{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:600 8.5px/1 var(--f-ui);color:#fff;background:#6a7488}
+.dl{font-family:var(--f-mono);font-size:11.5px;white-space:nowrap}
+.b24{font-size:11px;color:var(--text-3);display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.b24.ok{color:#1c5a37}:root[data-theme="dark"] .b24.ok{color:#a9dcbf}
+.side .card{margin-bottom:12px}
+.sh{padding:11px 14px;border-bottom:1px solid var(--line);font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.sl{padding:9px 14px;display:flex;gap:9px;align-items:center;font-size:12px;border-bottom:1px solid var(--line);color:var(--text-2)}.sl:last-child{border-bottom:0}
+a.sl:hover{background:var(--surface-2)}
+.sl .gi{color:var(--text-3)}.sl small{margin-left:auto;color:var(--text-3);font-size:11px}
+.q{padding:10px 14px;font-size:12px;color:var(--text-2);line-height:1.55;border-bottom:1px solid var(--line)}.q:last-child{border-bottom:0}
+.q b{font-weight:600;color:var(--text)}.q span{color:var(--text-faint);font-family:var(--f-mono);font-size:10.5px;margin-right:6px}
+.btn{height:30px;padding:0 13px;border-radius:7px;font:600 12px var(--f-ui);display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn:disabled{opacity:.55;cursor:default}
+.empty{padding:40px 20px;text-align:center;color:var(--text-3);font-size:13px}
+.empty h3{margin:0 0 6px;color:var(--text);font-size:15px;font-weight:650}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--surface);font-size:12.5px;padding:9px 14px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none;z-index:99;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <a href="/" class="logo"><span class="mk">PLS</span>ProLabSupport</a>
+  <a href="/calendar.html" class="allmod">← Календарь</a>
+  <span class="ttl">Протокол встречи<small>Google Meet</small></span>
+</header>
+<div class="wrap" id="root"><div class="empty">Загрузка…</div></div>
+<div id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/></symbol>
+<symbol id="door" viewBox="0 0 24 24"><path d="M4 21h16M6 21V4h12v17M14 12h.01"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+</defs></svg>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const gi=(n,st)=>`<svg class="gi"${st?` style="${st}"`:''}><use href="#${n}"/></svg>`;
+const pad=n=>String(n).padStart(2,'0');
+const WD=['вс','пн','вт','ср','чт','пт','сб'],MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const ini=n=>String(n||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+const col=n=>{let h=0;for(const c of String(n||''))h=(h*31+c.charCodeAt(0))>>>0;return ['#5b6b8c','#8c6b5b','#5b8c76','#7a6b8c','#8c7d5b','#5b828c'][h%6];};
+let tT;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),ms||2600);}
+const ID=new URLSearchParams(location.search).get('id');
+let M=null;
+const ST={scheduled:['Запланирована','wait'],processing:['Готовлю протокол…','wait'],protocol_ready:['Протокол готов','ok'],recorded:['Записана','wait'],no_transcript:['Без протокола',''],error:['Ошибка',''],cancelled:['Отменена','']};
+async function api(method,path,body){const r=await fetch('/api/meet'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});if(r.status===401){location.href='/login.html';return null;}return r.json().catch(()=>({ok:false,error:'Ошибка сети'}));}
+async function load(){
+  if(!ID){$('#root').innerHTML='<div class="card empty"><h3>Встреча не указана</h3>Откройте протокол из календаря.</div>';return;}
+  const r=await api('GET','/'+encodeURIComponent(ID));
+  if(!r||!r.ok){$('#root').innerHTML=`<div class="card empty"><h3>Протокол недоступен</h3>${esc((r&&r.error)||'')}</div>`;return;}
+  M=r.meeting;render();
+}
+function render(){
+  const m=M,p=m.protocol,s=new Date(p&&p.started||m.startRaw),e=new Date(p&&p.ended||m.endRaw);
+  const st=ST[m.status]||[m.status,''];
+  document.title='Протокол — '+m.title;
+  let h=`<div class="proto"><div class="card"><div class="phd"><div style="min-width:0"><h2>${esc(m.title)}</h2>
+    <div class="meta"><span>${gi('cal')}${WD[s.getDay()]}, ${s.getDate()} ${MON[s.getMonth()]} ${s.getFullYear()} · ${hm(s)}–${hm(e)}${p&&p.minutes?' · '+p.minutes+' мин':''}</span>
+    <span>${gi('users')}${(m.attendees||[]).length+1} участн.</span>${m.room?`<span>${gi('door')}${esc(m.room)}</span>`:''}<span>${gi('video')}организатор ${esc(m.organizer||'')}</span></div></div>
+    <span class="stat ${st[1]}">${st[1]==='ok'?gi('check','width:12px;height:12px'):''}${st[0]}</span></div>`;
+  if(!p){
+    const why=m.status==='scheduled'?(new Date(m.endRaw)>new Date()?'Встреча ещё не прошла. Протокол появится здесь и придёт участникам в течение получаса после её окончания.':'Встреча закончилась — жду расшифровку от Google (обычно 5–30 минут).')
+      :m.status==='processing'?'Расшифровка получена, составляю протокол.':esc(m.error||'Протокола нет.');
+    h+=`<div class="sec"><p>${why}</p>${m.canManage&&new Date(m.endRaw)<new Date()&&m.status!=='processing'?`<div style="margin-top:10px"><button class="btn" onclick="reproc()">${gi('refresh')}Проверить расшифровку сейчас</button></div>`:''}</div></div>`;
+    h+=side(m,null)+'</div>';$('#root').innerHTML=h;return;
+  }
+  h+=`<div class="sec"><h5>Кратко</h5><p>${esc(p.summary)}</p></div>`;
+  if((p.decisions||[]).length)h+=`<div class="sec"><h5>Решения</h5><ol class="dec">${p.decisions.map((d,i)=>`<li><span class="n">${i+1}</span>${esc(d)}</li>`).join('')}</ol></div>`;
+  if((p.tasks||[]).length){
+    h+=`<div class="sec"><h5>Задачи</h5><table class="tk"><thead><tr>${m.canManage?'<th class="ck"></th>':''}<th style="width:52%">Что сделать</th><th>Ответственный</th><th>Срок</th><th>Битрикс24</th></tr></thead><tbody>`;
+    p.tasks.forEach((t,i)=>{const nm=t.ownerName||t.owner||'';
+      h+=`<tr>${m.canManage?`<td class="ck">${t.b24?'':`<input type="checkbox" class="tkc" data-i="${i}" ${t.ownerBid?'checked':'disabled title="Ответственный не найден среди сотрудников"'}>`}</td>`:''}<td>${esc(t.title)}</td>
+      <td>${nm?`<span class="who"><span class="av" style="background:${col(nm)}">${esc(ini(nm))}</span>${esc(nm)}</span>`:'<span class="b24">не назначен</span>'}</td>
+      <td class="dl">${t.due?esc(t.due.split('-').reverse().slice(0,2).join('.')):'—'}</td>
+      <td>${t.b24?`<span class="b24 ok">${gi('check','width:12px;height:12px')}${/^\d+$/.test(t.b24)?'Задача #'+esc(t.b24):'Создана'}</span>`:'<span class="b24">не создана</span>'}</td></tr>`;});
+    h+='</tbody></table></div>';
+  }
+  if((p.open||[]).length)h+=`<div class="sec"><h5>Открытые вопросы</h5><ol class="dec">${p.open.map((d,i)=>`<li><span class="n">${i+1}</span>${esc(d)}</li>`).join('')}</ol></div>`;
+  h+='</div>'+side(m,p)+'</div>';
+  $('#root').innerHTML=h;
+}
+function side(m,p){
+  let h='<div class="side">';
+  const mat=[];
+  if(m.recordingUri)mat.push(`<a class="sl" href="${esc(m.recordingUri)}" target="_blank" rel="noopener">${gi('play')}Запись встречи${p&&p.minutes?`<small>${p.minutes} мин</small>`:''}</a>`);
+  if(m.transcriptUri)mat.push(`<a class="sl" href="${esc(m.transcriptUri)}" target="_blank" rel="noopener">${gi('doc')}Расшифровка<small>Google Docs</small></a>`);
+  if(m.driveFileId)mat.push(`<a class="sl" href="https://drive.google.com/file/d/${esc(m.driveFileId)}/view" target="_blank" rel="noopener">${gi('folder')}Диск ЦУП · Встречи<small>копия</small></a>`);
+  if(m.meetUri&&!p)mat.push(`<a class="sl" href="${esc(m.meetUri)}" target="_blank" rel="noopener">${gi('video')}Войти в Meet<small>${esc(m.meetUri.replace(/^https?:\/\/meet\.google\.com\//,''))}</small></a>`);
+  if(mat.length)h+=`<div class="card"><div class="sh">Материалы</div>${mat.join('')}</div>`;
+  h+=`<div class="card"><div class="sh">Участники</div>${[{name:m.organizer+' (организатор)'}].concat(m.attendees||[]).map(a=>`<div class="sl"><span class="av" style="background:${col(a.name)}">${esc(ini(a.name))}</span>${esc(a.name)}${a.external?'<small>внешний</small>':''}</div>`).join('')}</div>`;
+  if(m.sent)h+=`<div class="card"><div class="sh">Отправлено</div><div class="sl">${gi('send')}Telegram, почта, ЦУП<small>${m.sent.people||0} чел.</small></div></div>`;
+  if(p&&(p.quotes||[]).length)h+=`<div class="card"><div class="sh">Из расшифровки</div>${p.quotes.map(q=>`<div class="q"><span>${esc(q.time)}</span><b>${esc(q.who)}:</b> ${esc(q.text)}</div>`).join('')}</div>`;
+  if(p&&m.canManage&&(p.tasks||[]).some(t=>!t.b24&&t.ownerBid))h+=`<button class="btn pri" style="width:100%" id="tkBtn" onclick="mkTasks()">${gi('task')}Создать задачи в Битрикс24</button>`;
+  return h+'</div>';
+}
+async function mkTasks(){
+  const idx=[...document.querySelectorAll('.tkc:checked')].map(x=>+x.dataset.i);
+  if(!idx.length){toast('Отметьте задачи');return;}
+  if(!confirm('Создать в Битрикс24 задач: '+idx.length+'? Ответственные получат их в Битриксе.'))return;
+  const b=$('#tkBtn');b.disabled=true;b.textContent='Создаю…';
+  const r=await api('POST','/'+ID+'/tasks',{idx});
+  if(r&&r.ok){toast('Создано задач: '+r.created+(r.skipped&&r.skipped.length?' · без ответственного: '+r.skipped.length:''),4000);load();}
+  else{b.disabled=false;toast((r&&r.error)||'Ошибка',6000);}
+}
+async function reproc(){toast('Проверяю расшифровку…');const r=await api('POST','/'+ID+'/reprocess');if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);load();}else toast((r&&r.error)||'Ошибка',6000);}
+load();
+</script>
+<script src="/assets/cup-theme.js" defer></script>
+</body>
+</html>
