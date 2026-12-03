@@ -22,7 +22,26 @@ a{color:inherit;text-decoration:none}
 .gi{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .wrap{max-width:1240px;margin:0 auto;padding:20px 18px 40px}
 .proto{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
-@media(max-width:900px){.proto{grid-template-columns:1fr}}
+@media(max-width:900px){.proto{grid-template-columns:minmax(0,1fr)}}
+.proto>*{min-width:0}
+@media(max-width:600px){
+  .hdr{flex-wrap:wrap;gap:6px 10px;padding:10px 12px}
+  .ttl{flex-basis:100%;margin:0;font-size:14px}
+  .wrap{padding:12px 10px 32px}
+  .phd{padding:14px;flex-wrap:wrap;gap:8px}.phd .stat{margin-left:0;order:-1}
+  .sec{padding:12px 14px}
+  .meta{gap:6px 12px}
+  /* задачи — карточками вместо таблицы */
+  table.tk,table.tk tbody,table.tk tr,table.tk td{display:block;width:auto}
+  table.tk thead{display:none}
+  table.tk tr{position:relative;padding:10px 0 10px 30px;border-bottom:1px solid var(--line)}
+  table.tk tr:last-child{border-bottom:0}
+  table.tk td{border:0;padding:2px 0}
+  table.tk td.ck{position:absolute;left:0;top:10px;width:24px;padding:0}
+  table.tk tr td:nth-last-child(-n+3){display:inline-flex;margin-right:12px;font-size:11.5px}
+  table.tk tr td:nth-last-child(4){color:var(--text);font-size:13px;margin-bottom:4px}
+  .side .btn{height:40px}
+}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .phd{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
 .phd h2{margin:0 0 5px;font-size:17px;font-weight:650;letter-spacing:-.01em}
@@ -84,6 +103,7 @@ a.sl:hover{background:var(--surface-2)}
 <symbol id="send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
 <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></symbol>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
 <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
 </defs></svg>
 <script>
@@ -153,7 +173,13 @@ function side(m,p){
   if(p&&(p.quotes||[]).length)h+=`<div class="card"><div class="sh">Из расшифровки</div>${p.quotes.map(q=>`<div class="q"><span>${esc(q.time)}</span><b>${esc(q.who)}:</b> ${esc(q.text)}</div>`).join('')}</div>`;
   if(p)h+=`<div class="card"><div class="sh">Расшифровка</div><div class="sl">${gi('doc')}${p.source==='hybrid'?'Текст Whisper, говорящие — Meet':p.source==='whisper'?'Whisper по записи':'Google Meet'}${m.canManage?`<small><a href="#" onclick="reproc('whisper');return false" style="color:var(--accent)">${p.source==='google'?'Через Whisper':'Пересобрать'}</a></small>`:''}</div>${m.transcript?`<a class="sl" href="#" onclick="document.getElementById('trx').style.display=document.getElementById('trx').style.display==='none'?'block':'none';return false">${gi('doc')}Показать текст<small>${m.transcript.split('\n').length} реплик</small></a>`:''}</div>`;
   if(p&&m.canManage&&(p.tasks||[]).some(t=>!t.b24&&t.ownerBid))h+=`<button class="btn pri" style="width:100%" id="tkBtn" onclick="mkTasks()">${gi('task')}Создать задачи в Битрикс24</button>`;
+  if(m.canManage)h+=`<button class="btn" style="width:100%;color:#c0392b" onclick="delMeet()">${gi('trash')}Удалить встречу</button>`;
   return h+'</div>';
+}
+async function delMeet(){
+  if(!confirm('Удалить встречу из ЦУП вместе с протоколом?'+(M&&M.status==='scheduled'&&new Date(M.endRaw)>new Date()?' Google отправит участникам отмену.':' Запись на Google Диске организатора останется.')))return;
+  const r=await api('DELETE','/'+ID);
+  if(r&&r.ok){toast('Встреча удалена');setTimeout(()=>location.href='/calendar.html',700);}else toast((r&&r.error)||'Не удалось удалить',6000);
 }
 async function mkTasks(){
   const idx=[...document.querySelectorAll('.tkc:checked')].map(x=>+x.dataset.i);

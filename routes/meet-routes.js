@@ -62,9 +62,17 @@ router.get('/:id', requireAuth(), async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
+router.put('/:id', requireAuth(), express.json(), async (req, res) => {
+  try {
+    const r = await meet.update(req.user, req.params.id, req.body || {});
+    try { await auditLog(req.user.id, req.user.username, 'MEET_EDIT', null, { id: req.params.id }); } catch (e) {}
+    res.json(r);
+  } catch (e) { fail(res, e); }
+});
+
 router.delete('/:id', requireAuth(), async (req, res) => {
   try {
-    const r = await meet.cancel(req.user, req.params.id);
+    const r = await meet.remove(req.user, req.params.id);
     try { await auditLog(req.user.id, req.user.username, 'MEET_CANCEL', null, { id: req.params.id }); } catch (e) {}
     res.json(r);
   } catch (e) { fail(res, e); }

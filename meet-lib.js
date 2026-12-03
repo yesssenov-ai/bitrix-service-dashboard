@@ -122,6 +122,85 @@ async function people() {
 const okEmail = e => /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i.test(String(e || '').trim());
 const isLocal = s => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(s || ''));
 
+async function buildAttendees(organizerId, peopleIds, guests) {
+  const dir = await people();
+  const uids = [...new Set((peopleIds || []).map(n => parseInt(n, 10)).filter(Boolean))];
+  const att = [];
+  for (const u of uids) {
+    const p = dir.find(x => x.uid === u);
+    if (p && p.uid !== organizerId) att.push({ uid: p.uid, bid: p.bid, name: p.name, email: p.email || null });
+  }
+  for (const g of (guests || [])) {
+    const e = String(g || '').trim().toLowerCase();
+    if (okEmail(e) && !att.some(a => a.email === e)) att.push({ name: e, email: e, external: !/@prolabsupport\.kz$/i.test(e) });
+  }
+  return att;
+}
+
+// ── Изменить встречу (организатор/админ): тема, время, участники. Google сам
+// разошлёт участникам обновление; переговорная переносится вместе со временем.
+async function update(user, id, input) {
+  await ensure();
+  const m = await get(id);
+  if (!m) throw Object.assign(new Error('Встреча не найдена'), { code: 404 });
+  if (m.organizer_id !== user.id && !['admin', 'superadmin'].includes(user.role)) throw Object.assign(new Error('Изменить может организатор'), { code: 403 });
+  if (m.status !== 'scheduled' || m.recording_file) throw Object.assign(new Error('Прошедшую встречу изменить нельзя — только удалить'), { code: 409 });
+  const q = input || {};
+  const title = String(q.title || m.title).trim().slice(0, 300);
+  const sL = String(q.start || '').slice(0, 16), eL = String(q.end || '').slice(0, 16);
+  if (!isLocal(sL) || !isLocal(eL) || eL <= sL) throw Object.assign(new Error('Проверьте дату и время'), { code: 400 });
+  const att = await buildAttendees(m.organizer_id, q.people, q.guests);
+  const tok = await tokenFor(m.organizer_id);
+  const iso = d => new Date(d).toISOString();
+  const timeChanged = iso(sL + ':00' + KZ_OFF) !== iso(m.start_at) || iso(eL + ':00' + KZ_OFF) !== iso(m.end_at);
+  // Переговорная: сменили комнату или сдвинули время — снимаем старую бронь и бронируем заново
+  // (если новая занята — возвращаем старую бронь и ничего не меняем).
+  const newRid = q.roomId === undefined ? (m.room_id || null) : (parseInt(q.roomId, 10) || null);
+  let room = m.room_id ? { id: m.room_id, name: m.room_name, bookingId: m.room_booking_id, bxMeetingId: m.room_bx_meeting_id } : null;
+  if (newRid !== (m.room_id || null) || (newRid && timeChanged)) {
+    const cal = require('./routes/calendar-routes');
+    const kz = d => new Date(new Date(d).getTime() + 5 * 3600e3).toISOString().slice(0, 16);
+    const bookUser = Object.assign({}, user, m.organizer_id === user.id ? {} : { bitrix_user_id: m.organizer_bid });
+    if (room) await releaseRoom(room);
+    if (newRid) {
+      try {
+        const r = await cal.createRoomBooking({ roomId: newRid, title, start: sL, end: eL, user: bookUser, participants: att.map(a => a.bid).filter(Boolean), note: 'Встреча Google Meet' });
+        room = { id: newRid, name: r.roomName || '', bookingId: r.id || null, bxMeetingId: r.meetingId ? String(r.meetingId) : null };
+        if (!room.name) { const rn = await pool.query('SELECT name FROM ticketsmodule_calendar_rooms WHERE id=$1', [newRid]).catch(() => ({ rows: [] })); room.name = (rn.rows[0] || {}).name || ''; }
+      } catch (e) {
+        if (room) {
+          const back = await cal.createRoomBooking({ roomId: room.id, title: m.title, start: kz(m.start_at), end: kz(m.end_at), user: bookUser, participants: [], note: 'Встреча Google Meet' }).catch(() => null);
+          await pool.query('UPDATE ticketsmodule_meetings SET room_booking_id=$2, room_bx_meeting_id=$3 WHERE id=$1', [m.id, back ? back.id || null : null, back && back.meetingId ? String(back.meetingId) : null]);
+        }
+        throw Object.assign(new Error('Переговорная занята: ' + e.message.replace(/^На это время переговорная (уже )?занята:?\s*/, '')), { code: 409 });
+      }
+    } else room = null;
+  }
+  try {
+    await gapi(tok.token, 'PATCH', `${CAL}/${encodeURIComponent(m.google_event_id)}?sendUpdates=all`, {
+      summary: title, location: room ? room.name : '',
+      start: { dateTime: sL + ':00' + KZ_OFF, timeZone: TZ }, end: { dateTime: eL + ':00' + KZ_OFF, timeZone: TZ },
+      attendees: att.filter(a => a.email && a.email !== tok.email).map(a => ({ email: a.email, displayName: a.external ? undefined : a.name })),
+    });
+  } catch (e) { throw new Error('Google Календарь не обновил встречу: ' + e.message); }
+  await pool.query(`UPDATE ticketsmodule_meetings SET title=$2, start_at=$3::timestamptz, end_at=$4::timestamptz, attendees=$5::jsonb,
+      room_id=$6, room_name=$7, room_booking_id=$8, room_bx_meeting_id=$9, updated_at=NOW() WHERE id=$1`,
+    [m.id, title, sL + ':00' + KZ_OFF, eL + ':00' + KZ_OFF, JSON.stringify(att), room ? room.id : null, room ? room.name : null, room ? room.bookingId : null, room ? room.bxMeetingId : null]);
+  return { ok: true, noMail: att.filter(a => !a.email).map(a => a.name) };
+}
+
+// ── Удалить: будущая встреча — отмена в Google (участники получат отмену) и снятие
+// брони; прошедшая — убрать из ЦУП вместе с протоколом (копия на Диске — в корзину).
+async function remove(user, id) {
+  const m = await get(id);
+  if (!m) throw Object.assign(new Error('Встреча не найдена'), { code: 404 });
+  if (m.organizer_id !== user.id && !['admin', 'superadmin'].includes(user.role)) throw Object.assign(new Error('Удалить может организатор'), { code: 403 });
+  if (m.status === 'scheduled' && !m.recording_file && new Date(m.end_at) > new Date()) await cancel(user, id);
+  try { await require('./drive-lib').trashRef('ticketsmodule_meetings', [m.id]); } catch (e) {}
+  await pool.query('DELETE FROM ticketsmodule_meetings WHERE id=$1', [m.id]);
+  return { ok: true };
+}
+
 // ── Создать встречу ──────────────────────────────────────────────────────────
 // input: { title, start:'YYYY-MM-DDTHH:MM', end, people:[bid], guests:['a@b.kz'], roomId, record, protocol, autotasks, note }
 async function create(user, input) {
@@ -132,18 +211,8 @@ async function create(user, input) {
   const sL = String(q.start || '').slice(0, 16), eL = String(q.end || '').slice(0, 16);
   if (!isLocal(sL) || !isLocal(eL) || eL <= sL) throw Object.assign(new Error('Проверьте дату и время'), { code: 400 });
   const tok = await tokenFor(user.id);
-  const dir = await people();
-  const uids = [...new Set((q.people || []).map(n => parseInt(n, 10)).filter(Boolean))];
-  const att = [];
-  for (const u of uids) {
-    const p = dir.find(x => x.uid === u);
-    if (p && p.uid !== user.id) att.push({ uid: p.uid, bid: p.bid, name: p.name, email: p.email || null });
-  }
+  const att = await buildAttendees(user.id, q.people, q.guests);
   const bids = att.map(a => a.bid).filter(Boolean);
-  for (const g of (q.guests || [])) {
-    const e = String(g || '').trim().toLowerCase();
-    if (okEmail(e) && !att.some(a => a.email === e)) att.push({ name: e, email: e, external: !/@prolabsupport\.kz$/i.test(e) });
-  }
   const noMail = att.filter(a => !a.email).map(a => a.name);
   const record = q.record !== false, protocolOn = q.protocol !== false;
 
@@ -261,7 +330,7 @@ function publicView(user, m) {
     organizer: (m.organizer_bid && USERS[String(m.organizer_bid)]) || m.organizer_email, organizerEmail: m.organizer_email,
     attendees: m.attendees || [], room: m.room_name, meetUri: m.meet_uri, record: m.record, recordSet: m.record_set, recordNote: m.record_note,
     protocol: m.protocol || null, sent: m.sent || null, recordingUri: m.recording_uri, transcriptUri: m.transcript_doc_uri,
-    driveFileId: m.drive_file_id, transcript: m.transcript || null, canManage: m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role),
+    driveFileId: m.drive_file_id, transcript: m.transcript || null, canEdit: (m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role)) && m.status === 'scheduled' && !m.recording_file && new Date(m.end_at) > new Date(), roomId: m.room_id, roomBookingId: m.room_booking_id, canManage: m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role),
   };
 }
 
@@ -744,4 +813,4 @@ async function createTasks(user, id, idxs) {
   return { ok: true, created: made.length, skipped };
 }
 
-module.exports = { myRecordings, importRecording, ensure, create, cancel, get, canSee, listFor, publicView, tick, reprocess, createTasks, people, fetchTranscript, buildProtocol, protocolHtml, protocolTg, enableArtifacts };
+module.exports = { update, remove, myRecordings, importRecording, ensure, create, cancel, get, canSee, listFor, publicView, tick, reprocess, createTasks, people, fetchTranscript, buildProtocol, protocolHtml, protocolTg, enableArtifacts };

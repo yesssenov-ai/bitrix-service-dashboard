@@ -208,8 +208,8 @@ button{font-family:inherit;cursor:pointer}
 .pop .row{display:flex;align-items:center;gap:11px;font-size:13.5px;color:var(--text-2)}
 .pop .row svg{color:var(--text-3);flex:none}
 .pop .tagline{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:4px 10px;border-radius:20px;align-self:flex-start}
-.pop .actions{display:flex;gap:8px;padding-top:4px}
-.pop .actions button{flex:1;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);font-size:13px;font-weight:700;padding:9px;border-radius:10px;font-family:inherit}
+.pop .actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:4px}
+.pop .actions button{flex:1 1 auto;white-space:nowrap;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);font-size:13px;font-weight:700;padding:9px;border-radius:10px;font-family:inherit}
 .pop .actions button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
 .pop .actions button.danger{color:var(--c-imp);border-color:var(--line-2)}
 /* поля формы создания/редактирования — в том же стиле */
@@ -262,6 +262,20 @@ svg{display:block}
 .ts-exit:hover{color:var(--accent);border-color:var(--accent)}
 .side-ov{display:none;position:fixed;inset:0;background:rgba(10,15,25,.3);z-index:55}
 .side-ov.on{display:block}
+.mt-menu{position:relative;flex:none}
+.mt-menu .car{width:12px!important;height:12px!important;margin-left:-2px;opacity:.85}
+.mt-dropm{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-pop,0 12px 32px rgba(15,23,42,.16));padding:5px;z-index:80}
+.mt-menu.open .mt-dropm{display:block}
+.mt-dropm button{display:flex;align-items:flex-start;gap:10px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;font:600 12.5px inherit;color:var(--text);cursor:pointer}
+.mt-dropm button:hover{background:var(--surface-2)}
+.mt-dropm .gi{width:16px;height:16px;margin-top:1px;stroke:var(--text-3);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mt-dropm small{display:block;font-weight:500;font-size:11px;color:var(--text-3);margin-top:1px}
+.bar>*{flex-shrink:0}
+.bar h2{flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-danger{color:#c0392b!important}
+@media(max-width:1360px){.bar{gap:10px;padding:12px 16px}.bar h2{min-width:0;font-size:17px}}
+@media(max-width:1180px){.mt-menu .lbl{display:none}#meetBtn{padding:0 9px}}
+@media(max-width:1000px){.bar{flex-wrap:wrap;row-gap:8px}.bar .sp{flex:1 1 auto}}
 @media(max-width:860px){
   /* У календаря своя навигация (строка сверху + бургер + боковая панель), поэтому
      общую мобильную оболочку ЦУП на этой странице гасим, чтобы ничего не наезжало. */
@@ -293,6 +307,27 @@ svg{display:block}
   .bar h2{font-size:15px}
   .bar .chev button{width:28px;height:28px}
   .seg button{padding:6px 10px}
+  .mt-menu .lbl{display:none}
+  #meetBtn{padding:0 9px}
+  #bookBtn{padding:8px 11px!important;font-size:12px!important}
+  .mt-dropm{position:fixed;left:10px;right:10px;top:auto;min-width:0}
+  /* неделя — колонки читаемой ширины, листаются вбок; часы закреплены слева */
+  .view{overflow-x:auto}
+  .wkhead,.wkallday,.wkbody{grid-template-columns:44px repeat(7,minmax(108px,1fr));min-width:800px}
+  .wkhead .cnr,.wkbody .hours,.wkallday>div:first-child{position:sticky;left:0;z-index:3;background:var(--surface)}
+  /* окна — нижним листом во всю ширину */
+  .pop-ov{padding:0;align-items:flex-end}
+  .pop,#meetOv .pop{max-width:none;border-radius:16px 16px 0 0}
+  .pop .pb{max-height:84vh;padding:0 14px 14px}
+  .pop .ph{padding:14px 14px 10px}
+  .mt-row{grid-template-columns:1fr 1fr}
+  .mt-row input[type=date]{grid-column:1/-1}
+  .mt-in{height:38px;font-size:14px}
+  .mt-chips input{font-size:14px;min-width:120px}
+  .mt-foot{flex-wrap:wrap;margin:12px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-radius:0}
+  .mt-foot .note{flex-basis:100%;white-space:normal}
+  .mt-foot .mt-btn{flex:1;justify-content:center;height:38px}
+  .pop .actions button{flex:1 1 45%;padding:11px 9px}
 }
 </style>
 </head>
@@ -356,8 +391,13 @@ svg{display:block}
         <button data-rv="week">Неделя</button>
         <button data-rv="month">Месяц</button>
       </div>
-      <button id="meetBtn" class="mt-btn" onclick="openMeetNew()" title="Встреча Google Meet с записью и протоколом"><svg class="gi" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></svg>Встреча Meet</button>
-      <button id="recBtn" class="mt-btn" onclick="openRecImport()" title="Протокол из уже записанной встречи Google Meet"><svg class="gi" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Протокол из записи</button>
+      <div class="mt-menu" id="meetMenu">
+        <button id="meetBtn" class="mt-btn pri" onclick="toggleMeetMenu(event)" title="Встречи Google Meet"><svg class="gi" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></svg><span class="lbl">Встреча Meet</span><svg class="gi car" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="mt-dropm" id="meetDrop">
+          <button onclick="closeMeetMenu();openMeetNew()"><svg class="gi" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5 21 7.5v9l-5-3"/></svg><span>Новая встреча<small>С записью и протоколом</small></span></button>
+          <button onclick="closeMeetMenu();openRecImport()"><svg class="gi" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Протокол из записи<small>Встреча уже записана в Meet</small></span></button>
+        </div>
+      </div>
       <button id="bookBtn" style="display:none;border:0;background:var(--accent);color:#fff;font-size:13px;font-weight:700;padding:9px 15px;border-radius:10px;font-family:inherit">Забронировать</button>
       <button class="gear" id="gearBtn" title="Цвета событий (для админа)" style="display:none">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg>
@@ -500,6 +540,8 @@ function render(){
     v.querySelectorAll('[data-roll]').forEach(el=>el.onclick=()=>{const k=el.dataset.roll;MEXP[k]=!MEXP[k];render();});
   }
   if(ld)v.appendChild(ld);
+  // На телефоне неделя листается вбок — показываем выбранный день, а не понедельник.
+  if(innerWidth<=560&&v.querySelector('.wkbody')){const col=v.querySelector('.wkbody .wkcol');const w=col?col.offsetWidth:108;v.scrollLeft=Math.max(0,((CUR.getDay()+6)%7)*w-w/2);}
   updTitle();
 }
 function updTitle(){
@@ -757,12 +799,30 @@ async function openMeetNew(pre){
   renderMeetNew();
 }
 function closeMeet(){document.getElementById('meetOv').classList.remove('on')}
+function toggleMeetMenu(e){e.stopPropagation();const m=document.getElementById('meetMenu');m.classList.toggle('open');if(m.classList.contains('open')&&innerWidth<=560){const r=document.getElementById('meetBtn').getBoundingClientRect();document.getElementById('meetDrop').style.top=(r.bottom+6)+'px';}}
+function closeMeetMenu(){const m=document.getElementById('meetMenu');if(m)m.classList.remove('open')}
+document.addEventListener('click',e=>{if(!e.target.closest('#meetMenu'))closeMeetMenu()});
+/* редактирование: то же окно, заполненное данными встречи */
+async function openMeetEdit(id){
+  closePop();
+  const r=await meetApi('GET','/'+id);if(!r||!r.ok){toast((r&&r.error)||'Встреча недоступна');return;}
+  const m=r.meeting,s=new Date(m.startRaw),e=new Date(m.endRaw);
+  const att=m.attendees||[];
+  openMeetNew({id:m.id,title:m.title,date:iso(s),from:pad(s.getHours())+':'+pad(s.getMinutes()),to:pad(e.getHours())+':'+pad(e.getMinutes()),
+    people:att.filter(a=>a.uid).map(a=>a.uid),guests:att.filter(a=>!a.uid&&a.email).map(a=>a.email),roomId:m.roomId?String(m.roomId):'',record:m.record,protocol:true,own:{bid:m.roomBookingId,title:m.title,s:+s}});
+}
+async function deleteMeet(id,future){
+  const msg=future?'Удалить встречу? Google отправит участникам отмену, бронь переговорной снимется.':'Удалить встречу из ЦУП вместе с протоколом? Запись на Google Диске организатора останется.';
+  if(!confirm(msg))return;
+  const r=await meetApi('DELETE','/'+id);
+  if(r&&r.ok){closePop();closeMeet();toast('Встреча удалена');loadEvents();}else toast((r&&r.error)||'Не удалось удалить',6000);
+}
 function renderMeetNew(){
   const st=MSTATUS||{};const ready=st.connected&&st.meet;
   const chips=MT.people.map(b=>{const p=(MPEOPLE||[]).find(x=>x.uid===b);return `<span class="mt-chip">${esc(p?p.name:'#'+b)}${p&&!p.hasEmail?'<span class="ext">нет почты</span>':''}<button onclick="mtDel('p',${b})">×</button></span>`}).join('')+
     MT.guests.map((g,i)=>`<span class="mt-chip">${esc(g)}${/@prolabsupport\.kz$/i.test(g)?'':'<span class="ext">внешний</span>'}<button onclick="mtDel('g',${i})">×</button></span>`).join('');
   const opt=(k,icon,t,sub,st2)=>`<div class="mt-opt ${MT[k]?'on':''}" onclick="MT.${k}=!MT.${k};renderMeetNew()">${gi(icon,st2)}<div class="t">${t}<small>${sub}</small></div><span class="mt-sw"></span></div>`;
-  let h=`<div class="ph"><div class="cc" style="background:#1a73e8"></div><h3>Новая встреча Google Meet</h3><button class="x" onclick="closeMeet()">×</button></div><div class="pb">`;
+  let h=`<div class="ph"><div class="cc" style="background:#1a73e8"></div><h3>${MT.id?'Изменить встречу':'Новая встреча Google Meet'}</h3><button class="x" onclick="closeMeet()">×</button></div><div class="pb">`;
   if(!st.configured)h+=`<div class="mt-warn">Google ещё не настроен администратором ЦУП.</div>`;
   else if(!ready)h+=`<div class="mt-warn">Встречи создаются от вашего аккаунта Google. Подключите его один раз — Google спросит разрешения на календарь и Google Meet (почта, если подключена, продолжит работать).<div style="margin-top:8px"><a class="mt-btn pri" href="/google/connect?meet=1">${gi('video')}Подключить Google</a></div></div>`;
   h+=`<div class="mt-f"><label>Тема</label><input class="mt-in" id="mtTitle" value="${esc(MT.title)}" placeholder="Например: Планёрка по проекту KAZ Minerals" oninput="MT.title=this.value"></div>`;
@@ -770,8 +830,9 @@ function renderMeetNew(){
   h+=`<div class="mt-f"><label>Участники</label><div class="mt-chips" id="mtChips">${chips}<input id="mtPIn" placeholder="${MT.people.length||MT.guests.length?'Добавить…':'Выберите сотрудника или введите e-mail'}" autocomplete="off" oninput="mtSug(this.value)" onfocus="mtSug(this.value)" onclick="mtSug(this.value)" onkeydown="mtKey(event)" onblur="setTimeout(()=>{const s=document.getElementById('mtSug');if(s)s.style.display='none'},180)"><span class="mt-dd" onmousedown="event.preventDefault();const i=document.getElementById('mtPIn');i.focus();mtSug(i.value)">${gi('users','color:var(--text-3)')}</span><div class="mt-sug" id="mtSug"></div></div></div>`;
   const ro=ROOMS.map(r=>`<option value="${r.rid||r.id}" ${String(MT.roomId)===String(r.rid||r.id)?'selected':''}>${esc(r.name)}</option>`).join('');
   h+=`<div class="mt-f"><label>Переговорная</label><select class="mt-in" onchange="MT.roomId=this.value;mtRoomHint()"><option value="">Без переговорной — только онлайн</option>${ro}</select><div id="mtRoomHint" style="font-size:11px;color:var(--text-3);margin-top:4px"></div></div>`;
-  h+=`<div class="mt-opts">${opt('record','rec','Записывать встречу','Запись и расшифровка начнутся автоматически, сохранятся на Диске организатора','color:#d93025')}${opt('protocol','doc','Протокол после встречи','Итоги, решения и задачи — участникам в Telegram и на почту')}${opt('autotasks','task','Задачи из протокола в Битрикс24','Создаются после вашего подтверждения на странице протокола')}</div>`;
-  h+=`<div class="mt-foot"><span class="note">${st.email?'Организатор — вы ('+esc(st.email)+')':'Организатор — вы'}</span><button class="mt-btn" onclick="closeMeet()">Отмена</button><button class="mt-btn pri" id="mtGo" ${ready?'':'disabled'} onclick="saveMeet()">${gi('video')}Создать встречу</button></div></div>`;
+  if(MT.id)h+=`<div style="font-size:11.5px;color:var(--text-3);line-height:1.45">Google разошлёт участникам обновлённое приглашение. Ссылка на Meet и настройки записи не меняются.</div>`;
+  else h+=`<div class="mt-opts">${opt('record','rec','Записывать встречу','Запись и расшифровка начнутся автоматически, сохранятся на Диске организатора','color:#d93025')}${opt('protocol','doc','Протокол после встречи','Итоги, решения и задачи — участникам в Telegram и на почту')}${opt('autotasks','task','Задачи из протокола в Битрикс24','Создаются после вашего подтверждения на странице протокола')}</div>`;
+  h+=`<div class="mt-foot"><span class="note">${st.email?'Организатор — вы ('+esc(st.email)+')':'Организатор — вы'}</span>${MT.id?`<button class="mt-btn mt-danger" onclick="deleteMeet(${MT.id},true)">Удалить</button>`:''}<button class="mt-btn" onclick="closeMeet()">Отмена</button><button class="mt-btn pri" id="mtGo" ${ready?'':'disabled'} onclick="saveMeet()">${MT.id?'Сохранить':gi('video')+'Создать встречу'}</button></div></div>`;
   document.getElementById('meetModal').innerHTML=h;mtRoomHint();
 }
 function mtShift(v){const [h1,m1]=MT.from.split(':').map(Number),[h2,m2]=MT.to.split(':').map(Number);const dur=(h2*60+m2)-(h1*60+m1);MT.from=v;const [a,b]=v.split(':').map(Number);const e=a*60+b+(dur>0?dur:60);MT.to=pad(Math.min(23,Math.floor(e/60)))+':'+pad(e%60);renderMeetNew();}
@@ -790,12 +851,18 @@ function mtKey(e){const v=e.target.value.trim();if(e.key==='Enter'||e.key===',')
 async function mtRoomHint(){const el=document.getElementById('mtRoomHint');if(!el)return;if(!MT.roomId){el.textContent='';return;}
   const d=await api('GET','/rooms?from='+MT.date+'&to='+MT.date);if(!d||!d.ok)return;
   const s=new Date(MT.date+'T'+MT.from),e=new Date(MT.date+'T'+MT.to);const room=(d.rooms||[]).find(r=>String(r.rid||r.id)===String(MT.roomId));
-  const busy=(d.bookings||[]).filter(b=>room&&b.room===room.id&&new Date(b.startRaw)<e&&new Date(b.endRaw)>s);
+  const own=MT.own||{};const busy=(d.bookings||[]).filter(b=>room&&b.room===room.id&&!(own.bid&&String(b.id)===String(own.bid))&&!(own.title&&b.title===own.title&&+new Date(b.startRaw)===own.s)&&new Date(b.startRaw)<e&&new Date(b.endRaw)>s);
   el.innerHTML=busy.length?`<span style="color:var(--bad,#c0392b)">Занята: ${busy.map(b=>{const a=new Date(b.startRaw),z=new Date(b.endRaw);return pad(a.getHours())+':'+pad(a.getMinutes())+'–'+pad(z.getHours())+':'+pad(z.getMinutes())+' «'+esc(b.title)+'»'}).join('; ')}</span>`:`Свободна ${MT.from}–${MT.to}`;}
 async function saveMeet(){
   if(!MT.title.trim()){toast('Укажите тему встречи');return;}
   if(!MT.date||!MT.from||!MT.to||MT.to<=MT.from){toast('Проверьте дату и время');return;}
-  const b=document.getElementById('mtGo');b.disabled=true;b.innerHTML='Создаю…';
+  const b=document.getElementById('mtGo');b.disabled=true;b.innerHTML=MT.id?'Сохраняю…':'Создаю…';
+  if(MT.id){
+    const r=await meetApi('PUT','/'+MT.id,{title:MT.title.trim(),start:MT.date+'T'+MT.from,end:MT.date+'T'+MT.to,people:MT.people,guests:MT.guests,roomId:MT.roomId||null});
+    if(r&&r.ok){closeMeet();toast('Встреча изменена — участники получат обновление');loadEvents();}
+    else{b.disabled=false;b.innerHTML='Сохранить';if(r&&r.needConnect){MSTATUS.meet=false;renderMeetNew();}toast((r&&r.error)||'Не удалось сохранить',7000);}
+    return;
+  }
   const r=await meetApi('POST','',{title:MT.title.trim(),start:MT.date+'T'+MT.from,end:MT.date+'T'+MT.to,people:MT.people,guests:MT.guests,roomId:MT.roomId||null,record:MT.record,protocol:MT.protocol,autotasks:MT.autotasks});
   if(r&&r.ok){closeMeet();toast(r.recordNote?r.recordNote:'Встреча создана — приглашения отправлены',r.recordNote?8000:2500);if(r.noMail&&r.noMail.length)setTimeout(()=>toast('Нет почты у: '+r.noMail.join(', ')+' — им придёт только уведомление ЦУП',6000),2600);loadEvents();}
   else{b.disabled=false;b.innerHTML=gi('video')+'Создать встречу';if(r&&r.needConnect){MSTATUS.meet=false;renderMeetNew();}toast((r&&r.error)||'Не удалось создать встречу',7000);}
@@ -805,7 +872,7 @@ async function openMeetCard(id){
   const r=await meetApi('GET','/'+id);if(!r||!r.ok){toast((r&&r.error)||'Встреча недоступна');return;}
   const m=r.meeting,s=new Date(m.startRaw),e=new Date(m.endRaw),past=e<new Date();
   const when=`${WD_FULL[(s.getDay()+6)%7]}, ${s.getDate()} ${MON[s.getMonth()]} · ${pad(s.getHours())}:${pad(s.getMinutes())}–${pad(e.getHours())}:${pad(e.getMinutes())}`;
-  let rows=`<div style="font-size:11.5px;color:var(--text-3);margin:-4px 0 10px">${when} · организатор ${esc(m.organizer||'')}</div>`;
+  let rows=`<div style="font-size:11.5px;color:var(--text-3);margin:0 0 4px;line-height:1.4">${when} · организатор ${esc(m.organizer||'')}</div>`;
   if(m.meetUri)rows+=`<div class="row">${gi('link','color:var(--text-3)')}<a class="mt-link" href="${esc(m.meetUri)}" target="_blank" rel="noopener">${esc(m.meetUri.replace(/^https?:\/\//,''))}</a></div>`;
   rows+=`<div class="row">${gi('users','color:var(--text-3)')}${esc((m.attendees||[]).map(a=>a.name).join(', ')||'—')}</div>`;
   if(m.room)rows+=`<div class="row">${gi('door','color:var(--text-3)')}${esc(m.room)}</div>`;
@@ -816,7 +883,8 @@ async function openMeetCard(id){
   if(hasP)act+=`<button class="pri" onclick="location.href='/meet.html?id=${m.id}'">Открыть протокол</button>`;
   else if(s<new Date()&&m.status!=='cancelled')act+=`<button${past?' class="pri"':''} onclick="location.href='/meet.html?id=${m.id}'">Статус протокола</button>`;
   if(!hasP&&!past&&m.meetUri)act+=`<button class="pri" onclick="window.open('${esc(m.meetUri)}','_blank')">Войти в Meet</button>`;
-  if(m.canManage&&!past&&m.status==='scheduled')act+=`<button onclick="cancelMeet(${m.id})">Отменить</button>`;
+  if(m.canEdit)act+=`<button onclick="openMeetEdit(${m.id})">Изменить</button>`;
+  if(m.canManage)act+=`<button class="danger" onclick="deleteMeet(${m.id},${!past&&m.status==="scheduled"})">Удалить</button>`;
   if(m.canManage&&s<new Date()&&!m.protocol&&['no_transcript','error','scheduled'].includes(m.status))act+=`<button onclick="reprocMeet(${m.id})">Проверить расшифровку</button>`;
   act+=`<button onclick="closePop()">Закрыть</button>`;
   document.getElementById('pop').innerHTML=`<div class="ph"><div class="cc" style="background:${m.status==='protocol_ready'?'#2e9e5e':'#1a73e8'}"></div><h3>${esc(m.title)}</h3><button class="x" onclick="closePop()">×</button></div><div class="pb">${rows}<div class="actions">${act}</div></div>`;
