@@ -251,7 +251,7 @@ function publicView(user, m) {
     organizer: (m.organizer_bid && USERS[String(m.organizer_bid)]) || m.organizer_email, organizerEmail: m.organizer_email,
     attendees: m.attendees || [], room: m.room_name, meetUri: m.meet_uri, record: m.record, recordSet: m.record_set, recordNote: m.record_note,
     protocol: m.protocol || null, sent: m.sent || null, recordingUri: m.recording_uri, transcriptUri: m.transcript_doc_uri,
-    driveFileId: m.drive_file_id, canManage: m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role),
+    driveFileId: m.drive_file_id, transcript: m.transcript || null, canManage: m.organizer_id === user.id || ['admin', 'superadmin'].includes(user.role),
   };
 }
 
@@ -282,7 +282,13 @@ async function downloadDrive(token, fileId, dest) {
   const fs = require('fs');
   const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
     { headers: { authorization: 'Bearer ' + token }, timeout: 0 });
-  if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error('Диск не отдал запись: HTTP ' + r.status + ' ' + t.slice(0, 120)); }
+  if (!r.ok) {
+    const t = await r.text().catch(() => '');
+    if (r.status === 403 && /insufficient|scope/i.test(t)) {
+      const e = new Error('Нет разрешения скачивать записи встреч — переподключите Google: Календарь → «Встреча Meet» → «Подключить Google».'); e.code = 'NO_MEET'; throw e;
+    }
+    throw new Error('Диск не отдал запись: HTTP ' + r.status + ' ' + t.slice(0, 120));
+  }
   await new Promise((ok, bad) => { const w = fs.createWriteStream(dest); r.body.pipe(w); r.body.on('error', bad); w.on('finish', ok); w.on('error', bad); });
 }
 function runFfmpeg(args) {
@@ -529,9 +535,29 @@ async function reprocess(user, id, via) {
   if (!m) throw Object.assign(new Error('Встреча не найдена'), { code: 404 });
   if (m.organizer_id !== user.id && !['admin', 'superadmin'].includes(user.role)) throw Object.assign(new Error('Только организатор'), { code: 403 });
   if (new Date(m.start_at) > new Date()) throw Object.assign(new Error('Встреча ещё не началась'), { code: 409 });
+  await tokenFor(m.organizer_id);   // разрешения Google (в т.ч. на записи) — до сброса статуса
+  const had = m.protocol ? m.status : null;
+  if (via === 'whisper') {
+    // Скачать запись и расшифровать — минуты: в фоне, страница протокола обновится сама.
+    await pool.query(`UPDATE ticketsmodule_meetings SET status='processing', error=NULL, updated_at=NOW() WHERE id=$1`, [m.id]);
+    (async () => {
+      try { await process1(await get(m.id), { via: 'whisper' }); }
+      catch (e) {
+        console.warn('meet whisper', m.id, e.message);
+        await pool.query(`UPDATE ticketsmodule_meetings SET status=$2, error=$3, updated_at=NOW() WHERE id=$1`, [m.id, had || 'error', 'Whisper: ' + e.message.slice(0, 400)]).catch(() => {});
+      }
+    })();
+    return { ok: true, result: 'started' };
+  }
   await pool.query(`UPDATE ticketsmodule_meetings SET status='scheduled', checked_at=NULL, error=NULL WHERE id=$1`, [m.id]);
-  const res = await process1(await get(m.id), { via: via === 'whisper' ? 'whisper' : null });
-  return { ok: true, result: res };
+  try {
+    const res = await process1(await get(m.id), { via: via === 'whisper' ? 'whisper' : null });
+    return { ok: true, result: res };
+  } catch (e) {
+    // Пересборка не удалась — прежний протокол остаётся как был.
+    if (had) await pool.query(`UPDATE ticketsmodule_meetings SET status=$2 WHERE id=$1`, [m.id, had]);
+    throw e;
+  }
 }
 
 // ── Протокол из уже готовой записи Meet (встреча назначалась не через ЦУП) ───

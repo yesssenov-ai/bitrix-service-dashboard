@@ -122,6 +122,8 @@ function render(){
     h+=`<div class="sec"><p>${why}</p>${m.canManage&&new Date(m.startRaw)<new Date()&&m.status!=='processing'?`<div style="margin-top:10px"><button class="btn" onclick="reproc()">${gi('refresh')}Проверить расшифровку сейчас</button></div>`:''}</div></div>`;
     h+=side(m,null)+'</div>';$('#root').innerHTML=h;return;
   }
+  if(m.status==='processing'){h+=`<div class="sec" style="background:color-mix(in srgb,#1a73e8 6%,var(--surface))"><p>Пересобираю протокол: скачиваю запись и расшифровываю её через Whisper (2–10 минут). Страница обновится сама.</p></div>`;setTimeout(load,20000);}
+  else if(m.error)h+=`<div class="sec" style="background:color-mix(in srgb,#c99400 8%,var(--surface))"><p>${esc(m.error)}</p></div>`;
   h+=`<div class="sec"><h5>Кратко</h5><p>${esc(p.summary)}</p></div>`;
   if((p.decisions||[]).length)h+=`<div class="sec"><h5>Решения</h5><ol class="dec">${p.decisions.map((d,i)=>`<li><span class="n">${i+1}</span>${esc(d)}</li>`).join('')}</ol></div>`;
   if((p.tasks||[]).length){
@@ -134,6 +136,7 @@ function render(){
     h+='</tbody></table></div>';
   }
   if((p.open||[]).length)h+=`<div class="sec"><h5>Открытые вопросы</h5><ol class="dec">${p.open.map((d,i)=>`<li><span class="n">${i+1}</span>${esc(d)}</li>`).join('')}</ol></div>`;
+  if(m.transcript)h+=`<div class="sec" id="trx" style="display:none"><h5>Текст расшифровки</h5><pre style="margin:0;white-space:pre-wrap;font:12px/1.6 var(--f-ui);color:var(--text-2);max-height:520px;overflow:auto">${esc(m.transcript)}</pre></div>`;
   h+='</div>'+side(m,p)+'</div>';
   $('#root').innerHTML=h;
 }
@@ -148,7 +151,7 @@ function side(m,p){
   h+=`<div class="card"><div class="sh">Участники</div>${[{name:m.organizer+' (организатор)'}].concat(m.attendees||[]).map(a=>`<div class="sl"><span class="av" style="background:${col(a.name)}">${esc(ini(a.name))}</span>${esc(a.name)}${a.external?'<small>внешний</small>':''}</div>`).join('')}</div>`;
   if(m.sent)h+=`<div class="card"><div class="sh">Отправлено</div><div class="sl">${gi('send')}Telegram, почта, ЦУП<small>${m.sent.people||0} чел.</small></div></div>`;
   if(p&&(p.quotes||[]).length)h+=`<div class="card"><div class="sh">Из расшифровки</div>${p.quotes.map(q=>`<div class="q"><span>${esc(q.time)}</span><b>${esc(q.who)}:</b> ${esc(q.text)}</div>`).join('')}</div>`;
-  if(p)h+=`<div class="card"><div class="sh">Расшифровка</div><div class="sl">${gi('doc')}${p.source==='whisper'?'Whisper по записи':'Google Meet'}${m.canManage&&p.source!=='whisper'?`<small><a href="#" onclick="reproc('whisper');return false" style="color:var(--accent)">Через Whisper</a></small>`:''}</div></div>`;
+  if(p)h+=`<div class="card"><div class="sh">Расшифровка</div><div class="sl">${gi('doc')}${p.source==='whisper'?'Whisper по записи':'Google Meet'}${m.canManage&&p.source!=='whisper'?`<small><a href="#" onclick="reproc('whisper');return false" style="color:var(--accent)">Через Whisper</a></small>`:''}</div>${m.transcript?`<a class="sl" href="#" onclick="document.getElementById('trx').style.display=document.getElementById('trx').style.display==='none'?'block':'none';return false">${gi('doc')}Показать текст<small>${m.transcript.split('\n').length} реплик</small></a>`:''}</div>`;
   if(p&&m.canManage&&(p.tasks||[]).some(t=>!t.b24&&t.ownerBid))h+=`<button class="btn pri" style="width:100%" id="tkBtn" onclick="mkTasks()">${gi('task')}Создать задачи в Битрикс24</button>`;
   return h+'</div>';
 }
@@ -161,7 +164,14 @@ async function mkTasks(){
   if(r&&r.ok){toast('Создано задач: '+r.created+(r.skipped&&r.skipped.length?' · без ответственного: '+r.skipped.length:''),4000);load();}
   else{b.disabled=false;toast((r&&r.error)||'Ошибка',6000);}
 }
-async function reproc(via){if(via==='whisper'&&!confirm('Пересобрать протокол: расшифровать запись через Whisper вместо расшифровки Google? Займёт 2–10 минут.'))return;toast(via==='whisper'?'Расшифровываю запись через Whisper…':'Проверяю расшифровку…',8000);const r=await api('POST','/'+ID+'/reprocess',via?{via}:undefined);if(r&&r.ok){toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);load();}else toast((r&&r.error)||'Ошибка',6000);}
+async function reproc(via){
+  if(via==='whisper'&&!confirm('Пересобрать протокол: расшифровать запись через Whisper вместо расшифровки Google? Займёт 2–10 минут.'))return;
+  toast(via==='whisper'?'Запускаю расшифровку записи через Whisper…':'Проверяю расшифровку…',5000);
+  const r=await api('POST','/'+ID+'/reprocess',via?{via}:undefined);
+  if(r&&r.ok){if(r.result!=='started')toast(r.result==='done'?'Протокол готов':r.result==='wait'?'Расшифровка ещё не готова — проверю позже автоматически':'Расшифровки нет',5000);load();}
+  else if(r&&r.needConnect){if(confirm((r.error||'Нужно переподключить Google')+'\n\nПерейти к подключению сейчас?'))location.href='/google/connect?meet=1';}
+  else toast((r&&r.error)||'Ошибка',7000);
+}
 load();
 </script>
 <script src="/assets/cup-theme.js" defer></script>
