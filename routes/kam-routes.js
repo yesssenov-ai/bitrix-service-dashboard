@@ -293,4 +293,51 @@ router.get('/resync-status', requireAuth(ADMIN_ROLES), (req, res) => {
   catch (e) { res.status(500).json({ ok: false, error: e.message }); }
 });
 
+// ── Статус проекта: исполнение / вероятность / оплаты / риски / задачи ────────
+const ks = require('../kam-status');
+async function statusProject(req, res) {
+  const p = await kp.get(req.params.id);
+  if (!p) { res.status(404).json({ error: 'Проект не найден' }); return null; }
+  if (ADMIN_ROLES.includes(req.user.role)) return p;
+  const bid = req.user.bitrix_user_id ? parseInt(req.user.bitrix_user_id, 10) : null;
+  if (p.companyId && await kam.canManageCompany(bid, req.user.role, p.companyId)) return p;
+  if (bid) {
+    const { rows } = await require('../auth').pool.query('SELECT 1 FROM ticketsmodule_stat_deals WHERE project_tag=$1 AND assigned_by_id=$2 LIMIT 1', [p.name, bid]);
+    if (rows.length) return p;
+  }
+  res.status(403).json({ error: 'Статус доступен КАМу компании проекта и ответственным по его сделкам' });
+  return null;
+}
+router.get('/status/:id', VIEW, async (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); const p = await statusProject(req, res); if (!p) return; res.json(await ks.getStatus(p, { force: req.query.refresh === '1' })); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/status/:id/export.xlsx', VIEW, async (req, res) => {
+  try {
+    const p = await statusProject(req, res); if (!p) return;
+    const st = await ks.getStatus(p);
+    if (!st.data) return res.status(409).json({ error: 'Анализ ещё считается — попробуйте через минуту' });
+    const name = 'Статус проекта ' + p.name.replace(/[\\/:*?"<>|]/g, ' ') + ' ' + st.data.today + '.xlsx';
+    res.set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.set('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(name));
+    res.send(ks.exportXlsx(st.data));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.get('/status/:id/mail', VIEW, async (req, res) => {
+  try { const p = await statusProject(req, res); if (!p) return; const st = await ks.getStatus(p); if (!st.data) return res.status(409).json({ error: 'Анализ ещё считается' }); res.json({ text: ks.mailText(st.data) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/status/:id/tasks', VIEW, express.json(), async (req, res) => {
+  try { const p = await statusProject(req, res); if (!p) return; res.json(await ks.createTasks(req.user, p, (req.body || {}).idx)); }
+  catch (e) { res.status(e.code && e.code < 600 ? e.code : 500).json({ error: e.message }); }
+});
+router.post('/status/:id/payments', VIEW, express.json(), async (req, res) => {
+  try { const p = await statusProject(req, res); if (!p) return; await ks.addPayment(p, req.user, req.body || {}); res.json({ ok: true, data: await ks.patchPayments(p) }); }
+  catch (e) { res.status(e.code && e.code < 600 ? e.code : 500).json({ error: e.message }); }
+});
+router.delete('/status/:id/payments/:pid', VIEW, async (req, res) => {
+  try { const p = await statusProject(req, res); if (!p) return; await ks.delPayment(p, req.params.pid); res.json({ ok: true, data: await ks.patchPayments(p) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 module.exports = { router };

@@ -215,6 +215,7 @@ app.get('/plansales.html', requireModule('SALE'), (_, res) => res.sendFile(path.
 app.get('/nct.html', requireModule('NKT'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'nct.html')));
 app.get('/meet.html', requirePageAuth(), (_, res) => res.sendFile(path.join(__dirname, 'public', 'meet.html')));
 app.get('/kam.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam.html')));
+app.get('/kam-status.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam-status.html')));
 app.get('/projects.html', requireModule('PROJ'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'projects.html')));
 app.get('/logistics.html', requireModule('LOG'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics.html')));
 app.get('/operational.html', requireModule('OPS'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'operational.html')));
@@ -1090,6 +1091,8 @@ initDB().then(() => {
       require('./plsai-schedules').tick().catch(e => console.error('plsai schedules error:', e.message));
       // Встречи Google Meet: после конца встречи — расшифровка → протокол участникам.
       require('./meet-lib').tick().catch(e => console.error('meet tick error:', e.message));
+      // КАМ → статус проектов: ежедневный снимок исполнения (для графика динамики).
+      require('./kam-status').tick().catch(e => console.error('kam status tick error:', e.message));
     }, 5 * 60 * 1000);
 
     // Автосинхронизация Компаний из Bitrix — КАЖДЫЙ день в 03:00 UTC (08:00 Алматы).

@@ -117,6 +117,7 @@ a{color:var(--info);text-decoration:none}
 .projhead .pj-co{font-size:11.5px;color:var(--text-2);flex-shrink:1;min-width:0;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pj-st{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;flex-shrink:0;border:1px solid var(--line-2);color:var(--text-3)}
 .pj-st.active{color:var(--accent);border-color:var(--accent)}.pj-st.done{color:#2e7d32;border-color:#2e7d32}.pj-st.cancelled{text-decoration:line-through}
+a.pj-card{text-decoration:none}
 .pj-card{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);cursor:pointer;flex-shrink:0}
 .pj-card:hover{border-color:var(--accent);color:var(--accent)}
 .pj-warn{font-size:10.5px;color:#b26a00;flex-shrink:0}
@@ -725,6 +726,7 @@ async function renderProjView(force){
         <span class="pj-meta">${p.companiesCount} комп. · ${p.dealsCount} сд.</span>
         <span class="pj-sum">${p.sumMln}<small> млн ₸</small></span>
         ${m?`<button class="pj-card" type="button" onclick="event.stopPropagation();openProjCard('${esc(m.id)}')">Карточка</button>`:''}
+        ${m?`<a class="pj-card" href="/kam-status.html?id=${encodeURIComponent(m.id)}" onclick="event.stopPropagation()" title="Исполнение, вероятность, оплаты, риски и задачи по проекту">Статус</a>`:''}
       </div>
       ${info?`<div class="pj-info">${info}</div>`:''}
       <div class="projcos ${pi===0?'':'hide'}">

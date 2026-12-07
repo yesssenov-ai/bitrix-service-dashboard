@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЦУП — Статус проекта</title>
+<meta name="theme-color" content="#f6f7f9">
+<script>(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="/assets/cup-ui.css">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:var(--f-ui);color:var(--text);font-size:13px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.hdr{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.hdr::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 60%)}
+.logo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;letter-spacing:-.3px}
+.logo .mk{width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900}
+.allmod{font-size:12.5px;color:var(--text-3);border:1px solid var(--line-2);padding:6px 11px;border-radius:7px;white-space:nowrap}
+.allmod:hover{border-color:var(--accent);color:var(--accent)}
+.ttl{font-weight:800;font-size:15px;letter-spacing:-.2px;margin-left:4px}.ttl small{color:var(--text-3);font-weight:600;font-size:12px;margin-left:5px}
+.gi{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1560px;margin:0 auto;padding:16px 20px 48px}
+.phd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.phd h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+.sub{font-size:12px;color:var(--text-3);margin-top:5px;display:flex;gap:14px;flex-wrap:wrap}
+.sub span{display:inline-flex;align-items:center;gap:5px}
+.sp{flex:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:600 12.5px var(--f-ui);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line-2)}
+.btn.pri{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn:disabled{opacity:.55;cursor:default}
+.note{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:14px;font-size:12.5px;color:var(--text-2)}
+.spin{width:14px;height:14px;border:2px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.kpis{display:grid;grid-template-columns:repeat(var(--kc,6),minmax(0,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.kpi{padding:13px 15px}
+.kpi .l{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:12px;color:var(--text-3);font-weight:600;margin-left:3px}
+.kpi .h{font-size:11.5px;color:var(--text-3);margin-top:4px;line-height:1.35}
+.up{color:#178a5b;font-weight:700}.dn{color:#c0392b;font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px}
+.main,.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ch h3{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);margin:0}
+.ch .r{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;white-space:nowrap}
+.bar{height:7px;border-radius:4px;background:var(--surface-2);overflow:hidden;display:flex;min-width:90px}
+.bar i{display:block;height:100%}
+.s4{background:#178a5b}.s3{background:#3b82c4}.s2{background:#d4a72c}.s1{background:#cfd4dc}.sp1{background:#7b8794}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-3);padding:10px 16px;border-top:1px solid var(--line)}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.p4{background:#e6f4ec;color:#146c47}.p3{background:#e7f0f9;color:#245f94}.p2{background:#faf1d9;color:#8a6510}.p1{background:#eef0f3;color:#5b6472}.pr{background:#fbe9e7;color:#a93226}
+.srcb{font-size:10.5px;color:var(--text-3);margin-top:3px;white-space:nowrap}
+.nm{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;display:block}
+.nm:hover{color:var(--accent)}
+.pc{font-weight:800;width:50px;text-align:right}
+.dc{display:inline-flex;gap:4px;flex-wrap:wrap}
+.dc b{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--text-3);white-space:nowrap}
+.dc b.ok{background:#e6f4ec;border-color:#cfe8da;color:#146c47}
+.dc b.fl{text-decoration:line-through}
+.mut{color:var(--text-3);font-size:12px}
+.ai{padding:14px 16px;font-size:12.8px;line-height:1.58;color:var(--text-2);white-space:pre-wrap}
+.ai .tag{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3);margin-bottom:8px;white-space:normal}
+.rk{display:flex;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.rk:last-child{border-bottom:0}
+.rk .dot{width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none}
+.rk .t{font-weight:700;color:var(--text)}.rk .d{color:var(--text-3);font-size:11.5px;margin-top:2px}
+.tk{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.4;cursor:pointer}
+.tk input{margin-top:2px;accent-color:var(--text)}
+.tk .d{color:var(--text-3);font-size:11.5px;margin-top:2px}
+.tk.done{opacity:.6;cursor:default}
+.foot{padding:12px 16px;border-top:1px solid var(--line)}
+.foot .btn{width:100%;justify-content:center}
+.pay td{padding:8px 16px}
+.payf{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.payf input,.payf select{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font:500 12.5px var(--f-ui);background:var(--surface);color:var(--text);min-width:0}
+.payf .full{grid-column:1/-1}
+.x{border:0;background:none;color:var(--text-3);cursor:pointer;padding:2px 4px;font-size:14px}
+.x:hover{color:#c0392b}
+.chart{padding:10px 14px 6px}
+.empty{padding:40px 20px;text-align:center;color:var(--text-3)}
+.empty h3{color:var(--text);margin:0 0 6px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90;max-width:90vw}
+#toast.on{opacity:1}
+.ov{position:fixed;inset:0;background:rgba(15,20,30,.42);display:none;align-items:center;justify-content:center;z-index:80;padding:20px}
+.ov.on{display:flex}
+.dlg{background:var(--surface);border-radius:14px;width:100%;max-width:640px;max-height:86vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg .dh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800}
+.dlg textarea{flex:1;min-height:340px;margin:14px 16px;border:1px solid var(--line);border-radius:9px;padding:12px;font:13px/1.55 var(--f-ui);color:var(--text);background:var(--surface);resize:vertical}
+.dlg .df{display:flex;gap:8px;justify-content:flex-end;padding:0 16px 14px}
+@media(max-width:1280px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}.grid{grid-template-columns:minmax(0,1fr) 330px}}
+@media(max-width:1020px){.grid{grid-template-columns:minmax(0,1fr)}.row2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .wrap{padding:12px 10px 40px}
+  .hdr .ttl small{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  /* позиции — карточками */
+  table.cards,table.cards tbody,table.cards tr,table.cards td{display:block;width:auto}
+  table.cards tr:first-child{display:none}
+  table.cards tr{padding:10px 14px;border-bottom:1px solid var(--line)}
+  table.cards tr:last-child{border-bottom:0}
+  table.cards td{border:0;padding:3px 0;text-align:left!important}
+  table.cards td[data-l]::before{content:attr(data-l);display:block;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);margin-bottom:2px}
+  table.cards td.pc{width:auto;position:absolute;right:14px;top:10px}
+  table.cards tr{position:relative}
+  table.cards .nm{max-width:calc(100vw - 110px)}
+  .kpi{padding:11px 12px}.kpi .v{font-size:20px}
+  .acts{width:100%}.acts .btn{flex:1;justify-content:center;padding:0 8px}
+  .nm{max-width:220px}
+  .ov{padding:0;align-items:flex-end}.dlg{border-radius:16px 16px 0 0;max-height:92vh}
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <a href="/" class="logo"><span class="mk">PLS</span>ProLabSupport</a>
+  <a href="/kam.html" class="allmod">← КАМ</a>
+  <span class="ttl">Статус проекта<small>исполнение · вероятность · оплаты</small></span>
+</header>
+<div class="wrap" id="root"><div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Загрузка…</div></div>
+<div class="ov" id="mailOv"><div class="dlg"><div class="dh">Сводка для письма<span class="sp"></span><button class="x" onclick="closeMail()" aria-label="Закрыть">✕</button></div>
+  <textarea id="mailTxt" readonly></textarea>
+  <div class="df"><button class="btn" onclick="closeMail()">Закрыть</button><button class="btn pri" onclick="copyMail()"><svg class="gi"><use href="#copy"/></svg>Скопировать</button></div></div></div>
+<div id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="ref" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+<symbol id="bld" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 8h8v13M2 21h20"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+<symbol id="cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M4 19h16M4 15l4-5 4 3 6-8"/></symbol>
+<symbol id="b24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+</defs></svg>
+<script>
+const ID=new URLSearchParams(location.search).get('id')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const gi=(n,st)=>`<svg class="gi"${st?` style="${st}"`:''}><use href="#${n}"/></svg>`;
+const mln=v=>(Number(v||0)/1e6).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pct=v=>v==null?'—':Math.round(v*100)+'%';
+const dmy=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
+const W2={1:['p4','s4'],0.9:['p3','s3'],0.5:['p2','s2'],0:['p1','s1']};
+let D=null,ST=null,POLL=null,PAYOPEN=false;
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||3000);}
+async function api(method,path,body){
+  try{const r=await fetch('/api/kam/status/'+encodeURIComponent(ID)+path,{method,credentials:'include',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    const j=await r.json().catch(()=>({}));if(!r.ok)return{error:j.error||('Ошибка '+r.status)};return j;}catch(e){return{error:'Нет связи с сервером'};}
+}
+async function load(refresh){
+  if(!ID){$('#root').innerHTML='<div class="card empty"><h3>Проект не выбран</h3>Откройте статус из списка проектов в модуле КАМ.</div>';return;}
+  const r=await api('GET',refresh?'?refresh=1':'');
+  if(r.error){$('#root').innerHTML=`<div class="card empty"><h3>Статус недоступен</h3>${esc(r.error)}</div>`;return;}
+  ST=r; if(r.data)D=r.data;
+  render();
+  clearTimeout(POLL); if(r.state==='computing')POLL=setTimeout(()=>load(false),5000);
+}
+function render(){
+  const computing=ST&&ST.state==='computing';
+  if(!D){
+    $('#root').innerHTML=ST&&ST.state==='error'?`<div class="card empty"><h3>Не удалось посчитать</h3>${esc(ST.error||'')}<div style="margin-top:12px"><button class="btn" onclick="load(true)">${gi('ref')}Повторить</button></div></div>`
+      :`<div class="card empty"><div class="spin" style="margin:0 auto 12px"></div><h3>Считаю анализ проекта</h3>Собираю сделки, закупки, сервисные заявки, оплаты и комментарии — обычно до минуты.</div>`;
+    return;
+  }
+  const s=D.summary,pm=D.payments,p=D.project;
+  const post=D.deals.filter(d=>d.phase==='post'),pre=D.deals.filter(d=>d.phase==='pre'),lost=D.deals.filter(d=>d.phase==='lost');
+  let h=`<div class="phd"><div><h1>${esc(p.name)}</h1><div class="sub">${p.companyName?`<span>${gi('bld')}${esc(p.companyName)}</span>`:''}<span>${gi('cash')}${post.length+pre.length} сделок в проекте${p.budget?' · бюджет '+mln(p.budget)+' млн ₸':''}</span><span>${gi('cal')}Анализ на ${dmy(D.today)}, ${new Date(D.computedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span></div></div><div class="sp"></div>
+    <div class="acts"><button class="btn" onclick="load(true)" ${computing?'disabled':''}>${gi('ref')}${computing?'Обновляю…':'Обновить'}</button><button class="btn" onclick="openMail()">${gi('mail')}Сводка для письма</button><a class="btn pri" href="/api/kam/status/${encodeURIComponent(ID)}/export.xlsx">${gi('dl')}Выгрузить Excel</a></div></div>`;
+  if(computing)h+=`<div class="note"><span class="spin"></span>Пересчитываю анализ — данные ниже от ${new Date(D.computedAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}, страница обновится сама.</div>`;
+  if(!post.length&&!pre.length){$('#root').innerHTML=h+`<div class="card empty"><h3>К проекту не привязано ни одной сделки</h3>Заполните в сделках поле «В рамках проекта» — и статус соберётся автоматически.</div>`;return;}
+  const wd=s.weekDelta;
+  const K=[];
+  if(post.length){
+    K.push(['Исполнение · поставка',pct(s.supply),wd!=null?`<span class="${wd>=0?'up':'dn'}">${wd>=0?'+':''}${(wd*100).toFixed(1).replace('.',',')} п.п.</span> за неделю`:'по сумме подписанных сделок']);
+    K.push(['С учётом документов',pct(s.progress),`поставка ${Math.round((1-D.weights.docs)*100)}% · документы ${Math.round(D.weights.docs*100)}%`]);
+    K.push(['Выполнено',mln(s.done)+'<small>млн ₸</small>',`из ${mln(s.postSum)} млн ₸ подписано`]);
+    K.push(['Осталось поставить',mln(s.left)+'<small>млн ₸</small>',`${s.leftCount} поз. · не дошли до склада`]);
+    K.push(['Оплачено',mln(pm.paid)+'<small>млн ₸</small>',pm.debt1c?`долг по 1С ${mln(pm.debt1c)} млн ₸`:(pm.noData?`нет данных 1С по ${pm.noData} сд.`:'по 1С и вручную')]);
+  }
+  if(pre.length)K.push(['До контракта',mln(s.preWeighted)+'<small>млн ₸</small>',`взвешенно из ${mln(s.preSum)} млн ₸ в работе`]);
+  if(s.budget&&K.length<6)K.push(['Подписано от бюджета',pct(s.signedOfBudget),`бюджет ${mln(s.budget)} млн ₸`]);
+  h+=`<div class="kpis" style="--kc:${Math.min(K.length,6)}">${K.map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="h">${k[2]}</div></div>`).join('')}</div>`;
+  h+=`<div class="grid"><div class="main">`;
+  if(post.length){
+    const tot=s.postSum||1;
+    h+=`<div class="row2"><div class="card"><div class="ch"><h3>Исполнение по статусам</h3><span class="r">вес: размещён 0,5 · склад 0,9 · передано 1,0</span></div>
+      <div class="tw"><table><tr><th>Статус</th><th class="num">Позиций</th><th class="num">Сумма, млн ₸</th><th>Доля</th></tr>
+      ${s.buckets.map(b=>`<tr><td><span class="pill ${W2[b.w][0]}">${esc(b.label)}</span></td><td class="num">${b.count}</td><td class="num">${mln(b.sum)}</td><td><div class="bar"><i class="${W2[b.w][1]}" style="width:${b.sum/tot*100}%"></i></div></td></tr>`).join('')}
+      <tr><td style="font-weight:800">Итого подписано</td><td class="num" style="font-weight:800">${post.length}</td><td class="num" style="font-weight:800">${mln(s.postSum)}</td><td><div class="bar">${s.buckets.map(b=>b.sum?`<i class="${W2[b.w][1]}" style="width:${b.sum/tot*100}%"></i>`:'').join('')}</div></td></tr></table></div></div>
+      <div class="card"><div class="ch"><h3>Динамика исполнения</h3><span class="r">снимок при каждом анализе</span></div><div class="chart">${chart(D.history||[])}</div></div></div>`;
+    h+=`<div class="card"><div class="ch"><h3>Позиции · после контракта</h3><span class="r">${post.length} сделок · документы — сервисные заявки по сделке</span></div><div class="tw"><table class="cards">
+      <tr><th>Сделка</th><th class="num">Сумма, ₸</th><th>Поставка</th><th>Документы и чек-листы</th><th>Логистика</th><th class="num">Оплачено</th><th class="num">%</th></tr>
+      ${post.slice().sort((a,b)=>a.progress-b.progress||b.sum-a.sum).map(d=>{
+        const lg=d.logistics;const late=lg&&(lg.overdue||lg.stuck);
+        const docs=d.docItems&&d.docItems.length?`<span class="dc">${d.docItems.map(x=>`<b class="${x.sem==='S'?'ok':x.sem==='F'?'fl':''}" title="${esc(x.stage)} · ${esc(x.resp)}">${esc(x.types.join(' / '))}</b>`).join('')}</span>`:'<span class="mut">нет заявок</span>';
+        const lgs=lg?`<div style="${late?'color:#a93226;font-weight:600':''}">${esc(lg.label)}</div><div class="srcb">${lg.deadline?'срок по договору '+dmy(lg.deadline)+(lg.overdue?' · просрочен':lg.deadlineLeft!=null&&lg.deadlineLeft>=0?' · осталось '+lg.deadlineLeft+' дн.':''):(lg.eta?'ETA '+dmy(lg.eta):'')}</div>`:'<span class="mut">—</span>';
+        const pay=d.pay1c?(d.pay1c.paid!=null?mln(d.pay1c.paid)+'<div class="srcb">'+(d.pay1c.debt?'долг '+mln(d.pay1c.debt):'долга нет')+'</div>':'<span class="mut">долг '+mln(d.pay1c.debt)+'</span>'):'<span class="mut">нет в 1С</span>';
+        return `<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(shortTitle(d))}</a><div class="srcb">${esc(d.stage)}${d.resp?' · '+esc(d.resp):''}</div></td><td class="num" data-l="Сумма, ₸">${Math.round(d.sum).toLocaleString('ru-RU')}</td>
+          <td data-l="Поставка"><span class="pill ${W2[d.supply][0]}">${esc(d.supplyLabel)}</span><div class="srcb">${esc(d.supplySrc)}</div></td><td data-l="Документы и чек-листы">${docs}</td><td data-l="Логистика">${lgs}</td><td class="num" data-l="Оплачено, млн ₸">${pay}</td><td class="num pc">${pct(d.progress)}</td></tr>`}).join('')}
+      </table></div></div>`;
+  }
+  if(pre.length){
+    h+=`<div class="card"><div class="ch"><h3>До контракта · вероятность подписания</h3><span class="r">стадия + поправка по комментариям</span></div><div class="tw"><table class="cards">
+      <tr><th>Сделка</th><th>Стадия</th><th class="num">Сумма, млн ₸</th><th>Вероятность</th><th>Почему</th><th>Последний комментарий</th></tr>
+      ${pre.slice().sort((a,b)=>b.prob*b.sum-a.prob*a.sum).map(d=>{const dl=Math.round((d.prob-d.probBase)*100);
+        return `<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(shortTitle(d))}</a><div class="srcb">${esc(d.resp||'')}</div></td><td data-l="Стадия"><span class="pill p2">${esc(d.stepLabel)}</span></td><td class="num" data-l="Сумма, млн ₸">${mln(d.sum)}</td>
+          <td style="min-width:130px" data-l="Вероятность"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="min-width:70px"><i class="s2" style="width:${d.prob*100}%"></i></div><b>${pct(d.prob)}</b></div><div class="srcb">по стадии ${pct(d.probBase)}${dl?` · <span class="${dl>0?'up':'dn'}">${dl>0?'+':''}${dl} п.п.</span>`:''}</div></td>
+          <td style="font-size:12px;color:var(--text-2);min-width:180px" data-l="Почему">${esc(d.probReason||'—')}</td>
+          <td style="font-size:12px;color:var(--text-2);min-width:200px" data-l="Последний комментарий">${d.lastComment?`<span class="mut">${dmy(d.lastComment.at)}</span> ${esc(d.lastComment.text.slice(0,140))}${d.lastComment.text.length>140?'…':''}`:'<span class="mut">нет</span>'}</td></tr>`}).join('')}
+      </table></div></div>`;
+  }
+  if(lost.length)h+=`<div class="mut" style="padding:0 4px">Не учтены — проиграны или отменены: ${lost.map(d=>`<a href="${esc(d.url)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(shortTitle(d))}</a>`).join(', ')}.</div>`;
+  h+=`</div><div class="side">`;
+  const ai=D.ai||{};
+  h+=`<div class="card"><div class="ai"><div class="tag">${gi('spark','width:13px;height:13px')}Сводка анализа</div>${ai.summary?esc(ai.summary):`<span class="mut">${ai.error?'ИИ-сводка недоступна: '+esc(ai.error):'Нет сводки'}</span>`}</div></div>`;
+  const R=ai.risks||[];
+  h+=`<div class="card"><div class="ch"><h3>Риски</h3><span class="r">из дат, статусов и комментариев</span></div>${R.length?R.map(r=>`<div class="rk"><span class="dot" style="background:${r.level==='high'?'#c0392b':'#d4a72c'}"></span><div><div class="t">${esc(r.title)}</div><div class="d">${esc(r.text)}</div></div></div>`).join(''):'<div class="rk mut">Существенных рисков не найдено</div>'}</div>`;
+  const T=ai.tasks||[];
+  h+=`<div class="card"><div class="ch"><h3>Предлагаемые задачи</h3><span class="r">отметьте нужные</span></div>${T.length?T.map((t,i)=>`<label class="tk ${t.b24?'done':''}"><input type="checkbox" data-ti="${i}" ${t.b24?'checked disabled':''}><div><div>${esc(t.title)}</div><div class="d">${esc(t.owner||'ответственный не определён')}${t.due?' · до '+dmy(t.due):''}${t.b24?' · создана в Битрикс24':''}</div>${t.why?`<div class="d">${esc(t.why)}</div>`:''}</div></label>`).join('')+`<div class="foot"><button class="btn pri" id="tkBtn" onclick="mkTasks()">${gi('b24')}Создать отмеченные в Битрикс24</button></div>`:'<div class="rk mut">Задач не предложено</div>'}</div>`;
+  if(post.length){
+    h+=`<div class="card"><div class="ch"><h3>Оплаты</h3><span class="r">млн ₸</span></div><table class="pay">
+      <tr><td>По 1С (сумма договора − долг)</td><td class="num" style="font-weight:700">${mln(pm.paid1c)}</td></tr>
+      ${pm.debt1c?`<tr><td>Задолженность по 1С</td><td class="num">${mln(pm.debt1c)}</td></tr>`:''}
+      ${pm.manual.map(m=>`<tr><td>${dmy(m.paidOn)} · ${esc(m.note||'вручную')}<div class="srcb">вручную${m.by?' · '+esc(m.by):''}${m.dealId?' · сделка '+m.dealId:''}</div></td><td class="num" style="font-weight:700">${mln(m.amount)} <button class="x" title="Удалить" onclick="delPay(${m.id})">✕</button></td></tr>`).join('')}
+      <tr><td style="font-weight:800">Всего оплачено</td><td class="num" style="font-weight:800">${mln(pm.paid)}</td></tr></table>
+      ${pm.noData?`<div class="mut" style="padding:0 16px 10px">По ${pm.noData} сделкам в 1С нет данных — внесите оплату вручную.</div>`:''}
+      ${PAYOPEN?`<div class="payf"><input id="pAm" inputmode="decimal" placeholder="Сумма, ₸"><input id="pDt" type="date" value="${D.today}"><select id="pDl" class="full"><option value="">Без привязки к сделке</option>${post.map(d=>`<option value="${d.id}">${esc(shortTitle(d)).slice(0,70)}</option>`).join('')}</select><input id="pNt" class="full" placeholder="Комментарий: аванс, уведомление о готовности…"><button class="btn" onclick="PAYOPEN=false;render()">Отмена</button><button class="btn pri" onclick="addPay()">Добавить</button></div>`
+        :`<div class="foot"><button class="btn" onclick="PAYOPEN=true;render()">${gi('cash')}Внести оплату вручную</button></div>`}</div>`;
+  }
+  h+=`</div></div>`;
+  $('#root').innerHTML=h;
+}
+function shortTitle(d){
+  // Название сделки в Битриксе длинное: «PO - Компания - Производитель - Договор - Позиция». Берём позицию.
+  const parts=String(d.title||'').split(' - ').map(x=>x.trim()).filter(Boolean);
+  const last=parts[parts.length-1]||d.title;
+  const inst=d.instrument||'';
+  return (inst&&inst.length>3?inst:last)||('Сделка '+d.id);
+}
+function chart(H){
+  const pts=H.filter(h=>h.supply!=null);
+  if(pts.length<2)return `<div class="mut" style="padding:24px 4px">Динамика появится со второго дня: ЦУП сохраняет снимок при каждом анализе.</div>`;
+  const W=560,Hh=190,pl=36,pr=14,pt=16,pb=26,n=pts.length;
+  const vals=pts.map(p=>p.supply*100);const mn=Math.max(0,Math.floor((Math.min(...vals)-10)/10)*10);
+  const x=i=>pl+i*(W-pl-pr)/(n-1),y=v=>pt+(100-v)*(Hh-pt-pb)/(100-mn);
+  let g='';for(let v=mn;v<=100;v+=Math.max(10,Math.round((100-mn)/4/10)*10))g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-7}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--text-3)">${v}%</text>`;
+  const P=pts.map((h,i)=>x(i)+','+y(h.supply*100)).join(' ');
+  g+=`<polygon points="${x(0)},${y(mn)} ${P} ${x(n-1)},${y(mn)}" fill="#3b82c4" opacity=".08"/><polyline points="${P}" fill="none" stroke="#245f94" stroke-width="2"/>`;
+  const step=Math.ceil(n/7);
+  pts.forEach((h,i)=>{g+=`<circle cx="${x(i)}" cy="${y(h.supply*100)}" r="${i===n-1?4:2.4}" fill="${i===n-1?'#245f94':'var(--surface)'}" stroke="#245f94" stroke-width="1.5"/>`;if(i%step===0||i===n-1)g+=`<text x="${x(i)}" y="${Hh-8}" text-anchor="middle" font-size="10" fill="var(--text-3)">${dmy(h.day).slice(0,5)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%">${g}</svg>`;
+}
+async function mkTasks(){
+  const idx=[...document.querySelectorAll('input[data-ti]:checked:not(:disabled)')].map(i=>+i.dataset.ti);
+  if(!idx.length){toast('Отметьте задачи');return;}
+  const b=$('#tkBtn');b.disabled=true;b.textContent='Создаю…';
+  const r=await api('POST','/tasks',{idx});
+  if(r.error){toast(r.error,6000);b.disabled=false;b.innerHTML=gi('b24')+'Создать отмеченные в Битрикс24';return;}
+  D.ai.tasks=r.tasks;render();toast(`Создано задач: ${r.created}`+(r.skipped&&r.skipped.length?` · без ответственного пропущено: ${r.skipped.length}`:''),5000);
+}
+async function addPay(){
+  const amount=$('#pAm').value,paidOn=$('#pDt').value,dealId=$('#pDl').value,note=$('#pNt').value;
+  const r=await api('POST','/payments',{amount,paidOn,dealId,note});
+  if(r.error){toast(r.error,5000);return;}
+  if(r.data)D=r.data;PAYOPEN=false;render();toast('Оплата добавлена');
+}
+async function delPay(id){
+  if(!confirm('Удалить запись об оплате?'))return;
+  const r=await api('DELETE','/payments/'+id);
+  if(r.error){toast(r.error,5000);return;}
+  if(r.data)D=r.data;render();
+}
+async function openMail(){
+  const r=await api('GET','/mail');if(r.error){toast(r.error,5000);return;}
+  $('#mailTxt').value=r.text;$('#mailOv').classList.add('on');
+}
+function closeMail(){$('#mailOv').classList.remove('on')}
+async function copyMail(){try{await navigator.clipboard.writeText($('#mailTxt').value);toast('Скопировано');}catch(e){$('#mailTxt').select();document.execCommand('copy');toast('Скопировано');}}
+load(false);
+</script>
+<script src="/assets/cup-theme.js" defer></script>
+</body>
+</html>
