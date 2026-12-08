@@ -17,6 +17,15 @@ router.get('/pending-count', requireAuth(), async (req, res) => {
   }
 });
 
+// Скрыть уведомление из колокольчика (крестик). Действие в модуле не меняется —
+// пропадает только напоминание у этого пользователя.
+router.post('/dismiss', requireAuth(), express.json(), async (req, res) => {
+  try {
+    const bid = req.user && req.user.bitrix_user_id;
+    res.json(await require('../procurement-calc').dismissPending(bid, (req.body || {}).key));
+  } catch (e) { res.status(400).json({ ok: false, error: e.message }); }
+});
+
 // Счётчики уведомлений/действий ПО МОДУЛЯМ для бейджей на карточках портала.
 // Возвращает карту { CODE: n } — код кладём ТОЛЬКО когда n>0 (карта легко
 // расширяется новыми источниками). Каждый модуль считаем в своём try/catch —

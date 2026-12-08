@@ -87,6 +87,13 @@ a{color:var(--info);text-decoration:none}
 .hc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .hc-title{font-size:18px;font-weight:800;letter-spacing:-.3px;display:flex;align-items:center;gap:10px}
 .hc-sub{color:var(--text-3);font-size:13px;margin-top:4px}
+.kamed{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.kchip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line-2));font-size:12px;font-weight:650;white-space:nowrap}
+.kchip button{border:0;background:none;width:20px;height:20px;border-radius:10px;cursor:pointer;color:var(--text-3);font-size:14px;line-height:1}
+.kchip button:hover{background:var(--surface-2);color:var(--accent)}
+.kchip.inh{background:var(--surface-2);border-color:var(--line);color:var(--text-3);padding-right:10px;font-weight:500}
+.kadd{width:auto!important;min-width:110px;max-width:170px}
+.avs{display:inline-flex}.avs .av+.av{margin-left:-7px;box-shadow:0 0 0 2px var(--surface)}
 .kam-card{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:8px 13px 8px 9px;cursor:pointer}
 .kam-card:hover{border-color:var(--text-3)}.kam-card .av{width:34px;height:34px;font-size:12px}
 .kam-card .nm{font-weight:700;font-size:14px}.kam-card .rl{font-size:11px;color:var(--text-3);margin-top:1px;display:flex;gap:5px;align-items:center}
@@ -171,10 +178,45 @@ a.pj-card{text-decoration:none}
 .drow{display:flex;flex-direction:column;gap:7px;padding:10px 2px;border-bottom:1px solid var(--line)}
 .drow:last-child{border-bottom:none}
 .dr-main{display:flex;align-items:center;gap:9px}
-.dr-main .sum{flex-shrink:0;font-size:12.5px}
+.dr-main .sum{flex-shrink:0;font-size:15px;font-weight:800;letter-spacing:-.3px;cursor:pointer;border-radius:6px;padding:2px 5px;margin-right:-5px}
+.dr-main .sum.ed:hover{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-2)}
+.dr-main .sum small{font-size:11.5px}
+.sumedit{width:170px;height:30px;border:1px solid var(--accent);border-radius:7px;padding:0 8px;font:700 14px var(--f-ui);text-align:right;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--text)}
+.dcdate{display:flex;flex-direction:column;gap:3px;flex:0 1 170px;min-width:140px}
+.dcdate>span{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3)}
+.dcdate b{font-size:13px;font-weight:700;height:32px;display:flex;align-items:center}
+/* группы по отделам: ± сворачивание */
+.dgrp{border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--surface)}
+.dgrp-h{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;user-select:none}
+.dgrp-h:hover{background:var(--surface-2);border-radius:10px}
+.pm-t{width:20px;height:20px;border:1px solid var(--line-2);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text-2);background:var(--surface)}
+.pm-t svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+.dgrp-n{font-weight:700;font-size:13px;flex:1;min-width:0}
+.dgrp-c{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dgrp-s{font-size:14.5px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:150px;text-align:right}
+.dgrp-b{padding:0 12px 4px;border-top:1px solid var(--line)}
+.dgrp.closed .dgrp-b{display:none}
+.dgrp.ctr{border-color:var(--line-2);margin-bottom:10px}
+.dgrp.ctr>.dgrp-h .dgrp-n{font-size:13.5px;font-weight:800}
+.dgrp.ctr>.dgrp-b{padding-top:9px}
+.ctr-sub{display:block;font-size:11.5px;font-weight:500;color:var(--text-3);margin-top:2px}
+.ctr-key{font-weight:800;color:var(--text);border-bottom:1px dashed var(--line-2);cursor:copy}
+.ctr-1c.ok{color:#178a5b;font-weight:700}.ctr-1c.bad{color:#b03a2e;font-weight:700}.ctr-1c.none{color:var(--text-3)}
+.dgrp-all{display:flex;gap:8px;justify-content:flex-end;margin:-2px 0 8px}
+.dgrp-all button{border:0;background:none;color:var(--text-3);font:600 11.5px var(--f-ui);cursor:pointer;padding:2px 4px}
+.dgrp-all button:hover{color:var(--accent)}
+.recon{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:2px 16px 10px 44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;background:var(--surface)}
+.recon b{font-variant-numeric:tabular-nums}
+.recon.bad{border-color:#e7b4ae;background:#fdf2f0}.recon.bad .rd{color:#b03a2e;font-weight:800}
+.recon.ok .rd{color:#178a5b;font-weight:800}
+.recon .mini-btn{margin-left:auto}
+.recon-ov{position:fixed;inset:0;z-index:9000;background:rgba(15,20,30,.42);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.recon-card{background:var(--surface);border-radius:14px;width:100%;max-width:980px;padding:16px 18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.recon-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:15px}.recon-h .mini-btn{margin-left:auto}
+@media(max-width:600px){.projhead{flex-wrap:wrap}.projhead .pj-ttl{flex:1 1 calc(100% - 30px);white-space:normal}.dgrp-h{flex-wrap:wrap;row-gap:2px}.dgrp-n{flex:1 1 60%}.dgrp-c{order:4;flex-basis:100%;padding-left:30px}.dr-main .sum{font-size:16px}.recon-ov{padding:0;align-items:flex-end}.recon-card{border-radius:16px 16px 0 0;max-height:92vh;overflow:auto}.recon{margin-left:12px;margin-right:12px}.dgrp-s{min-width:0}}
 .dstage{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--text-3);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 7px;flex-shrink:0;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-.downer{font-size:11px;color:var(--text-3);font-weight:600;flex-shrink:0;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis}
-.downer{color:var(--text-3)}
+.downer{font-size:12.5px;color:var(--text-2);font-weight:650;flex-shrink:0;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.downer{color:var(--text-2)}
 .dr-ctl{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;padding-left:52px}
 .dctl{display:flex;flex-direction:column;gap:3px;flex:1 1 220px;min-width:170px}
 .dctl>span{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3)}
@@ -430,6 +472,7 @@ a.pj-card{text-decoration:none}
     <select id="pjStatusSel" class="ks-inp"></select>
     <div class="pjf-row">
       <div><div class="ks-lab">Бюджет</div><input id="pjBudget" class="ks-inp" inputmode="decimal" placeholder="Напр. 250000000"></div>
+      <div><div class="ks-lab">Общая сумма контракта</div><input id="pjContract" class="ks-inp" inputmode="decimal" placeholder="Напр. 1380987000"></div>
       <div style="flex:0 0 96px"><div class="ks-lab">Валюта</div><select id="pjCur" class="ks-inp"><option>KZT</option><option>USD</option><option>EUR</option><option>RUB</option></select></div>
     </div>
     <div class="pjf-row">
@@ -459,7 +502,11 @@ let TREE=null, selId=null, META={};
 const AVC=['#C53B2F','#2763d6','#0e9488','#7c3aed','#d97706','#0369a1','#be185d','#15803d'];
 function hash(s){let h=0;for(let i=0;i<(s||'').length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)}
 function initials(n){return (n||'').split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()}
+function avats(list,fallbackName){ const l=(list||[]).filter(x=>x&&x.name); if(!l.length)return fallbackName?avat(fallbackName):''; return `<span class="avs" title="${esc(l.map(x=>x.name).join(', '))}">${l.map(x=>avat(x.name)).join('')}</span>`; }
 function avat(name,cls=''){ if(!name)return `<span class="av none ${cls}">—</span>`; const c=AVC[hash(name)%AVC.length];return `<span class="av ${cls}" style="background:linear-gradient(135deg,${c},color-mix(in srgb,${c} 70%,#000))">${initials(name)}</span>`}
+function money(v){ const n=Number(v)||0; const fr=Math.round(Math.abs(n)*100)%100!==0; return n.toLocaleString('ru-RU',{minimumFractionDigits:fr?2:0,maximumFractionDigits:2}).replace(/\u00a0/g,' '); }
+function moneyH(v){ return money(v)+'<small> ₸</small>'; }
+const PM_SVG={p:'<svg viewBox="0 0 12 12"><path d="M2 6h8M6 2v8"/></svg>',m:'<svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg>'};
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
 function jarg(v){return JSON.stringify(v==null?'':v).replace(/"/g,'&quot;')} // безопасный строковый аргумент для onclick="..."
 function stageBar(pre,post){const t=pre+post||1;return `<div class="bar"><div class="pre" style="width:${pre/t*100}%"></div><div class="post" style="width:${post/t*100}%"></div></div>`}
@@ -479,11 +526,11 @@ function coRow(c,gkey){
   return `<div class="trow" data-sel="company:${encodeURIComponent(c.id)}" data-key="${encodeURIComponent(c.id)}">
     <span class="caret ${hasLabs?'':'leaf'}" ${hasLabs?`data-tog="co:${encodeURIComponent(c.id)}"`:''}>▶</span>
     <span class="ttype c">Комп.</span><span class="tname">${esc(c.name)}</span>
-    <span class="tmeta">${hasLabs?(c.labs.length+' подр.'):(c.count+' сд.')}</span>${c.kamName?avat(c.kamName):''}</div>
+    <span class="tmeta">${hasLabs?(c.labs.length+' подр.'):(c.count+' сд.')}</span>${c.kamName?avats(c.kamList,c.kamName):''}</div>
     ${hasLabs?`<div class="kids hide" id="cok-${encodeURIComponent(c.id)}">${c.labs.map(l=>`
       <div class="trow" data-sel="unit:${encodeURIComponent(c.id+'|'+l.name)}">
         <span class="caret leaf"></span><span class="ttype l">Подр.</span>
-        <span class="tname">${esc(l.name)}</span><span class="tmeta">${l.count} сд.</span>${l.kamName&&!l.inherited?avat(l.kamName):''}</div>`).join('')}</div>`:''}`;
+        <span class="tname">${esc(l.name)}</span><span class="tmeta">${l.count} сд.</span>${l.kamName&&!l.inherited?avats(l.kamList,l.kamName):''}</div>`).join('')}</div>`:''}`;
 }
 function renderTree(){
   const root=document.getElementById('tree'); const groups=(TREE&&TREE.groups)||[];
@@ -492,7 +539,7 @@ function renderTree(){
   real.forEach(g=>{
     h+=`<div class="trow" data-sel="group:${encodeURIComponent(g.name)}">
       <span class="caret open" data-tog="g:${encodeURIComponent(g.name)}">▶</span>
-      <span class="ttype g">Группа</span><span class="tname">${esc(g.name)}</span><span class="tmeta">${g.companiesCount} комп.</span>${g.kamName?avat(g.kamName):''}</div>
+      <span class="ttype g">Группа</span><span class="tname">${esc(g.name)}</span><span class="tmeta">${g.companiesCount} комп.</span>${g.kamName?avats(g.kamList,g.kamName):''}</div>
       <div class="kids" id="gk-${encodeURIComponent(g.name)}">${(g.companies||[]).map(c=>coRow(c,g.name)).join('')}</div>`;
   });
   if(pool){
@@ -559,14 +606,15 @@ async function toggleProj(card,proj){
     const isReal=proj && proj!=='— вне проекта —';
     const dateBar=isReal?`<div class="projdate">Планируемый срок покупки всему проекту «${esc(proj)}»: <input type="date" class="pdinp" onchange="setProjectPlanned(this)"><span class="pdhint">проставится во все сделки проекта</span><button class="mini-btn" type="button" style="margin-left:auto" onclick="openProjectComment(${jarg(proj)})">Коммент всему проекту</button></div>`:'';
     box.innerHTML=deals.length
-      ? dateBar+dealsBlock(deals)
+      ? dateBar+dealsBlock(deals,d.contracts)
       : '<div class="tmeta" style="padding:8px">Сделок нет</div>';
+    grpTotals(box);
     box.dataset.loaded='1';
   }catch(e){ box.innerHTML='<div class="tmeta" style="padding:8px">Ошибка загрузки</div>'; }
 }
 // Блок списка сделок: переключатель фаз (Все/Доконтрактные/Постконтрактные/Проваленные)
 // + поиск + строки. Используется и в проектах/компаниях, и во вкладке «Стадии».
-function dealsBlock(deals){
+function dealsBlock(deals,contracts){
   const cnt={all:deals.length,pre:0,post:0,failed:0};
   deals.forEach(x=>{ const p=x.phase||(x.post?'post':'pre'); if(cnt[p]!=null)cnt[p]++; });
   const bar=`<div class="dfilter">
@@ -575,10 +623,36 @@ function dealsBlock(deals){
     <button class="dfbtn post" type="button" data-ph="post" onclick="filterPhase(this)">Постконтрактные · ${cnt.post}</button>
     <button class="dfbtn fail" type="button" data-ph="failed" onclick="filterPhase(this)">Проваленные · ${cnt.failed}</button>
   </div>`;
-  return bar+`<div class="dsearch"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Поиск сделки…" oninput="filterDeals(this)"></div><div class="drows">${deals.map(dealRow).join('')}</div>`;
+  // По отделам: группы свёрнуты, ± раскрывает сделки отдела; сумма/число — по текущему фильтру.
+  const deptGroups=list=>{ const by={}; list.forEach(x=>{ const k=x.dept||'Не указан'; (by[k]=by[k]||[]).push(x); });
+    return Object.entries(by).sort((a,b)=>b[1].reduce((s,x)=>s+(x.sum||0),0)-a[1].reduce((s,x)=>s+(x.sum||0),0))
+      .map(([k,ds])=>`<div class="dgrp closed" data-dept="${esc(k)}"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">${esc(k)}</span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${ds.map(dealRow).join('')}</div></div>`).join(''); };
+  // В проекте: сначала по договорам (каждый свёрнут ±), внутри — по отделам.
+  const hasC=contracts&&deals.some(x=>x.contractId);
+  let gh;
+  if(hasC){
+    const byC={}; deals.forEach(x=>{ const k=x.contractId?String(x.contractId):'_none'; (byC[k]=byC[k]||[]).push(x); });
+    const order=Object.keys(byC).sort((a,b)=>a==='_none'?1:b==='_none'?-1:byC[b].reduce((s,x)=>s+(x.sum||0),0)-byC[a].reduce((s,x)=>s+(x.sum||0),0));
+    gh=order.map(k=>{ const ds=byC[k];
+      if(k==='_none') return `<div class="dgrp ctr closed"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">Без договора<small class="ctr-sub">до контракта, провал или договор не выбран</small></span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${deptGroups(ds)}</div></div>`;
+      const c=contracts[k]||{id:k,key:'K-'+k,title:ds[0].contractTitle||''};
+      const postSum=ds.filter(x=>x.phase==='post').reduce((s,x)=>s+(x.sum||0),0);
+      const o=c.onec; let onec='<span class="ctr-1c none">в 1С код не найден</span>';
+      if(o&&o.contractSum!=null){ const d=postSum-o.contractSum; const ok=Math.abs(d)<0.5;
+        onec=`<span class="ctr-1c ${ok?'ok':'bad'}">1С: ${money(o.contractSum)} ₸${ok?' · сходится':' · '+(d<0?'не хватает ':'лишние ')+money(Math.abs(d))+' ₸'}${o.paid!=null?' · оплачено '+money(o.paid)+' ₸':''}</span>`; }
+      return `<div class="dgrp ctr closed"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">Договор ${esc(c.title||('#'+c.id))}<small class="ctr-sub">код для 1С: <b class="ctr-key" title="Скопировать" onclick="event.stopPropagation();copyKey('${esc(c.key)}')">${esc(c.key)}</b> · ${onec}</small></span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${deptGroups(ds)}</div></div>`; }).join('');
+  } else gh=deptGroups(deals);
+  return bar+`<div class="dsearch"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Поиск сделки…" oninput="filterDeals(this)"></div>
+    <div class="dgrp-all"><button type="button" onclick="grpAll(this,true)">Развернуть все отделы</button><button type="button" onclick="grpAll(this,false)">Свернуть все</button></div><div class="drows">${gh}</div>`;
 }
+function copyKey(k){ try{ navigator.clipboard.writeText(k); toast('Код '+k+' скопирован — его вписывают в поле «ID сделки» договора в 1С'); }catch(e){ prompt('Код для 1С:',k); } }
+function toggleGrp(h){ const g=h.closest('.dgrp'); const c=g.classList.toggle('closed'); h.querySelector('.pm-t').innerHTML=c?PM_SVG.p:PM_SVG.m; }
+function grpAll(btn,open){ const box=btn.closest('.pdeals')||btn.parentElement.parentElement; box.querySelectorAll('.dgrp').forEach(g=>{ if(g.style.display==='none')return; g.classList.toggle('closed',!open); g.querySelector('.pm-t').innerHTML=open?PM_SVG.m:PM_SVG.p; }); }
+function grpTotals(box){ box.querySelectorAll('.dgrp').forEach(g=>{ let n=0,sum=0; g.querySelectorAll('.drow').forEach(r=>{ if(r.style.display!=='none'){ n++; sum+=Number(r.dataset.sum)||0; } });
+  g.style.display=n?'':'none'; g.querySelector('.dgrp-c').textContent=n+' сд.'; g.querySelector('.dgrp-s').innerHTML=moneyH(sum); }); }
 function applyDealFilters(box){ const q=(box._q||'').toLowerCase(); const ph=box._ph||'all';
-  box.querySelectorAll('.drow').forEach(r=>{ const okT=!q||(r.dataset.t||'').includes(q); const okP=ph==='all'||r.dataset.ph===ph; r.style.display=(okT&&okP)?'':'none'; }); }
+  box.querySelectorAll('.drow').forEach(r=>{ const okT=!q||(r.dataset.t||'').includes(q); const okP=ph==='all'||r.dataset.ph===ph; r.style.display=(okT&&okP)?'':'none'; });
+  grpTotals(box); }
 function filterDeals(inp){ const box=inp.closest('.pdeals'); if(!box)return; box._q=(inp.value||'').trim(); applyDealFilters(box); }
 function filterPhase(btn){ const box=btn.closest('.pdeals'); if(!box)return;
   box.querySelectorAll('.dfilter .dfbtn').forEach(b=>b.classList.toggle('on',b===btn));
@@ -599,21 +673,44 @@ function projOpts(cur,cid){ let h='<option value="">— вне проекта �
   h+=mine.map(opt).join('');
   if(free.length)h+=`<optgroup label="Без компании">${free.map(opt).join('')}</optgroup>`;
   if(cur&&!has)h+=`<option value="" selected>${esc(cur)} (не в списке)</option>`; return h; }
-function dealRow(dl){ const ph=dl.phase||(dl.post?'post':'pre'); const pm={pre:['до','pre'],post:['после','post'],failed:['провал','fail']}[ph]||['до','pre']; return `<div class="drow" data-ph="${ph}" data-t="${esc(((dl.title||'')+' '+(dl.company||'')+' '+(dl.project||'')).toLowerCase())}">
+function dealRow(dl){ const ph=dl.phase||(dl.post?'post':'pre'); const pm={pre:['до','pre'],post:['после','post'],failed:['провал','fail']}[ph]||['до','pre'];
+  const sum=dl.sum!=null?dl.sum:(dl.sumMln||0)*1e6;
+  // После контракта — дата контракта (из Битрикса, только просмотр); до контракта — срок покупки (правится).
+  const dateCtl=ph==='post'
+    ? `<div class="dcdate"><span>Дата контракта</span><b>${dl.contractDate?esc(dl.contractDate.split('-').reverse().join('.')):'—'}</b></div>`
+    : `<label class="dctl" style="flex:0 1 170px"><span>Срок покупки</span><input type="date" class="selbox dt" value="${dl.planned||''}" onchange="setDealPlanned(${dl.dealId},this.value)"></label>`;
+  return `<div class="drow" data-ph="${ph}" data-sum="${sum}" data-t="${esc(((dl.title||'')+' '+(dl.company||'')+' '+(dl.project||'')+' '+(dl.owner||'')).toLowerCase())}">
   <div class="dr-main">
     <span class="ttype ${pm[1]}" style="min-width:52px;text-align:center">${pm[0]}</span>
-    ${dl.stageLabel?`<span class="dstage" title="Стадия">${esc(dl.stageLabel)}</span>`:''}
+    ${dl.stageLabel?`<span class="dstage" title="${esc(dl.stageLabel)}">${esc(dl.stageLabel)}</span>`:''}
     <a class="dn" href="${dl.url}" target="_blank" title="Открыть сделку в Битрикс">${esc(dl.title)}</a>
     ${dl.owner?`<span class="downer" title="Ответственный">${esc(dl.owner)}</span>`:''}
-    <span class="sum">${dl.sumMln}<small> млн</small></span>
+    <span class="sum ed" title="Сумма сделки — нажмите, чтобы изменить (запишется в Битрикс)" onclick="editSum(this,${dl.dealId},${sum})">${moneyH(sum)}</span>
   </div>
   <div class="dr-ctl">
     <label class="dctl"><span>Проект</span><div class="selwrap"><select class="selbox prj" onchange="setDealProject(${dl.dealId},this.value)">${projOpts(dl.project,dl.companyId)}</select><button class="addbtn" type="button" title="Создать проект" onclick="openCreateProject(${dl.companyId},${dl.dealId},this)">＋</button></div></label>
     <label class="dctl"><span>Подразделение</span><div class="selwrap"><select class="selbox" onchange="setDeal(${dl.dealId},this.value)">${unitOpts(dl.companyId,dl.unit)}</select><button class="addbtn" type="button" title="Создать подразделение" onclick="openCreateUnit(${dl.companyId},${dl.dealId},this)">＋</button></div></label>
-    <label class="dctl" style="flex:0 1 170px"><span>Срок покупки</span><input type="date" class="selbox dt" value="${dl.planned||''}" onchange="setDealPlanned(${dl.dealId},this.value)"></label>
+    ${dateCtl}
     <button class="mini-btn" type="button" title="Комментарии (в Битрикс)" onclick="openDealComments(${dl.dealId},${jarg(dl.title)})">Коммент</button>
     <a href="${dl.url}" target="_blank" class="mini-btn">↗ Б24</a>
   </div></div>`; }
+// Правка суммы сделки КАМом: поле на месте суммы → Enter/уход с поля сохраняет в Битрикс.
+function editSum(el,id,cur){
+  if(el.querySelector('input'))return;
+  const inp=document.createElement('input'); inp.className='sumedit'; inp.inputMode='decimal'; inp.value=money(cur);
+  const restore=v=>{ el.innerHTML=moneyH(v); };
+  let done=false;
+  const save=async()=>{ if(done)return; done=true; const raw=inp.value.replace(/\s/g,'').replace(',','.'); const v=Number(raw);
+    if(raw===''||!isFinite(v)||v<0){ toast('Сумма — число'); restore(cur); return; }
+    if(Math.abs(v-cur)<0.005){ restore(cur); return; }
+    if(!confirm('Изменить сумму сделки в Битриксе?\n'+money(cur)+' ₸ → '+money(v)+' ₸')){ restore(cur); return; }
+    try{ const r=await apiKam('/deal-sum',{dealId:id,sum:v}); const row=el.closest('.drow'); if(row)row.dataset.sum=r.sum; restore(r.sum);
+      el.setAttribute('onclick',`editSum(this,${id},${r.sum})`); const box=el.closest('.pdeals'); if(box)grpTotals(box); PTREE=null; toast('Сумма записана в Битрикс'); }
+    catch(e){ restore(cur); toast('Ошибка: '+e.message); } };
+  inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); inp.blur(); } if(e.key==='Escape'){ done=true; restore(cur); } };
+  inp.onblur=save; inp.onclick=e=>e.stopPropagation();
+  el.innerHTML=''; el.appendChild(inp); inp.focus(); inp.select();
+}
 async function setDeal(id,unit){ try{ await apiKam('/deal-unit',{dealId:id,unit}); toast('Подразделение записано в Битрикс'); }catch(e){ toast('Ошибка: '+e.message); } }
 async function setDealProject(id,projectId){ try{ await apiKam('/deal-project',{dealId:id,projectId}); toast(projectId?'Проект записан в Битрикс':'Проект снят'); PTREE=null; }catch(e){ toast('Ошибка: '+e.message); } }
 async function apiKam(path,body){ const r=await fetch('/api/kam'+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(body)}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error)throw new Error(d.error||('HTTP '+r.status)); return d; }
@@ -660,8 +757,9 @@ function renderDetail(n){
   const path=[]; if(n.group)path.push(n.group); if(n.type!=='group')path.push(n.title); if(n.type==='unit'){}
   const crumb=(n.type==='group'?[n.title]:[n.group,n.title]).filter(Boolean)
     .map((p,i,a)=>`${i?'<span class="sx">›</span>':''}<b>${esc(p)}</b>`).join(' ');
-  const kamHtml = n.kam
-    ? `<div class="kam-card" onclick="goKam(${n.kam})">${avat(n.kamName)}<div><div class="nm">${esc(n.kamName)}</div><div class="rl">${n.kamLevel==='group'?'КАМ группы':n.kamLevel==='company'?'КАМ компании':'КАМ'}</div></div></div>`
+  const kl=(n.kams&&n.kams.length)?n.kams:(n.kam?[{bid:n.kam,name:n.kamName}]:[]);
+  const kamHtml = kl.length
+    ? kl.map(k=>`<div class="kam-card" onclick="goKam(${k.bid})">${avat(k.name)}<div><div class="nm">${esc(k.name)}</div><div class="rl">${n.kamLevel==='group'?'КАМ группы':n.kamLevel==='company'?'КАМ компании':'КАМ'}${kl.length>1?' · один из '+kl.length:''}</div></div></div>`).join('')
     : `<div class="kam-card" style="cursor:default">${avat(null)}<div><div class="nm" style="color:var(--text-3)">КАМ не назначен</div><div class="rl">назначается в админке</div></div></div>`;
   d.innerHTML=`
     <button class="mob-back" onclick="document.getElementById('v-co').classList.remove('drill')">← к списку</button>
@@ -670,14 +768,14 @@ function renderDetail(n){
       <div class="hc-top">
         <div><div class="hc-title"><span class="ttype ${n.type==='group'?'g':n.type==='company'?'c':'l'}" style="font-size:11px;padding:4px 9px">${typeLabel}</span>${esc(n.title)}</div>
           <div class="hc-sub">${n.type==='group'?n.companies+' компаний · ':''}${n.type!=='unit'?n.units+' подразд. · ':''}${n.projects} проектов</div></div>
-        ${kamHtml}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end">${kamHtml}</div>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="n">${n.companies}</div><div class="l">Компаний</div></div>
         <div class="kpi"><div class="n">${n.units}</div><div class="l">Подразделений</div></div>
         <div class="kpi"><div class="n">${n.projects}</div><div class="l">Проектов</div></div>
         <div class="kpi"><div class="n">${n.deals}</div><div class="l">Сделок (${n.pre}/${n.post})</div></div>
-        <div class="kpi hl"><div class="n">${n.sumMln}<small style="font-size:13px"> млн ₸</small></div><div class="l">Pipeline</div></div>
+        <div class="kpi hl"><div class="n">${moneyH(n.sum!=null?n.sum:n.sumMln*1e6)}</div><div class="l">Pipeline</div></div>
       </div>
     </div>
     ${childNavHtml(n)}
@@ -686,7 +784,7 @@ function renderDetail(n){
     <div class="pgrid">${(n.projectsList||[]).map(p=>`
       <div class="pcard" data-type="${esc(n.type)}" data-key="${esc(n.key)}" onclick="toggleProj(this,${jarg(p.name)})">
         <div class="pt">${esc(p.name)} <span style="color:var(--accent);font-weight:700;font-size:11.5px;margin-left:4px">сделки ▾</span></div>
-        <div class="pm"><span>${p.count} сделок</span><span class="sum">${p.sumMln}<small> млн ₸</small></span></div>
+        <div class="pm"><span>${p.count} сделок</span><span class="sum">${moneyH(p.sum)}</span></div>
         ${stageBar(p.pre,p.post)}
         <div class="pm" style="font-size:11px">${p.pre} до · ${p.post} после</div>
         <div class="pdeals" style="display:none" onclick="event.stopPropagation()"></div></div>`).join('')||'<div class="empty">Проектов нет</div>'}</div>`;
@@ -712,9 +810,9 @@ async function renderProjView(force){
   const stF=(document.getElementById('projStatus')||{}).value||'';
   const shown=stF?projects.filter(p=>p.meta&&p.meta.status===stF):projects;
   if(!shown.length){ root.innerHTML='<div class="empty">Проектов нет</div>'; return; }
-  const money=(v,c)=>v==null?'':(Number(v)/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн '+(c==='KZT'?'₸':c);
+  const moneyC=(v,c)=>v==null?'':money(v)+' '+(c==='KZT'||!c?'₸':c);
   const dt=s=>s?s.split('-').reverse().join('.'):'';
-  root.innerHTML=shown.map((p,pi)=>{ const m=p.meta; const info=m?[m.budget!=null?'бюджет '+money(m.budget,m.currency):'',(m.start||m.end)?('сроки '+(dt(m.start)||'…')+' — '+(dt(m.end)||'…')):'',m.note?esc(m.note.length>90?m.note.slice(0,90)+'…':m.note):''].filter(Boolean).join(' · '):'';
+  root.innerHTML=shown.map((p,pi)=>{ const m=p.meta; const info=m?[m.budget!=null?'бюджет '+moneyC(m.budget,m.currency):'',(m.start||m.end)?('сроки '+(dt(m.start)||'…')+' — '+(dt(m.end)||'…')):'',m.note?esc(m.note.length>90?m.note.slice(0,90)+'…':m.note):''].filter(Boolean).join(' · '):'';
     return `
     <div class="projblock" data-pn="${esc(((p.name||'')+' '+((m&&m.companyName)||'')).toLowerCase())}">
       <div class="projhead" onclick="toggleProjBlock(this)">
@@ -724,16 +822,17 @@ async function renderProjView(force){
         ${m&&m.conflict?'<span class="pj-warn" title="Сделки проекта есть у нескольких компаний — проверьте компанию проекта">⚠ сделки у разных компаний</span>':''}
         ${m?`<span class="pj-st ${esc(m.status)}">${esc(m.statusLabel)}</span>`:''}
         <span class="pj-meta">${p.companiesCount} комп. · ${p.dealsCount} сд.</span>
-        <span class="pj-sum">${p.sumMln}<small> млн ₸</small></span>
+        <span class="pj-sum">${moneyH(p.sum)}</span>
         ${m?`<button class="pj-card" type="button" onclick="event.stopPropagation();openProjCard('${esc(m.id)}')">Карточка</button>`:''}
         ${m?`<a class="pj-card" href="/kam-status.html?id=${encodeURIComponent(m.id)}" onclick="event.stopPropagation()" title="Исполнение, вероятность, оплаты, риски и задачи по проекту">Статус</a>`:''}
       </div>
       ${info?`<div class="pj-info">${info}</div>`:''}
+      ${m?reconHtml(p,m):''}
       <div class="projcos ${pi===0?'':'hide'}">
         ${(p.companies||[]).map(c=>`
           <div class="pcard pco" data-cn="${esc((c.name||'').toLowerCase())}" data-type="company" data-key="${esc(c.id)}" onclick="toggleProj(this,${jarg(p.name)})">
             <div class="pt"><span class="focusbtn" title="Показать только эту компанию" onclick="event.stopPropagation();focusCompany(this)">⤢</span>${esc(c.name)} <span class="goch">сделки ▾</span>${c.kamName?avat(c.kamName):'<span class="nokam">КАМ —</span>'}</div>
-            <div class="pm"><span>${c.count} сделок${c.group?' · '+esc(c.group):''}</span><span class="sum">${c.sumMln}<small> млн ₸</small></span></div>
+            <div class="pm"><span>${c.count} сделок${c.group?' · '+esc(c.group):''}</span><span class="sum">${moneyH(c.sum)}</span></div>
             ${stageBar(c.pre,c.post)}
             <div class="pm" style="font-size:11px">${c.pre} до · ${c.post} после${c.inherited?' · <span style="color:var(--text-3)">КАМ наследован</span>':''}</div>
             <div class="pdeals" style="display:none" onclick="event.stopPropagation()"></div>
@@ -781,8 +880,8 @@ async function renderKamView(){
   const grid=document.getElementById('kamgrid');
   // собираем список КАМов из дерева
   const kams={};
-  ((TREE&&TREE.groups)||[]).forEach(g=>{ if(g.kam)kams[g.kam]=g.kamName;
-    (g.companies||[]).forEach(c=>{ if(c.kam)kams[c.kam]=c.kamName; (c.labs||[]).forEach(l=>{if(l.kam)kams[l.kam]=l.kamName}) }); });
+  const addK=n=>(n.kamList||[]).forEach(k=>{ kams[k.bid]=k.name; });
+  ((TREE&&TREE.groups)||[]).forEach(g=>{ addK(g); (g.companies||[]).forEach(c=>{ addK(c); (c.labs||[]).forEach(addK); }); });
   const ids=Object.keys(kams);
   if(!ids.length){ grid.innerHTML='<div class="empty" style="grid-column:1/-1">КАМы ещё не назначены. Назначьте их в админке — здесь появится разрез по менеджерам.</div>'; document.getElementById('kamport').innerHTML=''; return; }
   grid.innerHTML=ids.map(id=>`<div class="kcard" data-k="${id}"><div class="spin" style="padding:6px">…</div></div>`).join('');
@@ -790,7 +889,7 @@ async function renderKamView(){
     try{ const p=await fetch('/api/kam/kam/'+id,{credentials:'include',cache:'no-store'}).then(r=>r.json());
       const el=grid.querySelector('[data-k="'+id+'"]');
       el.innerHTML=`${avat(kams[id])}<div class="kn">${esc(kams[id])}</div><div class="kr">Key Account Manager</div>
-        <div class="kstats"><div><b>${p.companies}</b>компаний</div><div><b>${p.deals}</b>сделок</div><div><b>${p.sumMln}</b>млн ₸</div></div>`;
+        <div class="kstats"><div><b>${p.companies}</b>компаний</div><div><b>${p.deals}</b>сделок</div><div><b>${money(p.sum!=null?p.sum:p.sumMln*1e6)}</b>₸</div></div>`;
       el.addEventListener('click',()=>showKamPort(id,kams[id]));
     }catch(e){}
   }
@@ -834,6 +933,34 @@ let _pjId=null, _pjOrig=null;
 async function companiesForCard(){ if(!TREE){ try{ TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); }catch(e){ return []; } }
   const out=[]; (TREE.groups||[]).forEach(g=>(g.companies||[]).forEach(c=>out.push({id:String(c.id),name:c.name,group:g.name})));
   return out.sort((a,b)=>a.name.localeCompare(b.name,'ru')); }
+// Сверка: общая сумма контракта (вводит КАМ) ↔ сумма послеконтрактных сделок проекта.
+function reconHtml(p,m){
+  const post=p.postSum||0;
+  if(m.contractSum==null){ if(!post)return ''; return `<div class="recon"><span>После контракта по сделкам: <b>${money(post)} ₸</b></span><span style="color:var(--text-3)">Общая сумма контракта не указана</span><button class="mini-btn" type="button" onclick="event.stopPropagation();openProjCard('${esc(m.id)}')">Указать сумму контракта</button></div>`; }
+  const diff=post-m.contractSum, ok=Math.abs(diff)<0.5;
+  return `<div class="recon ${ok?'ok':'bad'}"><span>Контракт (КАМ): <b>${money(m.contractSum)} ₸</b></span><span>Сделки после контракта: <b>${money(post)} ₸</b></span>
+    <span class="rd">${ok?'Суммы сходятся':(diff<0?'Не хватает ':'Лишние ')+money(Math.abs(diff))+' ₸'}</span>
+    ${ok?'':`<button class="mini-btn" type="button" onclick="event.stopPropagation();openRecon(${jarg(p.name)},${m.contractSum})">Что не сходится</button>`}</div>`;
+}
+async function openRecon(name,contractSum){
+  let ov=document.getElementById('reconOv');
+  if(!ov){ ov=document.createElement('div'); ov.id='reconOv'; ov.className='recon-ov'; document.body.appendChild(ov); ov.addEventListener('click',e=>{ if(e.target===ov)ov.style.display='none'; }); }
+  ov.style.display='flex'; ov.innerHTML='<div class="recon-card"><div class="spin" style="padding:20px">Загрузка…</div></div>';
+  let d; try{ d=await fetch('/api/kam/deals?type=project&key='+encodeURIComponent(name),{credentials:'include',cache:'no-store'}).then(r=>r.json()); }catch(e){ d={deals:[]}; }
+  const CT=d.contracts||{};
+  const ds=d.deals||[]; const S=a=>a.reduce((x,y)=>x+(y.sum||0),0);
+  const post=ds.filter(x=>x.phase==='post'), pre=ds.filter(x=>x.phase==='pre'), fail=ds.filter(x=>x.phase==='failed');
+  const diff=S(post)-contractSum;
+  await Promise.all([ensureProjOpts(),...[...new Set(ds.map(x=>x.companyId))].map(ensureUnits)]);
+  const sec=(t,arr,note)=>arr.length?`<div class="sec-h" style="margin-top:14px"><h3>${t}</h3><span class="cnt">${arr.length} сд. · ${money(S(arr))} ₸${note?' · '+note:''}</span></div><div class="pdeals" style="display:block">${dealsBlock(arr,CT)}</div>`:'';
+  ov.innerHTML=`<div class="recon-card"><div class="recon-h"><b>Сверка суммы контракта · ${esc(name)}</b><button class="mini-btn" type="button" onclick="document.getElementById('reconOv').style.display='none'">Закрыть</button></div>
+    <div class="recon ${Math.abs(diff)<0.5?'ok':'bad'}" style="margin:0 0 6px"><span>Контракт (КАМ): <b>${money(contractSum)} ₸</b></span><span>Сделки после контракта: <b>${money(S(post))} ₸</b></span><span class="rd">${Math.abs(diff)<0.5?'Сходится':(diff<0?'Не хватает ':'Лишние ')+money(Math.abs(diff))+' ₸'}</span></div>
+    <div class="tmeta">Где искать: сделки проекта, ещё не переведённые на контракт; неверные суммы в сделках (сумму можно поправить прямо здесь — нажмите на неё); сделки, не привязанные к проекту.</div>
+    ${sec('Ещё не на контракте',pre,diff<0?'возможно, их и не хватает':'')}
+    ${sec('После контракта',post,'')}
+    ${sec('Проваленные / замороженные',fail,'в сумму не входят')}</div>`;
+  ov.querySelectorAll('.pdeals').forEach(b=>{ b._q=''; b._ph='all'; grpTotals(b); });
+}
 async function openProjCard(id){
   _pjId=id; const sl=document.getElementById('pjSlide'); sl.style.display='block';
   document.getElementById('pjTitle').textContent='Загрузка…'; document.getElementById('pjSub').textContent='';
@@ -847,6 +974,7 @@ async function openProjCard(id){
   document.getElementById('pjCompany').innerHTML='<option value="">— не указана —</option>'+cos.map(c=>`<option value="${esc(c.id)}" ${String(p.companyId)===c.id?'selected':''}>${esc(c.name)}${c.group&&c.group!=='Без группы'?' · '+esc(c.group):''}</option>`).join('');
   document.getElementById('pjStatusSel').innerHTML=Object.entries(d.statuses||{}).map(([k,v])=>`<option value="${k}" ${p.status===k?'selected':''}>${esc(v)}</option>`).join('');
   document.getElementById('pjBudget').value=p.budget!=null?p.budget:'';
+  document.getElementById('pjContract').value=p.contractSum!=null?p.contractSum:'';
   document.getElementById('pjCur').value=p.currency||'KZT';
   document.getElementById('pjStart').value=p.start||''; document.getElementById('pjEnd').value=p.end||'';
   document.getElementById('pjNote').value=p.note||'';
@@ -859,6 +987,7 @@ async function saveProjCard(){
   if(v('pjCompany')!==String(o.companyId||''))body.companyId=v('pjCompany')||null;
   if(v('pjStatusSel')!==o.status)body.status=v('pjStatusSel');
   if(String(v('pjBudget')).trim()!==(o.budget!=null?String(o.budget):''))body.budget=v('pjBudget').trim();
+  if(String(v('pjContract')).trim()!==(o.contractSum!=null?String(o.contractSum):''))body.contractSum=v('pjContract').trim();
   if(v('pjCur')!==(o.currency||'KZT'))body.currency=v('pjCur');
   if(v('pjStart')!==(o.start||''))body.start=v('pjStart'); if(v('pjEnd')!==(o.end||''))body.end=v('pjEnd');
   if(v('pjNote')!==(o.note||''))body.note=v('pjNote');
@@ -949,12 +1078,19 @@ async function slideSave(){
 }
 async function api(path,body,method){ const r=await fetch('/api/kam'+path,{method:method||'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:body?JSON.stringify(body):undefined}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error){throw new Error(d.error||('HTTP '+r.status));} return d; }
 // КАМ по умолчанию = эффективный (унаследованный с верхнего уровня). Редактор меняет при необходимости.
-function kamSel(level,key,effBid){
-  const opts=['<option value="">—</option>',
-    ...(ADM.users||[]).map(u=>`<option value="${u.id}" ${String(effBid)===String(u.id)?'selected':''}>${esc(u.name)}</option>`)].join('');
-  return `<select class="selbox${effBid?' set':''}" title="КАМ" onchange="setKam('${level}','${encodeURIComponent(key)}',this.value)">${opts}</select>`;
+// Несколько КАМов на узле: чипы назначенных (× — снять) + «+ КАМ» (добавить ещё одного).
+// own — назначены на этом уровне; eff — действующие (могут быть унаследованы сверху).
+function kamSel(level,key,own,eff){
+  own=(own||[]).map(Number); eff=(eff||[]).map(Number);
+  const nm=id=>{ const u=(ADM.users||[]).find(x=>String(x.id)===String(id)); return u?u.name:('#'+id); };
+  const k=encodeURIComponent(key);
+  const chips=own.map(id=>`<span class="kchip">${esc(nm(id))}<button type="button" title="Снять КАМа" onclick="setKam('${level}','${k}',${id},'remove')">×</button></span>`).join('');
+  const inh=!own.length&&eff.length?`<span class="kchip inh" title="Унаследовано с верхнего уровня">${esc(eff.map(nm).join(', '))}</span>`:'';
+  const opts=['<option value="">'+(own.length?'+ ещё КАМ':'+ КАМ')+'</option>',
+    ...(ADM.users||[]).filter(u=>!own.includes(Number(u.id))).map(u=>`<option value="${u.id}">${esc(u.name)}</option>`)].join('');
+  return `<span class="kamed">${chips}${inh}<select class="selbox kadd" title="Добавить КАМа" onchange="if(this.value)setKam('${level}','${k}',this.value,'add')">${opts}</select></span>`;
 }
-async function setKam(level,key,val){ try{ await api('/assign-kam',{level,key:decodeURIComponent(key),kamBid:val===''?null:Number(val)}); toast('КАМ сохранён'); PTREE=null; TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); renderTree(); renderAdm(); }catch(e){ toast('Ошибка: '+e.message); } }
+async function setKam(level,key,val,mode){ try{ await api('/assign-kam',{level,key:decodeURIComponent(key),kamBid:val===''||val==null?null:Number(val),mode:mode||'set'}); toast(mode==='remove'?'КАМ снят':mode==='add'?'КАМ добавлен':'КАМ сохранён'); PTREE=null; TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); renderTree(); renderAdm(); }catch(e){ toast('Ошибка: '+e.message); } }
 async function doMove(companyId,companyName,group){ try{ await api('/move-company',{companyId:decodeURIComponent(companyId),companyName,group}); toast('Компания перенесена в «'+(group||'Без группы')+'»'); PTREE=null; TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); renderTree(); renderAdm(); }catch(e){ toast('Ошибка: '+e.message); } }
 async function addUnit(companyId,companyName){ const name=prompt('Название отдела / лаборатории / факультета:'); if(!name)return; try{ await api('/unit',{companyId:decodeURIComponent(companyId),name,kind:'lab'}); toast('Подразделение заведено'); TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); renderTree(); renderAdm(); }catch(e){ toast('Ошибка: '+e.message); } }
 async function delUnit(id){ if(!confirm('Удалить подразделение из реестра? (сделки не трогаются)'))return; try{ await api('/unit/'+id,null,'DELETE'); toast('Удалено'); TREE=await fetch('/api/kam/tree',{credentials:'include',cache:'no-store'}).then(r=>r.json()); renderTree(); renderAdm(); }catch(e){ toast('Ошибка: '+e.message); } }
@@ -995,16 +1131,16 @@ async function renderAdm(){
     found++;
     const gk='g:'+g.name, gOpen=q?true:!ADM_COLL.has(gk);
     h+=`<div class="adm-grp"><div class="adm-grp-h">${chev(gk,gOpen)}<span class="ttype g">Группа</span><span class="gn" onclick="admToggle('${encodeURIComponent(gk)}')">${admHL(g.name,q)}<span class="adm-cnt">${(g.companies||[]).length} комп.</span></span>
-      <span class="aklbl">КАМ группы</span>${kamSel('group',g.name,g.kam)}</div>`;
+      <span class="aklbl">КАМ группы</span>${kamSel('group',g.name,g.kams,g.kams)}</div>`;
     if(gOpen) comps.forEach(({c,labs})=>{
       const ck='c:'+c.id, cOpen=q?true:!ADM_COLL.has(ck), nl=(c.labs||[]).length;
       h+=`<div class="arow">${chev(ck,cOpen,!nl)}<span class="ttype c">Комп.</span><span class="an">${admHL(c.name,q)}${nl&&!cOpen?`<span class="adm-cnt">${nl} подр.</span>`:''}</span>
         <select class="selbox" title="Группа" onchange="doMove('${encodeURIComponent(c.id)}',${jarg(c.name)},this.value)">${grpOpts(g.name)}</select>
-        ${kamSel('company',c.id,c.kam)}
+        ${kamSel('company',c.id,c.ownKams,c.kams)}
         <button class="mini-btn" onclick="addUnit('${encodeURIComponent(c.id)}',${jarg(c.name)})">+ Подразд.</button></div>`;
       if(cOpen) labs.forEach(l=>{
         h+=`<div class="arow ind"><span class="ttype l">Подр.</span><span class="an">${admHL(l.name,q)}${l.id?'':' <span style="font-size:10px;color:var(--text-faint)">(из сделок)</span>'}</span>
-          ${l.id?kamSel('unit',l.id,l.kam):`<button class="mini-btn" onclick="addUnit('${encodeURIComponent(c.id)}',${jarg(c.name)})">Завести в реестр</button>`}
+          ${l.id?kamSel('unit',l.id,l.ownKams,l.kams):`<button class="mini-btn" onclick="addUnit('${encodeURIComponent(c.id)}',${jarg(c.name)})">Завести в реестр</button>`}
           ${l.id?`<button class="mini-btn del" title="Удалить подразделение из реестра" onclick="delUnit(${l.id})">${ICO_TRASH}</button>`:''}</div>`;
       });
     });
@@ -1033,7 +1169,7 @@ function renderPool(){
   box.innerHTML=show.map(c=>`<div class="arow"><span class="ttype c">Комп.</span><span class="an">${admHL(c.name,q)}</span>
     <span class="tmeta" style="min-width:48px">${c.count} сд.</span>
     <select class="selbox" title="Группа" onchange="doMove('${encodeURIComponent(c.id)}',${jarg(c.name)},this.value)">${grpOpts}</select>
-    ${kamSel('company',c.id,c.kam)}</div>`).join('')
+    ${kamSel('company',c.id,c.ownKams||(c.kam?[c.kam]:[]),c.kams||(c.kam?[c.kam]:[]))}</div>`).join('')
     + (list.length>poolShown?`<div class="arow" style="justify-content:center"><button class="mini-btn" onclick="poolShown+=60;renderPool()">Показать ещё (${list.length-poolShown})</button></div>`
        : (list.length?'':'<div class="arow"><span class="tmeta">Ничего не найдено</span></div>'));
 }
@@ -1072,14 +1208,13 @@ function renderStageDetail(data){
     <button class="mini-btn" type="button" onclick="renderStageView()" style="margin-bottom:14px">← К списку компаний</button>
     <div class="panel head-card"><div class="hc-top"><div>
       <div class="hc-title"><span class="ttype c" style="font-size:11px;padding:4px 9px">Компания</span>${esc(data.company)}</div>
-      <div class="hc-sub">${data.totalDeals} сделок · ${data.totalSumMln} млн ₸ pipeline</div></div></div></div>
-    <div class="sec-h"><h3>Стадии</h3><span class="cnt">нажмите стадию и/или отдел — покажу сделки</span></div>
-    <div class="stgrid">${(data.stages||[]).map(s=>`<div class="stcard ${stagePhaseClass(s.phase)}" data-key="${esc(s.key)}" onclick="selectStage(this)"><div class="st-l">${esc(s.label)}</div><div class="st-n">${s.count}</div><div class="st-s">${s.sumMln} млн ₸</div></div>`).join('')}</div>
-    <div class="sec-h"><h3>По отделам</h3></div>
-    <div class="deptgrid">${(data.byDept||[]).map(x=>`<div class="deptrow" data-dept="${esc(x.dept)}" onclick="selectDept(this)" title="Показать сделки отдела"><span class="dn">${esc(x.dept)}</span><span class="dc">${x.count} сд.</span><span class="ds">${x.sumMln} млн ₸</span></div>`).join('')||'<div class="empty">—</div>'}</div>
-    <div class="sec-h" id="stDealsH" style="display:none"><h3 id="stDealsTitle">Сделки</h3><button type="button" class="st-clear" onclick="clearStageFilter()">Сбросить фильтр</button></div>
-    <div id="stDeals"></div>`;
+      <div class="hc-sub">${data.totalDeals} сделок · ${moneyH(data.totalSum)} pipeline</div></div></div></div>
+    <div class="sec-h"><h3>Стадии</h3><span class="cnt">нажмите стадию — ниже суммы по отделам и сделки</span></div>
+    <div class="stgrid">${(data.stages||[]).map(s=>`<div class="stcard ${stagePhaseClass(s.phase)}" data-key="${esc(s.key)}" onclick="selectStage(this)"><div class="st-l">${esc(s.label)}</div><div class="st-n">${s.count}</div><div class="st-s">${moneyH(s.sum)}</div></div>`).join('')}</div>
+    <div class="dgrp closed" id="stDeptBox" style="margin-top:16px"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n" id="stDeptTitle">По отделам · все стадии</span><span class="dgrp-c" id="stDeptCnt"></span><span class="dgrp-s" id="stDeptSum"></span></div>
+      <div class="dgrp-b"><div class="pdeals" id="stDeals" style="display:block;padding-top:10px"></div></div></div>`;
   ST_SEL={stage:null,stageLabel:'',dept:null};
+  applyStageFilter();
 }
 // Фильтр сделок компании: стадия и отдел — независимо, можно сочетать.
 // Повторный клик по выбранному — снять этот признак.
@@ -1100,15 +1235,16 @@ function selectDept(row){
 function clearStageFilter(){ ST_SEL={stage:null,stageLabel:'',dept:null}; applyStageFilter(); }
 function applyStageFilter(){
   document.querySelectorAll('#stageDetail .stcard').forEach(c=>c.classList.toggle('sel',c.dataset.key===ST_SEL.stage));
-  document.querySelectorAll('#stageDetail .deptrow').forEach(r=>r.classList.toggle('sel',r.dataset.dept===ST_SEL.dept));
-  const H=document.getElementById('stDealsH'), box=document.getElementById('stDeals');
-  if(!ST_SEL.stage&&!ST_SEL.dept){ H.style.display='none'; box.innerHTML=''; return; }
-  const ds=(_stageData.deals||[]).filter(x=>(!ST_SEL.stage||x.stageKey===ST_SEL.stage)&&(!ST_SEL.dept||(x.dept||'')===ST_SEL.dept));
-  const parts=[ST_SEL.stageLabel,ST_SEL.dept].filter(Boolean);
-  H.style.display='';
-  document.getElementById('stDealsTitle').textContent='Сделки · '+parts.join(' · ')+' ('+ds.length+')';
-  box.innerHTML=ds.length?`<div class="pdeals" style="display:block">${dealsBlock(ds)}</div>`
-    :`<div class="empty">Нет сделок${ST_SEL.stage?' на этой стадии':''}${ST_SEL.dept?' в отделе «'+esc(ST_SEL.dept)+'»':''}</div>`;
+  const box=document.getElementById('stDeals'); if(!box||!_stageData)return;
+  const ds=(_stageData.deals||[]).filter(x=>!ST_SEL.stage||x.stageKey===ST_SEL.stage);
+  document.getElementById('stDeptTitle').textContent='По отделам · '+(ST_SEL.stage?ST_SEL.stageLabel:'все стадии');
+  document.getElementById('stDeptCnt').textContent=ds.length+' сд.';
+  document.getElementById('stDeptSum').innerHTML=moneyH(ds.reduce((a,x)=>a+(x.sum||0),0));
+  box._q=''; box._ph='all';
+  box.innerHTML=ds.length?dealsBlock(ds):`<div class="empty">Нет сделок${ST_SEL.stage?' на этой стадии':''}</div>`;
+  grpTotals(box);
+  // выбрали стадию — открываем список отделов (сами отделы остаются свёрнутыми)
+  if(ST_SEL.stage){ const g=document.getElementById('stDeptBox'); g.classList.remove('closed'); g.querySelector('.pm-t').innerHTML=PM_SVG.m; }
 }
 // ── Вкладка «Аналитика» (акцент на Key Account Management) ───────────────────
 function shade(hex,amt){ const h=hex.replace('#',''); const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
@@ -1130,13 +1266,13 @@ function donut3d(segments,cTop,cBot){
 }
 function donutCard(title,sub,segments,cTop,cBot){
   const total=segments.reduce((a,s)=>a+s.value,0)||1;
-  const leg=segments.map(s=>`<div class="dn-lg"><span class="dn-sw" style="background:${s.color}"></span><span class="dn-ln">${esc(s.label)}</span><span class="dn-lv">${s.valMln} млн · ${Math.round(s.value/total*100)}%</span></div>`).join('');
+  const leg=segments.map(s=>`<div class="dn-lg"><span class="dn-sw" style="background:${s.color}"></span><span class="dn-ln">${esc(s.label)}</span><span class="dn-lv">${s.raw!=null?money(s.raw)+' ₸':s.valMln+' млн'} · ${Math.round(s.value/total*100)}%</span></div>`).join('');
   return `<div class="an-sec dn-card"><div class="an-h">${title}${sub?`<span class="an-sub">${sub}</span>`:''}</div>
     <div class="dn-wrap"><div class="dn-col">${donut3d(segments)}<div class="dn-cap"><b>${cTop}</b><span>${cBot}</span></div></div><div class="dn-legend">${leg}</div></div></div>`;
 }
-function anBar(name, mln, max, sub, cls){
+function anBar(name, mln, max, sub, cls, raw){
   const pct=max>0?Math.max(2,Math.round(mln/max*100)):0;
-  return `<div class="anbar"><div class="anbar-top"><span class="anbar-n" title="${esc(name)}">${esc(name)}</span><span class="anbar-v">${mln} млн${sub?' · '+sub:''}</span></div><div class="anbar-track"><div class="anbar-fill ${cls||''}" style="width:${pct}%"></div></div></div>`;
+  return `<div class="anbar"><div class="anbar-top"><span class="anbar-n" title="${esc(name)}">${esc(name)}</span><span class="anbar-v">${raw!=null?money(raw)+' ₸':mln+' млн'}${sub?' · '+sub:''}</span></div><div class="anbar-track"><div class="anbar-fill ${cls||''}" style="width:${pct}%"></div></div></div>`;
 }
 async function renderAnalytics(){
   const root=document.getElementById('anbody'); root.innerHTML='<div class="spin">Загрузка аналитики…</div>';
@@ -1150,20 +1286,20 @@ async function renderAnalytics(){
     <div class="kpis an-kpis">
       ${kpi(k.accounts,'Ключевых клиентов')}
       ${kpi(k.coveragePct+'<small style="font-size:13px">%</small>','Покрытие КАМ'+(k.unassigned?' · без КАМа '+k.unassigned:''))}
-      ${kpi(k.pipelineMln+'<small style="font-size:12px"> млн</small>','Пайплайн (до контракта)')}
-      ${kpi(k.weightedMln+'<small style="font-size:12px"> млн</small>','Взвешенный прогноз',1)}
+      ${kpi(moneyH(k.pipeline),'Пайплайн (до контракта)')}
+      ${kpi(moneyH(k.weighted),'Взвешенный прогноз',1)}
       ${kpi(k.winRate+'<small style="font-size:13px">%</small>','Win-rate')}
-      ${kpi(k.avgMln+'<small style="font-size:12px"> млн</small>','Средний чек')}
+      ${kpi(moneyH(k.avg),'Средний чек')}
     </div>
     ${(()=>{ const b=a.book||{preMln:0,postMln:0,failMln:0}; const cov=a.coverage||{assignedMln:0,unassignedMln:0};
       const CAT=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4']; const top5=(a.byDept||[]).slice(0,5); const rest=(a.byDept||[]).slice(5);
-      const deptSegs=top5.map((d,i)=>({label:d.name,value:d.sumMln,valMln:d.sumMln,color:CAT[i]}));
-      if(rest.length){ const rs=rest.reduce((s,d)=>s+d.sumMln,0); if(rs>0)deptSegs.push({label:'Прочее',value:rs,valMln:rs,color:'#9aa3b3'}); }
+      const deptSegs=top5.map((d,i)=>({label:d.name,value:d.sumMln,valMln:d.sumMln,raw:d.sum,color:CAT[i]}));
+      if(rest.length){ const rs=rest.reduce((s,d)=>s+d.sumMln,0); if(rs>0)deptSegs.push({label:'Прочее',value:rs,valMln:rs,raw:rest.reduce((s,d)=>s+(d.sum||0),0),color:'#9aa3b3'}); }
       return `<div class="an-donuts">
         ${donutCard('Структура книги','до / после / провал',[
-          {label:'До контракта',value:b.preMln,valMln:b.preMln,color:'#2a78d6'},
-          {label:'После контракта',value:b.postMln,valMln:b.postMln,color:'#1baf7a'},
-          {label:'Провал',value:b.failMln,valMln:b.failMln,color:'#e34948'}], (b.preMln+b.postMln+b.failMln), 'млн ₸')}
+          {label:'До контракта',value:b.preMln,valMln:b.preMln,raw:b.pre,color:'#2a78d6'},
+          {label:'После контракта',value:b.postMln,valMln:b.postMln,raw:b.post,color:'#1baf7a'},
+          {label:'Провал',value:b.failMln,valMln:b.failMln,raw:b.fail,color:'#e34948'}], (b.preMln+b.postMln+b.failMln), 'млн ₸')}
         ${donutCard('Покрытие КАМ','пайплайн: с КАМом / без',[
           {label:'С КАМом',value:cov.assignedMln,valMln:cov.assignedMln,color:'#0ca30c'},
           {label:'Без КАМа',value:cov.unassignedMln,valMln:cov.unassignedMln,color:'#d03b3b'}], k.coveragePct+'%','покрытие')}
@@ -1171,27 +1307,27 @@ async function renderAnalytics(){
       </div>`; })()}
     <div class="an-grid2">
       <div class="an-sec"><div class="an-h">Воронка по вероятности<span class="an-sub">взвешенный прогноз = сумма × вероятность стадии</span></div>
-        ${a.funnel.map(f=>anBar(f.step+' · '+f.prob+'%', f.sumMln, mx(a.funnel), f.count+' сд.', 'fn-'+f.step)).join('')}
+        ${a.funnel.map(f=>anBar(f.step+' · '+f.prob+'%', f.sumMln, mx(a.funnel), f.count+' сд.', 'fn-'+f.step, f.sum)).join('')}
       </div>
       <div class="an-sec"><div class="an-h">Портфели КАМов<span class="an-sub">пайплайн по эффективному КАМу</span></div>
-        ${a.byKam.length?a.byKam.map(x=>anBar(x.name, x.sumMln, mx(a.byKam), x.companies+' комп. · win '+x.winRate+'%')).join(''):'<div class="empty">КАМы не назначены</div>'}
+        ${a.byKam.length?a.byKam.map(x=>anBar(x.name, x.sumMln, mx(a.byKam), x.companies+' комп. · win '+x.winRate+'%', '', x.sum)).join(''):'<div class="empty">КАМы не назначены</div>'}
       </div>
     </div>
     <div class="an-sec"><div class="an-h">Топ ключевых клиентов — концентрация пайплайна<span class="an-sub">накопленная доля (Парето)</span></div>
       ${a.topAccounts.length?a.topAccounts.map(x=>`<div class="anbar"><div class="anbar-top"><span class="anbar-n">${esc(x.name)} ${x.kam?'<span class="anbar-kam">'+esc(x.kam)+'</span>':'<span class="anbar-nokam">нет КАМа</span>'}</span><span class="anbar-v">${x.sumMln} млн · ${x.count} сд. · ∑ ${x.cumPct}%</span></div><div class="anbar-track"><div class="anbar-fill" style="width:${Math.max(2,Math.round(x.sumMln/mx(a.topAccounts)*100))}%"></div></div></div>`).join(''):'<div class="empty">Нет данных</div>'}
     </div>
     ${a.topUnassigned.length?`<div class="an-sec warn"><div class="an-h">Ключевые клиенты без КАМа — «белые пятна»<span class="an-sub">крупный пайплайн без ответственного КАМа</span></div>
-      ${a.topUnassigned.map(x=>anBar(x.name+(x.group?' · '+x.group:''), x.sumMln, a.topUnassigned[0].sumMln, x.count+' сд.', 'warn')).join('')}</div>`:''}
+      ${a.topUnassigned.map(x=>anBar(x.name+(x.group?' · '+x.group:''), x.sumMln, a.topUnassigned[0].sumMln, x.count+' сд.', 'warn', x.sum)).join('')}</div>`:''}
     <div class="an-grid2">
       <div class="an-sec"><div class="an-h">По холдингам (группам)</div>
-        ${a.byGroup.length?a.byGroup.map(x=>anBar(x.name, x.sumMln, mx(a.byGroup), x.companies+' комп.')).join(''):'<div class="empty">Групп нет</div>'}
+        ${a.byGroup.length?a.byGroup.map(x=>anBar(x.name, x.sumMln, mx(a.byGroup), x.companies+' комп.', '', x.sum)).join(''):'<div class="empty">Групп нет</div>'}
       </div>
       <div class="an-sec"><div class="an-h">По отделам<span class="an-sub">кросс-продажи по продуктовым линиям</span></div>
-        ${a.byDept.length?a.byDept.map(x=>anBar(x.name, x.sumMln, mx(a.byDept), x.count+' сд.')).join(''):'<div class="empty">—</div>'}
+        ${a.byDept.length?a.byDept.map(x=>anBar(x.name, x.sumMln, mx(a.byDept), x.count+' сд.', '', x.sum)).join(''):'<div class="empty">—</div>'}
       </div>
     </div>
-    <div class="an-sec"><div class="an-h">Прогноз по месяцам<span class="an-sub">по планируемому сроку покупки${a.noDate.count?' · без срока: '+a.noDate.count+' сд. ('+a.noDate.sumMln+' млн)':''}</span></div>
-      ${a.months.length?a.months.map(m=>anBar(m.month, m.sumMln, mx(a.months), m.count+' сд.')).join(''):'<div class="empty">Срок покупки не заполнен — проставьте его в сделках, и здесь появится прогноз</div>'}
+    <div class="an-sec"><div class="an-h">Прогноз по месяцам<span class="an-sub">по планируемому сроку покупки${a.noDate.count?' · без срока: '+a.noDate.count+' сд. ('+money(a.noDate.sum||0)+' ₸)':''}</span></div>
+      ${a.months.length?a.months.map(m=>anBar(m.month, m.sumMln, mx(a.months), m.count+' сд.', '', m.sum)).join(''):'<div class="empty">Срок покупки не заполнен — проставьте его в сделках, и здесь появится прогноз</div>'}
     </div>`;
 }
 // Свернуть все раскрытые карточки проектов в детали «От компаний»

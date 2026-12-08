@@ -161,7 +161,7 @@ router.get('/groups', requireAuth(ADMIN_ROLES), async (req, res) => {
   try { res.json({ groups: await kam.listGroups() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 router.post('/assign-kam', requireAuth(ADMIN_ROLES), express.json(), async (req, res) => {
-  try { const { level, key, kamBid } = req.body || {}; res.json(await kam.assignKam(level, key, kamBid === '' ? null : kamBid, req.user && req.user.username)); }
+  try { const { level, key, kamBid, mode } = req.body || {}; res.json(await kam.assignKam(level, key, kamBid === '' ? null : kamBid, req.user && req.user.username, ['set', 'add', 'remove'].includes(mode) ? mode : 'set')); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 // Создать подразделение: админ/координатор — любой компании; назначенный КАМ — своей.
@@ -226,6 +226,16 @@ router.post('/deal-planned', VIEW, express.json(), async (req, res) => {
     if (!(await kam.canManageCompany(req.user.bitrix_user_id, req.user.role, cid)))
       return res.status(403).json({ error: 'Менять можно только сделки своих компаний (где вы назначены КАМ)' });
     res.json(await kam.setDealPlanned(dealId, date, req.user && req.user.username));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Сумма сделки: КАМ компании (или админ) правит в ЦУП → OPPORTUNITY в Битриксе.
+router.post('/deal-sum', VIEW, express.json(), async (req, res) => {
+  try {
+    const { dealId, sum } = req.body || {};
+    const cid = await kam.dealCompanyId(dealId);
+    if (!(await kam.canManageCompany(req.user.bitrix_user_id, req.user.role, cid)))
+      return res.status(403).json({ error: 'Менять сумму может КАМ компании этой сделки' });
+    res.json(await kam.setDealSum(dealId, sum, req.user));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 // На весь проект: проставится во все сделки проекта, которые пользователь вправе менять.

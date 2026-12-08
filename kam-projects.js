@@ -39,6 +39,7 @@ function ensure() {
       created_at   TIMESTAMPTZ DEFAULT NOW(),
       updated_at   TIMESTAMPTZ DEFAULT NOW(),
       updated_by   VARCHAR(120));
+    ALTER TABLE ticketsmodule_kam_projects ADD COLUMN IF NOT EXISTS contract_sum NUMERIC(18,2);
     CREATE INDEX IF NOT EXISTS idx_kam_projects_company ON ticketsmodule_kam_projects(company_id);
     CREATE INDEX IF NOT EXISTS idx_kam_projects_name ON ticketsmodule_kam_projects(name);
   `).catch(e => { _ready = null; throw e; });
@@ -102,6 +103,7 @@ function shape(r) {
     bind: r.bind_source || null, conflict: !!r.conflict,
     status: r.status || 'active', statusLabel: STATUSES[r.status] || STATUSES.active,
     budget: r.budget != null ? Number(r.budget) : null, currency: r.currency || 'KZT',
+    contractSum: r.contract_sum != null ? Number(r.contract_sum) : null,
     start: ymd(r.start_date), end: ymd(r.end_date), note: r.note || '',
     updatedAt: r.updated_at, updatedBy: r.updated_by || null,
   };
@@ -158,6 +160,10 @@ async function update(id, f, by) {
   if (f.budget !== undefined) {
     const b = f.budget === '' || f.budget == null ? null : Number(String(f.budget).replace(/\s/g, '').replace(',', '.'));
     if (b != null && !Number.isFinite(b)) throw new Error('Бюджет — число'); put('budget', b);
+  }
+  if (f.contractSum !== undefined) {
+    const c = f.contractSum === '' || f.contractSum == null ? null : Number(String(f.contractSum).replace(/\s/g, '').replace(',', '.'));
+    if (c != null && (!Number.isFinite(c) || c < 0)) throw new Error('Сумма контракта — число'); put('contract_sum', c);
   }
   if (f.currency !== undefined) put('currency', /^(KZT|USD|EUR|RUB)$/.test(f.currency) ? f.currency : 'KZT');
   if (f.start !== undefined) put('start_date', f.start || null);

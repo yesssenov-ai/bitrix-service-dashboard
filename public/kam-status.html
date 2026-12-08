@@ -150,7 +150,7 @@ const ID=new URLSearchParams(location.search).get('id')||'';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const gi=(n,st)=>`<svg class="gi"${st?` style="${st}"`:''}><use href="#${n}"/></svg>`;
-const mln=v=>(Number(v||0)/1e6).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+const mln=v=>{ const n=Number(v||0); const fr=Math.round(Math.abs(n)*100)%100!==0; return n.toLocaleString('ru-RU',{minimumFractionDigits:fr?2:0,maximumFractionDigits:2}); };
 const pct=v=>v==null?'—':Math.round(v*100)+'%';
 const dmy=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
 const W2={1:['p4','s4'],0.9:['p3','s3'],0.5:['p2','s2'],0:['p1','s1']};
@@ -177,7 +177,7 @@ function render(){
   }
   const s=D.summary,pm=D.payments,p=D.project;
   const post=D.deals.filter(d=>d.phase==='post'),pre=D.deals.filter(d=>d.phase==='pre'),lost=D.deals.filter(d=>d.phase==='lost');
-  let h=`<div class="phd"><div><h1>${esc(p.name)}</h1><div class="sub">${p.companyName?`<span>${gi('bld')}${esc(p.companyName)}</span>`:''}<span>${gi('cash')}${post.length+pre.length} сделок в проекте${p.budget?' · бюджет '+mln(p.budget)+' млн ₸':''}</span><span>${gi('cal')}Анализ на ${dmy(D.today)}, ${new Date(D.computedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span></div></div><div class="sp"></div>
+  let h=`<div class="phd"><div><h1>${esc(p.name)}</h1><div class="sub">${p.companyName?`<span>${gi('bld')}${esc(p.companyName)}</span>`:''}<span>${gi('cash')}${post.length+pre.length} сделок в проекте${p.budget?' · бюджет '+mln(p.budget)+' ₸':''}</span><span>${gi('cal')}Анализ на ${dmy(D.today)}, ${new Date(D.computedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span></div></div><div class="sp"></div>
     <div class="acts"><button class="btn" onclick="load(true)" ${computing?'disabled':''}>${gi('ref')}${computing?'Обновляю…':'Обновить'}</button><button class="btn" onclick="openMail()">${gi('mail')}Сводка для письма</button><a class="btn pri" href="/api/kam/status/${encodeURIComponent(ID)}/export.xlsx">${gi('dl')}Выгрузить Excel</a></div></div>`;
   if(computing)h+=`<div class="note"><span class="spin"></span>Пересчитываю анализ — данные ниже от ${new Date(D.computedAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}, страница обновится сама.</div>`;
   if(!post.length&&!pre.length){$('#root').innerHTML=h+`<div class="card empty"><h3>К проекту не привязано ни одной сделки</h3>Заполните в сделках поле «В рамках проекта» — и статус соберётся автоматически.</div>`;return;}
@@ -186,18 +186,18 @@ function render(){
   if(post.length){
     K.push(['Исполнение · поставка',pct(s.supply),wd!=null?`<span class="${wd>=0?'up':'dn'}">${wd>=0?'+':''}${(wd*100).toFixed(1).replace('.',',')} п.п.</span> за неделю`:'по сумме подписанных сделок']);
     K.push(['С учётом документов',pct(s.progress),`поставка ${Math.round((1-D.weights.docs)*100)}% · документы ${Math.round(D.weights.docs*100)}%`]);
-    K.push(['Выполнено',mln(s.done)+'<small>млн ₸</small>',`из ${mln(s.postSum)} млн ₸ подписано`]);
-    K.push(['Осталось поставить',mln(s.left)+'<small>млн ₸</small>',`${s.leftCount} поз. · не дошли до склада`]);
-    K.push(['Оплачено',mln(pm.paid)+'<small>млн ₸</small>',pm.debt1c?`долг по 1С ${mln(pm.debt1c)} млн ₸`:(pm.noData?`нет данных 1С по ${pm.noData} сд.`:'по 1С и вручную')]);
+    K.push(['Выполнено',mln(s.done)+'<small> ₸</small>',`из ${mln(s.postSum)} ₸ подписано`]);
+    K.push(['Осталось поставить',mln(s.left)+'<small> ₸</small>',`${s.leftCount} поз. · не дошли до склада`]);
+    K.push(['Оплачено',mln(pm.paid)+'<small> ₸</small>',pm.debt1c?`долг по 1С ${mln(pm.debt1c)} ₸`:(pm.noData?`нет данных 1С по ${pm.noData} сд.`:'по 1С и вручную')]);
   }
-  if(pre.length)K.push(['До контракта',mln(s.preWeighted)+'<small>млн ₸</small>',`взвешенно из ${mln(s.preSum)} млн ₸ в работе`]);
-  if(s.budget&&K.length<6)K.push(['Подписано от бюджета',pct(s.signedOfBudget),`бюджет ${mln(s.budget)} млн ₸`]);
+  if(pre.length)K.push(['До контракта',mln(s.preWeighted)+'<small> ₸</small>',`взвешенно из ${mln(s.preSum)} ₸ в работе`]);
+  if(s.budget&&K.length<6)K.push(['Подписано от бюджета',pct(s.signedOfBudget),`бюджет ${mln(s.budget)} ₸`]);
   h+=`<div class="kpis" style="--kc:${Math.min(K.length,6)}">${K.map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="h">${k[2]}</div></div>`).join('')}</div>`;
   h+=`<div class="grid"><div class="main">`;
   if(post.length){
     const tot=s.postSum||1;
     h+=`<div class="row2"><div class="card"><div class="ch"><h3>Исполнение по статусам</h3><span class="r">вес: размещён 0,5 · склад 0,9 · передано 1,0</span></div>
-      <div class="tw"><table><tr><th>Статус</th><th class="num">Позиций</th><th class="num">Сумма, млн ₸</th><th>Доля</th></tr>
+      <div class="tw"><table><tr><th>Статус</th><th class="num">Позиций</th><th class="num">Сумма, ₸</th><th>Доля</th></tr>
       ${s.buckets.map(b=>`<tr><td><span class="pill ${W2[b.w][0]}">${esc(b.label)}</span></td><td class="num">${b.count}</td><td class="num">${mln(b.sum)}</td><td><div class="bar"><i class="${W2[b.w][1]}" style="width:${b.sum/tot*100}%"></i></div></td></tr>`).join('')}
       <tr><td style="font-weight:800">Итого подписано</td><td class="num" style="font-weight:800">${post.length}</td><td class="num" style="font-weight:800">${mln(s.postSum)}</td><td><div class="bar">${s.buckets.map(b=>b.sum?`<i class="${W2[b.w][1]}" style="width:${b.sum/tot*100}%"></i>`:'').join('')}</div></td></tr></table></div></div>
       <div class="card"><div class="ch"><h3>Динамика исполнения</h3><span class="r">снимок при каждом анализе</span></div><div class="chart">${chart(D.history||[])}</div></div></div>`;
@@ -209,14 +209,14 @@ function render(){
         const lgs=lg?`<div style="${late?'color:#a93226;font-weight:600':''}">${esc(lg.label)}</div><div class="srcb">${lg.deadline?'срок по договору '+dmy(lg.deadline)+(lg.overdue?' · просрочен':lg.deadlineLeft!=null&&lg.deadlineLeft>=0?' · осталось '+lg.deadlineLeft+' дн.':''):(lg.eta?'ETA '+dmy(lg.eta):'')}</div>`:'<span class="mut">—</span>';
         const pay=d.pay1c?(d.pay1c.paid!=null?mln(d.pay1c.paid)+'<div class="srcb">'+(d.pay1c.debt?'долг '+mln(d.pay1c.debt):'долга нет')+'</div>':'<span class="mut">долг '+mln(d.pay1c.debt)+'</span>'):'<span class="mut">нет в 1С</span>';
         return `<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(shortTitle(d))}</a><div class="srcb">${esc(d.stage)}${d.resp?' · '+esc(d.resp):''}</div></td><td class="num" data-l="Сумма, ₸">${Math.round(d.sum).toLocaleString('ru-RU')}</td>
-          <td data-l="Поставка"><span class="pill ${W2[d.supply][0]}">${esc(d.supplyLabel)}</span><div class="srcb">${esc(d.supplySrc)}</div></td><td data-l="Документы и чек-листы">${docs}</td><td data-l="Логистика">${lgs}</td><td class="num" data-l="Оплачено, млн ₸">${pay}</td><td class="num pc">${pct(d.progress)}</td></tr>`}).join('')}
+          <td data-l="Поставка"><span class="pill ${W2[d.supply][0]}">${esc(d.supplyLabel)}</span><div class="srcb">${esc(d.supplySrc)}</div></td><td data-l="Документы и чек-листы">${docs}</td><td data-l="Логистика">${lgs}</td><td class="num" data-l="Оплачено, ₸">${pay}</td><td class="num pc">${pct(d.progress)}</td></tr>`}).join('')}
       </table></div></div>`;
   }
   if(pre.length){
     h+=`<div class="card"><div class="ch"><h3>До контракта · вероятность подписания</h3><span class="r">стадия + поправка по комментариям</span></div><div class="tw"><table class="cards">
-      <tr><th>Сделка</th><th>Стадия</th><th class="num">Сумма, млн ₸</th><th>Вероятность</th><th>Почему</th><th>Последний комментарий</th></tr>
+      <tr><th>Сделка</th><th>Стадия</th><th class="num">Сумма, ₸</th><th>Вероятность</th><th>Почему</th><th>Последний комментарий</th></tr>
       ${pre.slice().sort((a,b)=>b.prob*b.sum-a.prob*a.sum).map(d=>{const dl=Math.round((d.prob-d.probBase)*100);
-        return `<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(shortTitle(d))}</a><div class="srcb">${esc(d.resp||'')}</div></td><td data-l="Стадия"><span class="pill p2">${esc(d.stepLabel)}</span></td><td class="num" data-l="Сумма, млн ₸">${mln(d.sum)}</td>
+        return `<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(shortTitle(d))}</a><div class="srcb">${esc(d.resp||'')}</div></td><td data-l="Стадия"><span class="pill p2">${esc(d.stepLabel)}</span></td><td class="num" data-l="Сумма, ₸">${mln(d.sum)}</td>
           <td style="min-width:130px" data-l="Вероятность"><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="min-width:70px"><i class="s2" style="width:${d.prob*100}%"></i></div><b>${pct(d.prob)}</b></div><div class="srcb">по стадии ${pct(d.probBase)}${dl?` · <span class="${dl>0?'up':'dn'}">${dl>0?'+':''}${dl} п.п.</span>`:''}</div></td>
           <td style="font-size:12px;color:var(--text-2);min-width:180px" data-l="Почему">${esc(d.probReason||'—')}</td>
           <td style="font-size:12px;color:var(--text-2);min-width:200px" data-l="Последний комментарий">${d.lastComment?`<span class="mut">${dmy(d.lastComment.at)}</span> ${esc(d.lastComment.text.slice(0,140))}${d.lastComment.text.length>140?'…':''}`:'<span class="mut">нет</span>'}</td></tr>`}).join('')}
@@ -231,8 +231,10 @@ function render(){
   const T=ai.tasks||[];
   h+=`<div class="card"><div class="ch"><h3>Предлагаемые задачи</h3><span class="r">отметьте нужные</span></div>${T.length?T.map((t,i)=>`<label class="tk ${t.b24?'done':''}"><input type="checkbox" data-ti="${i}" ${t.b24?'checked disabled':''}><div><div>${esc(t.title)}</div><div class="d">${esc(t.owner||'ответственный не определён')}${t.due?' · до '+dmy(t.due):''}${t.b24?' · создана в Битрикс24':''}</div>${t.why?`<div class="d">${esc(t.why)}</div>`:''}</div></label>`).join('')+`<div class="foot"><button class="btn pri" id="tkBtn" onclick="mkTasks()">${gi('b24')}Создать отмеченные в Битрикс24</button></div>`:'<div class="rk mut">Задач не предложено</div>'}</div>`;
   if(post.length){
-    h+=`<div class="card"><div class="ch"><h3>Оплаты</h3><span class="r">млн ₸</span></div><table class="pay">
-      <tr><td>По 1С (сумма договора − долг)</td><td class="num" style="font-weight:700">${mln(pm.paid1c)}</td></tr>
+    h+=`<div class="card"><div class="ch"><h3>Оплаты</h3><span class="r">₸</span></div><table class="pay">
+      ${(pm.contracts||[]).map(c=>{ const o=c.onec; const d=o&&o.contractSum!=null?c.dealsSum-o.contractSum:null;
+        return `<tr><td>Договор ${esc(c.title||('#'+c.id))}<div class="srcb">код 1С ${esc(c.key)} · ${c.dealIds.length} сд. на ${mln(c.dealsSum)} ₸${o?(o.contractSum!=null?' · в 1С '+mln(o.contractSum)+(Math.abs(d)<0.5?' · сходится':' · <span class="dn">расхождение '+mln(Math.abs(d))+'</span>'):''):' · в 1С код не найден'}</div></td><td class="num" style="font-weight:700">${o&&o.paid!=null?mln(o.paid):'—'}${o&&o.debt?'<div class="srcb">долг '+mln(o.debt)+'</div>':''}</td></tr>`; }).join('')}
+      <tr><td>По 1С всего (сумма договора − долг)</td><td class="num" style="font-weight:700">${mln(pm.paid1c)}</td></tr>
       ${pm.debt1c?`<tr><td>Задолженность по 1С</td><td class="num">${mln(pm.debt1c)}</td></tr>`:''}
       ${pm.manual.map(m=>`<tr><td>${dmy(m.paidOn)} · ${esc(m.note||'вручную')}<div class="srcb">вручную${m.by?' · '+esc(m.by):''}${m.dealId?' · сделка '+m.dealId:''}</div></td><td class="num" style="font-weight:700">${mln(m.amount)} <button class="x" title="Удалить" onclick="delPay(${m.id})">✕</button></td></tr>`).join('')}
       <tr><td style="font-weight:800">Всего оплачено</td><td class="num" style="font-weight:800">${mln(pm.paid)}</td></tr></table>

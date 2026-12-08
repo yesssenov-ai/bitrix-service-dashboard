@@ -731,10 +731,10 @@ async function initDB() {
     CREATE TABLE IF NOT EXISTS ticketsmodule_kam_assign (
       level         VARCHAR(10) NOT NULL,
       node_key      VARCHAR(300) NOT NULL,
-      kam_bitrix_id INTEGER,
+      kam_bitrix_id INTEGER NOT NULL,
       updated_at    TIMESTAMPTZ DEFAULT NOW(),
       updated_by    VARCHAR(120),
-      PRIMARY KEY (level, node_key)
+      PRIMARY KEY (level, node_key, kam_bitrix_id)   -- несколько КАМов на узле (с 08.12.2026)
     );
 
     -- Обратная связь от сотрудников: «Предложить улучшение / Сообщить о проблеме».

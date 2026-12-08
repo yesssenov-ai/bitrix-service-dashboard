@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ЦУП · Дебет</title>
 <meta name="theme-color" content="#f6f7f9">
-<script>(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<script>
+// Код договора «K-717» (договор с несколькими сделками) → карточка контракта; иначе — сделка.
+function b24Link(v){ const m=String(v||'').trim().match(/^[KkКк]\s*-?\s*(\d+)$/); return m?'https://crm.prolabsupport.kz/crm/type/1036/details/'+m[1]+'/':'https://crm.prolabsupport.kz/crm/deal/details/'+encodeURIComponent(String(v||'').trim())+'/'; }
+(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 <link rel="stylesheet" href="/assets/cup-ui.css">
 <script src="/assets/pls-flags.js"></script>
 <style>
@@ -266,7 +269,7 @@ function render(){
     const subs=g.slice().sort((a,b)=> SORT==='overdue'
       ? ((b.overdue_days||0)-(a.overdue_days||0)) || ((b.debt||0)-(a.debt||0))
       : ((b.debt||0)-(a.debt||0))).map(r=>{
-      const deal=r.bitrix_deal_id?` <a href="https://crm.prolabsupport.kz/crm/deal/details/${esc(r.bitrix_deal_id)}/" target="_blank" style="color:var(--brand);text-decoration:none;font-size:11.5px" title="Сделка Битрикса">🔗 #${esc(r.bitrix_deal_id)}</a>`:' <span style="color:var(--warn);font-size:11px" title="Нет ID сделки Битрикса в 1С">⚠ нет связи</span>';
+      const deal=r.bitrix_deal_id?` <a href="${b24Link(r.bitrix_deal_id)}" target="_blank" style="color:var(--brand);text-decoration:none;font-size:11.5px" title="Сделка Битрикса">🔗 #${esc(r.bitrix_deal_id)}</a>`:' <span style="color:var(--warn);font-size:11px" title="Нет ID сделки Битрикса в 1С">⚠ нет связи</span>';
       const ck=r.contract||'', cn=(CMT_COUNTS[ck]||0);
       const cbtn=`<button class="cmt-btn${cn?' has':''}" data-key="${att(ck)}" data-con="${att(r.contractor||nm)}" onclick="openComments(this)" title="Комментарии и файлы по договору">💬${cn?`<span class="cc">${cn}</span>`:''}</button>`;
       return `<tr class="sub"><td>${esc(r.contract)}${deal} ${cbtn}</td><td class="num">${fmt(r.debt)}</td><td class="num"><span class="days ${r.overdue_days>0?'over':'ok'}">${r.overdue_days>0?'+':''}${r.overdue_days}</span></td><td class="dept">${esc(r.department||'')}</td></tr>`;

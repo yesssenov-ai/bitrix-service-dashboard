@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ЦУП · Авансы</title>
 <meta name="theme-color" content="#f6f7f9">
-<script>(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<script>
+// Код договора «K-717» (договор с несколькими сделками) → карточка контракта; иначе — сделка.
+function b24Link(v){ const m=String(v||'').trim().match(/^[KkКк]\s*-?\s*(\d+)$/); return m?'https://crm.prolabsupport.kz/crm/type/1036/details/'+m[1]+'/':'https://crm.prolabsupport.kz/crm/deal/details/'+encodeURIComponent(String(v||'').trim())+'/'; }
+(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
 <link rel="stylesheet" href="/assets/cup-ui.css">
 <script src="/assets/pls-flags.js"></script>
 <style>
@@ -207,7 +210,7 @@ function renderExcel(){
         html+=`<div class="trow lv2"><span class="lbl" style="padding-left:32px">${chev(ck)}${flagByCompany(co)}${esc(co)}${cl.length>1?`<span class="sub">${cl.length}</span>`:''}</span>${numsX(aggX(cl))}</div>`;
         if(!EXP.has(ck))return;
         cl.forEach(r=>{
-          const deal=r.bitrix_deal_id?`<a class="dl" href="https://crm.prolabsupport.kz/crm/deal/details/${esc(r.bitrix_deal_id)}/" target="_blank" title="Сделка в Битриксе">↗</a>`:'';
+          const deal=r.bitrix_deal_id?`<a class="dl" href="${b24Link(r.bitrix_deal_id)}" target="_blank" title="Сделка в Битриксе">↗</a>`:'';
           const tip=[r.contract,r.date?('от '+fmtD(r.date)):'',r.kind,r.execution?('исполнение: '+r.execution):'',r.endUser?('конечный пользователь: '+r.endUser):''].filter(Boolean).join(' · ');
           html+=`<div class="trow lv3"><span class="lbl" style="padding-left:52px" title="${esc(tip)}">${esc(r.contract||'без номера')}${r.date?`<span class="sub">${fmtD(r.date)}</span>`:''}${deal}</span>${numsX(r)}</div>`;
         });
@@ -273,7 +276,7 @@ function render(){
         html+=`<div class="trow lv2"><span class="lbl" style="padding-left:32px">${chev(ck)}${flagByCompany(con)}${esc(con)}</span>${nums(agg(cl))}</div>`;
         if(!EXP.has(ck))return;
         cl.forEach(r=>{
-          const deal=r.bitrix_deal_id?` <a href="https://crm.prolabsupport.kz/crm/deal/details/${esc(r.bitrix_deal_id)}/" target="_blank" style="color:var(--brand);text-decoration:none;font-size:11px">🔗</a>`:'';
+          const deal=r.bitrix_deal_id?` <a href="${b24Link(r.bitrix_deal_id)}" target="_blank" style="color:var(--brand);text-decoration:none;font-size:11px">🔗</a>`:'';
           html+=`<div class="trow lv3"><span class="lbl" style="padding-left:52px" title="${esc(r.contract)}">${esc(r.contract)}${deal}</span>${nums(r)}</div>`;
         });
       });

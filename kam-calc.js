@@ -39,11 +39,33 @@ function stageInfo(stageId) {
   if (step) return { step, kind: 'pipeline' };
   if (CONTRACT_SET.has(stageId)) return { step: 'CONTRACT', kind: 'contract' };
   if (/LOSE|LOSER|APOLOGY|:FAIL/i.test(stageId || '')) return { step: 'LOST', kind: 'lost' };
+  const m = _stg.byId[stageId];
+  if (m && m.sem === 'F') return { step: 'LOST', kind: 'lost' };
+  if (m && m.sem === 'S') return { step: 'CONTRACT', kind: 'contract' };
   return { step: stageId || '—', kind: 'other' };
 }
+// ── Реальные названия стадий из Битрикса (все 4 воронки), кэш 1 час ──────────
+// «Контракт», «Логистика», «Подготовка к отгрузке», «Готов к отгрузке», …,
+// «Завершена» — как в CRM; порядок — SORT воронки.
+const STAGE_ENT = ['DEAL_STAGE', 'DEAL_STAGE_1', 'DEAL_STAGE_2', 'DEAL_STAGE_3'];
+let _stg = { at: 0, byId: {} };
+async function loadStageNames() {
+  if (Date.now() - _stg.at < 3600e3 && Object.keys(_stg.byId).length) return _stg.byId;
+  const byId = {};
+  for (const ent of STAGE_ENT) {
+    try {
+      const { result } = await b24('crm.status.list', { filter: { ENTITY_ID: ent } });
+      (result || []).forEach(x => { byId[x.STATUS_ID] = { name: String(x.NAME || '').trim(), sem: x.SEMANTICS || (x.EXTRA && x.EXTRA.SEMANTICS) || null, sort: parseInt(x.SORT, 10) || 0 }; });
+    } catch (e) { console.warn('kam stage names', ent, e.message); }
+  }
+  if (Object.keys(byId).length) _stg = { at: Date.now(), byId };
+  return _stg.byId;
+}
+const stageNameOf = sid => (_stg.byId[sid] && _stg.byId[sid].name) || null;
+const stageSortOf = sid => (_stg.byId[sid] ? _stg.byId[sid].sort : 9999);
 const PRE_LABELS = { P10: 'P10 · Новая', P30: 'P30 · Подготовка', P60: 'P60 · Счёт / предоплата', P80: 'P80 · В работе' };
-const POST_LABELS = { FINAL_INVOICE: 'Финальный счёт', WON: 'Завершена' };
-const postStageLabel = sid => { const suf = String(sid || '').split(':').pop() || '—'; return POST_LABELS[suf] || ('Стадия ' + suf); };
+const POST_LABELS = { FINAL_INVOICE: 'Контракт', WON: 'Завершена' };
+const postStageLabel = sid => { const n = stageNameOf(sid); if (n) return n; const suf = String(sid || '').split(':').pop() || '—'; return POST_LABELS[suf] || ('Стадия ' + suf); };
 const DEPARTMENT_LABELS = {
   '4857': 'Элементный', '4858': 'Хроматография', '4859': 'Электрохимия', '4860': 'Клеточный анализ',
   '4862': 'ОРМ', '4863': 'Сервис', '4864': 'Тренинг-центр', '4865': 'General Lab', '4866': 'Комплекс', '8384': 'Материаловедение',
@@ -59,21 +81,32 @@ function productOf(d) {
 // Фаза сделки: 'pre' — доконтракт (воронка P10–P80); 'post' — после контракта;
 // 'failed' — проваленные (замороженные / проигранные / вне воронки). Единый источник
 // для бейджа строки, фильтра-переключателя и карточек стадий.
+// Проигранные/замороженные — всегда «провал», даже если у сделки стоит дата контракта.
 function dealPhase(d) {
-  if (d.contract_date) return 'post';
   const info = stageInfo(d.stage_id);
-  if (info.kind === 'pipeline') return 'pre';
+  if (info.kind === 'lost' || info.kind === 'other') return 'failed';
   if (info.kind === 'contract') return 'post';
-  return 'failed';
+  return d.contract_date ? 'post' : 'pre';
 }
 // Короткая метка стадии для строки сделки: доконтракт → P10/P30/P60/P80;
 // послеконтракт → человеческое имя стадии; провал → «Проиграна»/«Заморожена».
 function stageShort(d) {
   const info = stageInfo(d.stage_id);
-  if (info.kind === 'pipeline') return info.step;
-  if (d.contract_date || info.kind === 'contract') return postStageLabel(d.stage_id);
-  if (info.kind === 'lost') return 'Проиграна';
-  return 'Заморожена';
+  const ph = dealPhase(d);
+  if (ph === 'failed') return stageNameOf(d.stage_id) || (info.kind === 'lost' ? 'Проиграна' : 'Заморожена');
+  if (info.kind === 'pipeline' && ph === 'pre') return info.step;
+  return postStageLabel(d.stage_id);
+}
+// Поля сделки для фронта (единый вид во всех списках КАМ).
+function dealOut(d, extra) {
+  return Object.assign({
+    dealId: d.deal_id, title: d.deal_title || ('Сделка #' + d.deal_id), unit: d.unit_tag || '',
+    companyId: String(d.company_id), company: d.company_name || '', sum: Number(d.opportunity) || 0, sumMln: mln(d.opportunity),
+    post: dealPhase(d) === 'post', phase: dealPhase(d), stage: d.stage_id, stageLabel: stageShort(d),
+    owner: uname(d.assigned_by_id) || '', ownerBid: d.assigned_by_id || null, project: d.project_tag || '',
+    planned: ymd(d.planned_purchase_date), contractDate: ymd(d.contract_date), dept: productOf(d),
+    url: 'https://crm.prolabsupport.kz/crm/deal/details/' + d.deal_id + '/',
+  }, extra || {});
 }
 
 // ── Резолв названия группы (UF_CRM_1731862481, iblock_element) ───────────────
@@ -111,12 +144,29 @@ async function groupNameOf(groupRef, pcGroup) {
 }
 
 // Назначения КАМ (level, node_key) → kam_bitrix_id
+// Несколько КАМов на узле (08.12.2026): m[level][key] = [bid, …] в порядке назначения;
+// все назначенные — равноправные КАМы (одинаковые права и видимость).
+let _assignMig = null;
+function migrateAssign() {
+  if (_assignMig) return _assignMig;
+  _assignMig = pool.query(`DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ticketsmodule_kam_assign_pkey' AND array_length(conkey,1)=2) THEN
+        DELETE FROM ticketsmodule_kam_assign WHERE kam_bitrix_id IS NULL;
+        ALTER TABLE ticketsmodule_kam_assign DROP CONSTRAINT ticketsmodule_kam_assign_pkey;
+        ALTER TABLE ticketsmodule_kam_assign ADD PRIMARY KEY (level, node_key, kam_bitrix_id);
+      END IF; END $$;`).catch(e => { _assignMig = null; throw e; });
+  return _assignMig;
+}
 async function loadAssignments() {
-  const { rows } = await pool.query('SELECT level, node_key, kam_bitrix_id FROM ticketsmodule_kam_assign');
+  await migrateAssign().catch(e => console.warn('kam assign migrate:', e.message));
+  const { rows } = await pool.query('SELECT level, node_key, kam_bitrix_id FROM ticketsmodule_kam_assign WHERE kam_bitrix_id IS NOT NULL ORDER BY updated_at NULLS FIRST, kam_bitrix_id');
   const m = { group: {}, company: {}, unit: {} };
-  rows.forEach(r => { if (m[r.level]) m[r.level][r.node_key] = r.kam_bitrix_id; });
+  rows.forEach(r => { if (m[r.level]) (m[r.level][r.node_key] = m[r.level][r.node_key] || []).push(Number(r.kam_bitrix_id)); });
   return m;
 }
+const kamNames = bids => (bids || []).map(uname).filter(Boolean).join(', ');
+const kamList = bids => (bids || []).map(b => ({ bid: b, name: uname(b) || ('#' + b) }));
+const hasKam = (ek, uid) => (ek.bids || []).includes(Number(uid));
 
 // Загружаем зеркало сделок + справочники, строим нормализованную модель.
 async function loadModel() {
@@ -127,6 +177,7 @@ async function loadModel() {
     pool.query('SELECT company_id, group_name, bdm_bitrix_id FROM ticketsmodule_project_clients'),
     pool.query('SELECT id, company_id, name, kind FROM ticketsmodule_kam_units'),
     loadAssignments(),
+    loadStageNames().catch(() => null),
   ]);
   const pcByCo = {}; pcs.forEach(p => { pcByCo[String(p.company_id)] = p; });
 
@@ -158,16 +209,19 @@ async function loadModel() {
 
 // Эффективный КАМ (с наследованием)
 function effKam(assign, { groupKey, companyId, unitId }) {
-  if (unitId != null && assign.unit[String(unitId)] != null) return { bid: assign.unit[String(unitId)], level: 'unit' };
-  if (companyId != null && assign.company[String(companyId)] != null) return { bid: assign.company[String(companyId)], level: 'company', inherited: unitId != null };
-  if (groupKey != null && assign.group[groupKey] != null) return { bid: assign.group[groupKey], level: 'group', inherited: companyId != null || unitId != null };
-  return { bid: null, level: null };
+  const at = (lvl, k) => { const a = assign[lvl][String(k)]; return a && a.length ? a : null; };
+  let a;
+  if (unitId != null && (a = at('unit', unitId))) return { bid: a[0], bids: a, level: 'unit' };
+  if (companyId != null && (a = at('company', companyId))) return { bid: a[0], bids: a, level: 'company', inherited: unitId != null };
+  if (groupKey != null && (a = at('group', groupKey))) return { bid: a[0], bids: a, level: 'group', inherited: companyId != null || unitId != null };
+  return { bid: null, bids: [], level: null };
 }
 
 function dealStats(ds) {
-  let sum = 0, pre = 0, post = 0;
-  ds.forEach(d => { sum += Number(d.opportunity) || 0; if (d.contract_date) post++; else pre++; });
-  return { count: ds.length, sum, pre, post };
+  let sum = 0, pre = 0, post = 0, failed = 0, preSum = 0, postSum = 0;
+  ds.forEach(d => { const v = Number(d.opportunity) || 0; sum += v; const ph = dealPhase(d);
+    if (ph === 'post') { post++; postSum += v; } else if (ph === 'pre') { pre++; preSum += v; } else failed++; });
+  return { count: ds.length, sum, pre, post, failed, preSum, postSum };
 }
 
 // ── Дерево: Группы → Компании → Подразделения (+ прямые проекты) ─────────────
@@ -195,23 +249,25 @@ async function getTree(scope) {
     co.deals.forEach(d => { if (d.unit_tag) unitNames.add(d.unit_tag); });
     (unitsByCo[co.id] || []).forEach(u => unitNames.add(u.name));
     const ekCoEff = effKam(assign, { groupKey: gk, companyId: co.id });   // эфф. КАМ компании (для наследования подразделению)
-    const grpKamName = uname(effKam(assign, { groupKey: gk }).bid);        // КАМ группы (наследование компании)
+    const grpKamName = kamNames(effKam(assign, { groupKey: gk }).bids);        // КАМ группы (наследование компании)
     const labs = [...unitNames].map(nm => {
       const reg = (unitsByCo[co.id] || []).find(u => u.name === nm);
       const ds = co.deals.filter(d => d.unit_tag === nm);
       const ek = effKam(assign, { groupKey: gk, companyId: co.id, unitId: reg ? reg.id : null });
       return {
         id: reg ? reg.id : null, name: nm, kind: reg ? reg.kind : 'lab',
-        kam: ek.bid, kamName: uname(ek.bid), inherited: !!ek.inherited || ek.level !== 'unit',
-        ownKam: reg ? (assign.unit[String(reg.id)] != null ? assign.unit[String(reg.id)] : null) : null,
-        inheritName: uname(ekCoEff.bid),
+        kam: ek.bid, kams: ek.bids, kamList: kamList(ek.bids), kamName: kamNames(ek.bids), inherited: !!ek.inherited || ek.level !== 'unit',
+        ownKam: reg && assign.unit[String(reg.id)] ? assign.unit[String(reg.id)][0] : null,
+        ownKams: reg ? (assign.unit[String(reg.id)] || []) : [],
+        inheritName: kamNames(ekCoEff.bids),
         ...dealStats(ds),
       };
     });
     const directDeals = co.deals.filter(d => !d.unit_tag);
     groups[gk].companies.push({
-      id: co.id, name: co.name, kam: ekCoEff.bid, kamName: uname(ekCoEff.bid), inherited: !!ekCoEff.inherited,
-      ownKam: assign.company[String(co.id)] != null ? assign.company[String(co.id)] : null,
+      id: co.id, name: co.name, kam: ekCoEff.bid, kams: ekCoEff.bids, kamList: kamList(ekCoEff.bids), kamName: kamNames(ekCoEff.bids), inherited: !!ekCoEff.inherited,
+      ownKam: assign.company[String(co.id)] ? assign.company[String(co.id)][0] : null,
+      ownKams: assign.company[String(co.id)] || [],
       inheritName: grpKamName,
       labs, directDeals: dealStats(directDeals), ...dealStats(co.deals),
     });
@@ -221,18 +277,19 @@ async function getTree(scope) {
     const ekG = effKam(assign, { groupKey: g.key });
     const allDeals = g.companies.reduce((a, c) => a + c.count, 0);
     const sum = g.companies.reduce((a, c) => a + c.sum, 0);
-    return { ...g, kam: ekG.bid, kamName: uname(ekG.bid), companiesCount: g.companies.length, dealsCount: allDeals, sumMln: mln(sum) };
+    return { ...g, kam: ekG.bid, kams: ekG.bids, kamList: kamList(ekG.bids), kamName: kamNames(ekG.bids), companiesCount: g.companies.length, dealsCount: allDeals, sumMln: mln(sum), sum };
   }).sort((a, b) => b.dealsCount - a.dealsCount);
   // Скоуп по КАМ: показать только свои узлы (если не админ/координатор)
   const scoped = !!(scope && !scope.full);
   if (scoped && scope.userBid != null) {
     const uid = Number(scope.userBid);
     out = out.map(g => {
-      if (g.kam === uid) return g; // владеет всей группой
-      const comps = (g.companies || []).filter(c => c.kam === uid || (c.labs || []).some(l => l.kam === uid));
+      const my = x => (x.kams || []).includes(uid);
+      if (my(g)) return g; // владеет всей группой
+      const comps = (g.companies || []).filter(c => my(c) || (c.labs || []).some(my));
       if (!comps.length) return null;
       const dc = comps.reduce((a, c) => a + c.count, 0), sm = comps.reduce((a, c) => a + c.sum, 0);
-      return { ...g, companies: comps, companiesCount: comps.length, dealsCount: dc, sumMln: mln(sm) };
+      return { ...g, companies: comps, companiesCount: comps.length, dealsCount: dc, sumMln: mln(sm), sum: sm };
     }).filter(Boolean);
   }
   return { groups: out, scoped };
@@ -250,8 +307,8 @@ async function getProjectTree(scope) {
 
   // Множество эфф. КАМ компании (сам уровень компании + её подразделения) — для скоупа.
   const ownsCompany = (gk, cid, kuid) => {
-    if (effKam(assign, { groupKey: gk, companyId: cid }).bid === kuid) return true;
-    return (unitsByCo[cid] || []).some(u => effKam(assign, { groupKey: gk, companyId: cid, unitId: u.id }).bid === kuid);
+    if (hasKam(effKam(assign, { groupKey: gk, companyId: cid }), kuid)) return true;
+    return (unitsByCo[cid] || []).some(u => hasKam(effKam(assign, { groupKey: gk, companyId: cid, unitId: u.id }), kuid));
   };
 
   // project_tag → company_id → {deals[]}
@@ -268,12 +325,13 @@ async function getProjectTree(scope) {
       const gk = (coGroup[co.id] || {}).name;
       const ek = effKam(assign, { groupKey: gk, companyId: co.id });
       const st = dealStats(co.deals);
-      return { id: co.id, name: co.name, group: gk, kam: ek.bid, kamName: uname(ek.bid), inherited: !!ek.inherited, ...st, sumMln: mln(st.sum) };
+      return { id: co.id, name: co.name, group: gk, kam: ek.bid, kams: ek.bids, kamList: kamList(ek.bids), kamName: kamNames(ek.bids), inherited: !!ek.inherited, ...st, sumMln: mln(st.sum) };
     });
     if (uid != null) companies = companies.filter(c => ownsCompany(c.group, c.id, uid));
     companies.sort((a, b) => b.sum - a.sum);
     const dc = companies.reduce((a, c) => a + c.count, 0), sm = companies.reduce((a, c) => a + c.sum, 0);
-    return { name: pname, companies, companiesCount: companies.length, dealsCount: dc, sumMln: mln(sm), sum: sm };
+    const ps = companies.reduce((a, c) => a + (c.postSum || 0), 0), pr = companies.reduce((a, c) => a + (c.preSum || 0), 0);
+    return { name: pname, companies, companiesCount: companies.length, dealsCount: dc, sumMln: mln(sm), sum: sm, postSum: ps, preSum: pr };
   }).filter(p => p.companies.length).sort((a, b) => b.sum - a.sum);
 
   // Реестр проектов (компания проекта + карточка). Проекты без сделок, но с компанией,
@@ -286,7 +344,7 @@ async function getProjectTree(scope) {
     const gk = (coGroup[m.companyId] || {}).name;
     if (uid != null && !ownsCompany(gk, m.companyId, uid)) continue;
     const ek = effKam(assign, { groupKey: gk, companyId: m.companyId });
-    out.push({ name: m.name, companies: [{ id: m.companyId, name: m.companyName || ('Компания #' + m.companyId), group: gk, kam: ek.bid, kamName: uname(ek.bid), inherited: !!ek.inherited, count: 0, sum: 0, pre: 0, post: 0, sumMln: 0 }],
+    out.push({ name: m.name, companies: [{ id: m.companyId, name: m.companyName || ('Компания #' + m.companyId), group: gk, kam: ek.bid, kams: ek.bids, kamName: kamNames(ek.bids), inherited: !!ek.inherited, count: 0, sum: 0, pre: 0, post: 0, sumMln: 0 }],
       companiesCount: 1, dealsCount: 0, sumMln: 0, sum: 0 });
   }
   out.forEach(p => { p.meta = reg[p.name] || null; });
@@ -327,32 +385,46 @@ async function getNode(type, key) {
   const st = dealStats(subset);
   return {
     type, key, title, group,
-    kam: ek.bid, kamName: uname(ek.bid), kamLevel: ek.level, inherited: !!ek.inherited,
+    kam: ek.bid, kams: (ek.bids || []).map(b => ({ bid: b, name: uname(b) })), kamName: kamNames(ek.bids), kamLevel: ek.level, inherited: !!ek.inherited,
     companies: nc, units: nl, projects: projectsOf(subset).length,
-    deals: st.count, pre: st.pre, post: st.post, sumMln: mln(st.sum),
+    deals: st.count, pre: st.pre, post: st.post, sumMln: mln(st.sum), sum: st.sum, postSum: st.postSum, preSum: st.preSum,
     projectsList: projectsOf(subset),
   };
 }
 
 // Сделки узла (для раскрытия карточки проекта). project — фильтр по проекту.
 async function nodeDeals(type, key, project) {
+  await loadStageNames();
   const { deals, coGroup } = await loadModel();
   let subset = [];
   if (type === 'group') subset = deals.filter(d => (coGroup[String(d.company_id)] || {}).name === key);
   else if (type === 'company') subset = deals.filter(d => String(d.company_id) === String(key));
   else if (type === 'unit') { const [cid, ...r] = String(key).split('|'); const un = r.join('|'); subset = deals.filter(d => String(d.company_id) === cid && d.unit_tag === un); }
+  else if (type === 'project') { subset = deals.filter(d => (d.project_tag || '') === key); project = key; }
   if (project) subset = subset.filter(d => (d.project_tag || '— вне проекта —') === project);
   subset.sort((a, b) => (Number(b.opportunity) || 0) - (Number(a.opportunity) || 0));
-  return {
-    deals: subset.slice(0, 300).map(d => ({
-      dealId: d.deal_id, title: d.deal_title || ('Сделка #' + d.deal_id), unit: d.unit_tag || '',
-      companyId: String(d.company_id), company: d.company_name || '', sumMln: mln(d.opportunity),
-      post: !!d.contract_date, phase: dealPhase(d), stage: d.stage_id, stageLabel: stageShort(d),
-      owner: uname(d.assigned_by_id) || '', project: d.project_tag || '',
-      planned: ymd(d.planned_purchase_date),
-      url: 'https://crm.prolabsupport.kz/crm/deal/details/' + d.deal_id + '/',
-    })),
-  };
+  let meta = null;
+  if (project && project !== '— вне проекта —') { try { meta = (await require('./kam-projects').byName())[project] || null; } catch (_) {} }
+  const list = subset.slice(0, 400);
+  // Договоры (Регистрация контрактов 1036): внутри проекта сделки группируются по договору.
+  let contracts = {}; const cOf = {};
+  if (project && project !== '— вне проекта —') {
+    try {
+      const cm = require('./contract-map');
+      const postIds = list.filter(d => dealPhase(d) === 'post').map(d => d.deal_id);
+      await cm.ensure();
+      const { rows: sc } = await pool.query("SELECT deal_id FROM ticketsmodule_contract_deals_scan WHERE deal_id = ANY($1::int[]) AND scanned_at > NOW() - INTERVAL '1 day'", [postIds]);
+      const fresh = new Set(sc.map(r => r.deal_id));
+      const stale = postIds.filter(id => !fresh.has(id)).slice(0, 150);
+      if (stale.length) await cm.scanDeals(stale);
+      const byDeal = await cm.contractsOfDeals(list.map(d => d.deal_id));
+      list.forEach(d => { const c = (byDeal[d.deal_id] || [])[0]; if (c) { cOf[d.deal_id] = c; contracts[c.id] = contracts[c.id] || { ...c }; } });
+      const onec = await cm.onecByContracts(Object.keys(contracts));
+      Object.values(contracts).forEach(c => { c.onec = onec[c.id] || null; });
+    } catch (e) { console.warn('kam contracts:', e.message); }
+  }
+  return { deals: list.map(d => { const c = cOf[d.deal_id]; return dealOut(d, c ? { contractId: c.id, contractKey: c.key, contractTitle: c.title } : null); }), contracts,
+    project: meta ? { id: meta.id, name: meta.name, contractSum: meta.contractSum, currency: meta.currency } : null };
 }
 
 // Портфель КАМ
@@ -369,13 +441,13 @@ async function getKamPortfolio(bid) {
     (unitsByCo[cid] || []).forEach(u => unitNames.add(u.name));
     const labs = [...unitNames].filter(nm => {
       const reg = (unitsByCo[cid] || []).find(u => u.name === nm);
-      return effKam(assign, { groupKey: g, companyId: cid, unitId: reg ? reg.id : null }).bid === bid;
+      return hasKam(effKam(assign, { groupKey: g, companyId: cid, unitId: reg ? reg.id : null }), bid);
     }).map(nm => {
       const reg = (unitsByCo[cid] || []).find(u => u.name === nm);
       const own = effKam(assign, { groupKey: g, companyId: cid, unitId: reg ? reg.id : null }).level === 'unit';
       return { name: nm, own, projects: projectsOf(ds.filter(d => d.unit_tag === nm)).length };
     });
-    const directOwner = unitNames.size === 0 && effKam(assign, { groupKey: g, companyId: cid }).bid === bid;
+    const directOwner = unitNames.size === 0 && hasKam(effKam(assign, { groupKey: g, companyId: cid }), bid);
     if (labs.length || directOwner) {
       rows.push({ companyId: cid, company: ds[0].company_name, group: g, direct: directOwner, labs,
         projects: projectsOf(ds).length });
@@ -384,7 +456,7 @@ async function getKamPortfolio(bid) {
   const flatDeals = [];
   rows.forEach(r => { (coMap[r.companyId] || []).forEach(d => flatDeals.push(d)); });
   const st = dealStats(flatDeals);
-  return { bid, name: uname(bid), companies: rows.length, sumMln: mln(st.sum), deals: st.count, rows };
+  return { bid, name: uname(bid), companies: rows.length, sumMln: mln(st.sum), sum: st.sum, deals: st.count, rows };
 }
 
 // Подразделения компании (для зависимого дропдауна): реестр + значения из сделок
@@ -401,16 +473,22 @@ async function listUnits(companyId) {
 // ── WRITE (админка) ──────────────────────────────────────────────────────────
 // Назначить/снять КАМ на узле. level: group|company|unit; key: имя группы /
 // company_id / unit id. КАМ хранится только в ЦУП (поля на сделке в Б24 нет).
-async function assignKam(level, key, bid, by) {
+// mode: 'set' — заменить всех КАМов узла одним (bid=null — снять всех);
+//       'add' — добавить ещё одного КАМа; 'remove' — снять одного.
+async function assignKam(level, key, bid, by, mode) {
   if (!['group', 'company', 'unit'].includes(level)) throw new Error('bad level');
-  if (bid === null || bid === '' || bid === undefined) {
-    await pool.query('DELETE FROM ticketsmodule_kam_assign WHERE level=$1 AND node_key=$2', [level, String(key)]);
+  await migrateAssign();
+  mode = mode || 'set';
+  const b = bid === null || bid === '' || bid === undefined ? null : parseInt(bid, 10);
+  if (mode === 'remove') {
+    if (b == null) throw new Error('Не указан КАМ');
+    await pool.query('DELETE FROM ticketsmodule_kam_assign WHERE level=$1 AND node_key=$2 AND kam_bitrix_id=$3', [level, String(key), b]);
   } else {
-    await pool.query(
+    if (mode === 'set') await pool.query('DELETE FROM ticketsmodule_kam_assign WHERE level=$1 AND node_key=$2', [level, String(key)]);
+    if (b != null) await pool.query(
       `INSERT INTO ticketsmodule_kam_assign (level, node_key, kam_bitrix_id, updated_at, updated_by)
-       VALUES ($1,$2,$3,NOW(),$4)
-       ON CONFLICT (level, node_key) DO UPDATE SET kam_bitrix_id=$3, updated_at=NOW(), updated_by=$4`,
-      [level, String(key), parseInt(bid, 10), by || null]);
+       VALUES ($1,$2,$3,NOW(),$4) ON CONFLICT (level, node_key, kam_bitrix_id) DO UPDATE SET updated_by=$4`,
+      [level, String(key), b, by || null]);
   }
   bust('kam:');
   return { ok: true };
@@ -508,8 +586,8 @@ async function listDeals(companyId, unit) {
   return {
     deals: rows.map(r => ({
       dealId: r.deal_id, title: r.deal_title || ('Сделка #' + r.deal_id), unit: r.unit_tag || '',
-      project: r.project_tag || '', stage: r.stage_id, sumMln: mln(r.opportunity),
-      post: !!r.contract_date, url: 'https://crm.prolabsupport.kz/crm/deal/details/' + r.deal_id + '/',
+      project: r.project_tag || '', stage: r.stage_id, sumMln: mln(r.opportunity), sum: Number(r.opportunity) || 0,
+      post: dealPhase(r) === 'post', url: 'https://crm.prolabsupport.kz/crm/deal/details/' + r.deal_id + '/',
     })),
   };
 }
@@ -569,11 +647,12 @@ async function canManageCompany(userBid, role, companyId) {
   userBid = userBid != null ? parseInt(userBid, 10) : null;
   if (!userBid || !companyId) return false;
   const assign = await loadAssignments();
-  if (parseInt(assign.company[String(companyId)], 10) === userBid) return true;
+  const inc = a => (a || []).includes(userBid);
+  if (inc(assign.company[String(companyId)])) return true;
   const gname = await companyGroupName(companyId);
-  if (gname && parseInt(assign.group[gname], 10) === userBid) return true;
+  if (gname && inc(assign.group[gname])) return true;
   const { rows } = await pool.query('SELECT id FROM ticketsmodule_kam_units WHERE company_id=$1', [String(companyId)]);
-  for (const u of rows) { if (parseInt(assign.unit[String(u.id)], 10) === userBid) return true; }
+  for (const u of rows) { if (inc(assign.unit[String(u.id)])) return true; }
   return false;
 }
 async function dealCompanyId(dealId) {
@@ -670,45 +749,64 @@ async function addProjectComment(projectName, text, user) {
 // Глубокая детализация компании по стадиям (п.8): воронка P10–P80 (всегда 4),
 // послеконтрактные стадии, разрез по отделам, и все сделки с ключом стадии/отдела.
 async function getCompanyStages(companyId) {
+  await loadStageNames();
   const cid = String(companyId);
   const { rows } = await pool.query(
-    `SELECT deal_id, deal_title, company_name, stage_id, category_id, opportunity, contract_date,
+    `SELECT deal_id, deal_title, company_id, company_name, stage_id, category_id, opportunity, contract_date,
             department_id, project_tag, unit_tag, planned_purchase_date, assigned_by_id
        FROM ticketsmodule_stat_deals WHERE company_id=$1 ORDER BY opportunity DESC NULLS LAST`, [cid]);
   const buckets = {};
-  const ensure = (key, label, phase) => buckets[key] || (buckets[key] = { key, label, phase, count: 0, sum: 0 });
-  ['P10', 'P30', 'P60', 'P80'].forEach(k => ensure(k, PRE_LABELS[k], 'pre')); // воронка всегда полная
+  const ensure = (key, label, phase, sort) => buckets[key] || (buckets[key] = { key, label, phase, count: 0, sum: 0, sort: sort == null ? 9999 : sort });
+  ['P10', 'P30', 'P60', 'P80'].forEach((k, i) => ensure(k, PRE_LABELS[k], 'pre', i)); // воронка всегда полная
   const dept = {};
   const deals = [];
   rows.forEach(d => {
     const info = stageInfo(d.stage_id);
-    const isPost = !!d.contract_date || info.kind === 'contract';
-    let key, label, phase;
-    if (!isPost && info.kind === 'pipeline') { key = info.step; label = PRE_LABELS[info.step]; phase = 'pre'; }
-    else if (isPost) { key = 'POST:' + (String(d.stage_id || '').split(':').pop() || '—'); label = postStageLabel(d.stage_id); phase = 'post'; }
-    else if (info.kind === 'lost') { key = 'LOST'; label = 'Проиграна / отказ'; phase = 'failed'; }
-    else { key = 'FAILED:' + (d.stage_id || '—'); label = 'Заморожена / прочее: ' + (String(d.stage_id || '').split(':').pop() || '—'); phase = 'failed'; }
-    const b = ensure(key, label, phase); b.count++; b.sum += Number(d.opportunity) || 0;
+    const phase = dealPhase(d);
+    let key, label;
+    // Послеконтрактные — по реальной стадии Битрикса; одинаковые названия разных воронок
+    // («Контракт» у приборов и у расходки) складываются в одну карточку.
+    if (phase === 'pre') { key = info.kind === 'pipeline' ? info.step : 'P10'; label = PRE_LABELS[key]; }
+    else if (phase === 'post') { label = postStageLabel(d.stage_id); key = 'POST:' + label; }
+    else { label = stageNameOf(d.stage_id) || (info.kind === 'lost' ? 'Проиграна' : 'Заморожена'); key = 'FAIL:' + label; }
+    const b = ensure(key, label, phase, phase === 'pre' ? null : stageSortOf(d.stage_id));
+    b.count++; b.sum += Number(d.opportunity) || 0; b.sort = Math.min(b.sort, stageSortOf(d.stage_id));
+    if (phase === 'pre') b.sort = ['P10', 'P30', 'P60', 'P80'].indexOf(key);
     const dn = productOf(d); (dept[dn] = dept[dn] || { count: 0, sum: 0 }); dept[dn].count++; dept[dn].sum += Number(d.opportunity) || 0;
-    deals.push({
-      dealId: d.deal_id, title: d.deal_title || ('Сделка #' + d.deal_id), unit: d.unit_tag || '',
-      companyId: cid, sumMln: mln(d.opportunity), post: !!d.contract_date, phase: dealPhase(d),
-      stageLabel: stageShort(d), owner: uname(d.assigned_by_id) || '', project: d.project_tag || '',
-      planned: ymd(d.planned_purchase_date), stageKey: key, dept: dn,
-      url: 'https://crm.prolabsupport.kz/crm/deal/details/' + d.deal_id + '/',
-    });
+    deals.push(dealOut(d, { stageKey: key }));
   });
   const order = [];
   ['P10', 'P30', 'P60', 'P80'].forEach(k => order.push(buckets[k]));
-  Object.values(buckets).filter(b => b.phase === 'post').sort((a, b) => b.sum - a.sum).forEach(b => order.push(b));
+  Object.values(buckets).filter(b => b.phase === 'post').sort((a, b) => a.sort - b.sort).forEach(b => order.push(b));
   Object.values(buckets).filter(b => b.phase === 'failed').sort((a, b) => b.sum - a.sum).forEach(b => order.push(b));
+  const total = rows.reduce((a, d) => a + (Number(d.opportunity) || 0), 0);
   return {
     companyId: cid, company: (rows[0] && rows[0].company_name) || ('Компания ' + cid),
-    totalDeals: rows.length, totalSumMln: mln(rows.reduce((a, d) => a + (Number(d.opportunity) || 0), 0)),
-    stages: order.map(b => ({ key: b.key, label: b.label, phase: b.phase, count: b.count, sumMln: mln(b.sum) })),
-    byDept: Object.entries(dept).map(([name, v]) => ({ dept: name, count: v.count, sumMln: mln(v.sum) })).sort((a, b) => b.sumMln - a.sumMln),
+    totalDeals: rows.length, totalSumMln: mln(total), totalSum: total,
+    stages: order.map(b => ({ key: b.key, label: b.label, phase: b.phase, count: b.count, sumMln: mln(b.sum), sum: b.sum })),
+    byDept: Object.entries(dept).map(([name, v]) => ({ dept: name, count: v.count, sumMln: mln(v.sum), sum: v.sum })).sort((a, b) => b.sum - a.sum),
     deals,
   };
+}
+
+// Сумма сделки — правит КАМ в ЦУП, пишем в Битрикс (OPPORTUNITY, ручная сумма) + зеркало;
+// в ленту сделки — комментарий «было → стало», чтобы менеджер видел правку.
+async function setDealSum(dealId, amount, user) {
+  dealId = parseInt(dealId, 10);
+  const v = Number(String(amount == null ? '' : amount).replace(/\s/g, '').replace(',', '.'));
+  if (!Number.isFinite(v) || v < 0) throw new Error('Сумма — неотрицательное число');
+  const val = Math.round(v * 100) / 100;
+  const { rows } = await pool.query('SELECT opportunity, currency_id FROM ticketsmodule_stat_deals WHERE deal_id=$1', [dealId]);
+  const old = rows[0] ? Number(rows[0].opportunity) || 0 : null;
+  await dealUpdate(dealId, { OPPORTUNITY: val, IS_MANUAL_OPPORTUNITY: 'Y' });
+  await pool.query('UPDATE ticketsmodule_stat_deals SET opportunity=$1 WHERE deal_id=$2', [val, dealId]);
+  const f = x => Number(x).toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  try {
+    const COMMENT = require('./comment-author').authored(user, `Сумма сделки изменена в ЦУП: ${old != null ? f(old) + ' → ' : ''}${f(val)} ${(rows[0] && rows[0].currency_id) || 'KZT'}`);
+    await b24('crm.timeline.comment.add', { fields: { ENTITY_ID: dealId, ENTITY_TYPE: 'deal', COMMENT } });
+  } catch (_) {}
+  bust('kam:');
+  return { ok: true, sum: val, old };
 }
 
 // ── Аналитика КАМ (вкладка «Аналитика») — акцент на Key Account Management ────
@@ -720,15 +818,18 @@ async function getAnalytics(scope) {
   scope = scope || {};
   const { deals, assign, coGroup, units } = await loadModel();
   const unitsByCo = {}; units.forEach(u => (unitsByCo[String(u.company_id)] = unitsByCo[String(u.company_id)] || []).push(u));
-  const coKam = cid => { // эффективный КАМ компании (компания → группа → подразделение)
+  const _coK = {};
+  const coKams = cid => { // эффективные КАМы компании (компания → группа → подразделения)
+    if (_coK[cid]) return _coK[cid];
     const g = (coGroup[cid] || {}).name;
-    let e = effKam(assign, { groupKey: g, companyId: cid });
-    if (e.bid != null) return e.bid;
-    for (const u of (unitsByCo[cid] || [])) { const eu = effKam(assign, { groupKey: g, companyId: cid, unitId: u.id }); if (eu.bid != null) return eu.bid; }
-    return null;
+    const e = effKam(assign, { groupKey: g, companyId: cid });
+    let out = e.bids.slice();
+    if (!out.length) for (const u of (unitsByCo[cid] || [])) { const eu = effKam(assign, { groupKey: g, companyId: cid, unitId: u.id }); eu.bids.forEach(b => { if (!out.includes(b)) out.push(b); }); }
+    return (_coK[cid] = out);
   };
+  const coKam = cid => coKams(cid)[0] != null ? coKams(cid)[0] : null;
   let ds = deals;
-  if (!scope.full && scope.userBid) ds = deals.filter(d => coKam(String(d.company_id)) === scope.userBid);
+  if (!scope.full && scope.userBid) ds = deals.filter(d => coKams(String(d.company_id)).includes(Number(scope.userBid)));
 
   let preSum = 0, preCnt = 0, postSum = 0, postCnt = 0, failSum = 0, failCnt = 0, weighted = 0;
   const funnel = { P10: { c: 0, s: 0 }, P30: { c: 0, s: 0 }, P60: { c: 0, s: 0 }, P80: { c: 0, s: 0 } };
@@ -736,7 +837,7 @@ async function getAnalytics(scope) {
   const add = (o, k, s) => { (o[k] = o[k] || { c: 0, s: 0 }); o[k].c++; o[k].s += s; };
   ds.forEach(d => {
     const cid = String(d.company_id); const g = (coGroup[cid] || {}).name || 'Без группы';
-    const c = comp[cid] || (comp[cid] = { name: d.company_name || ('Компания #' + cid), group: g, kamBid: coKam(cid), pre: 0, preCnt: 0, weighted: 0, won: 0, wonCnt: 0, fail: 0, failCnt: 0 });
+    const c = comp[cid] || (comp[cid] = { name: d.company_name || ('Компания #' + cid), group: g, kamBid: coKam(cid), kamBids: coKams(cid), pre: 0, preCnt: 0, weighted: 0, won: 0, wonCnt: 0, fail: 0, failCnt: 0 });
     const opp = Number(d.opportunity) || 0; const ph = dealPhase(d);
     if (ph === 'pre') {
       preSum += opp; preCnt++; c.pre += opp; c.preCnt++;
@@ -751,9 +852,11 @@ async function getAnalytics(scope) {
 
   // Портфели КАМов (по эффективному КАМу компании)
   const kam = {};
-  comps.forEach(c => { const key = c.kamBid == null ? 'none' : String(c.kamBid);
-    const k = kam[key] || (kam[key] = { bid: c.kamBid, companies: 0, pre: 0, weighted: 0, wonCnt: 0, failCnt: 0 });
-    k.companies++; k.pre += c.pre; k.weighted += c.weighted; k.wonCnt += c.wonCnt; k.failCnt += c.failCnt;
+  // Компания с несколькими КАМами входит в портфель каждого из них.
+  comps.forEach(c => { const list = c.kamBids && c.kamBids.length ? c.kamBids : [null];
+    list.forEach(b => { const key = b == null ? 'none' : String(b);
+      const k = kam[key] || (kam[key] = { bid: b, companies: 0, pre: 0, weighted: 0, wonCnt: 0, failCnt: 0 });
+      k.companies++; k.pre += c.pre; k.weighted += c.weighted; k.wonCnt += c.wonCnt; k.failCnt += c.failCnt; });
   });
   const byKam = Object.values(kam).filter(k => k.bid != null)
     .map(k => ({ name: uname(k.bid), companies: k.companies, sumMln: mln(k.pre), weightedMln: mln(k.weighted), winRate: (k.wonCnt + k.failCnt) > 0 ? Math.round(k.wonCnt / (k.wonCnt + k.failCnt) * 100) : 0, sum: k.pre }))
@@ -765,13 +868,13 @@ async function getAnalytics(scope) {
   const unassignedPre = comps.filter(c => c.kamBid == null).reduce((a, c) => a + c.pre, 0);
   const coverage = { companies: comps.length, assigned: assignedCos.length, unassigned: comps.length - assignedCos.length, pct: comps.length ? Math.round(assignedCos.length / comps.length * 100) : 0, assignedMln: mln(assignedPre), unassignedMln: mln(unassignedPre) };
   const topUnassigned = comps.filter(c => c.kamBid == null && c.pre > 0).sort((a, b) => b.pre - a.pre).slice(0, 10)
-    .map(c => ({ name: c.name, group: c.group === 'Без группы' ? '' : c.group, sumMln: mln(c.pre), count: c.preCnt }));
+    .map(c => ({ name: c.name, group: c.group === 'Без группы' ? '' : c.group, sumMln: mln(c.pre), sum: c.pre, count: c.preCnt }));
 
   // Топ ключевых клиентов по пайплайну (Парето с накопленной долей)
   const sortedAcc = comps.filter(c => c.pre > 0).sort((a, b) => b.pre - a.pre);
   const totalAcc = sortedAcc.reduce((a, c) => a + c.pre, 0) || 1;
   let cum = 0;
-  const topAccounts = sortedAcc.slice(0, 15).map(c => { cum += c.pre; return { name: c.name, kam: c.kamBid != null ? uname(c.kamBid) : null, sumMln: mln(c.pre), count: c.preCnt, cumPct: Math.round(cum / totalAcc * 100) }; });
+  const topAccounts = sortedAcc.slice(0, 15).map(c => { cum += c.pre; return { name: c.name, kam: c.kamBid != null ? kamNames(c.kamBids) : null, sumMln: mln(c.pre), sum: c.pre, count: c.preCnt, cumPct: Math.round(cum / totalAcc * 100) }; });
 
   // По холдингам-группам
   const grp = {};
@@ -784,14 +887,14 @@ async function getAnalytics(scope) {
     scoped: !scope.full,
     kpi: {
       accounts: comps.length, groups: byGroup.length, coveragePct: coverage.pct, unassigned: coverage.unassigned,
-      pipelineMln: mln(preSum), weightedMln: mln(weighted), wonMln: mln(postSum),
+      pipelineMln: mln(preSum), weightedMln: mln(weighted), wonMln: mln(postSum), pipeline: preSum, weighted, won: postSum, avg: preCnt ? preSum / preCnt : 0,
       winRate: (postCnt + failCnt) > 0 ? Math.round(postCnt / (postCnt + failCnt) * 100) : 0, avgMln: mln(preCnt ? preSum / preCnt : 0),
     },
-    book: { preMln: mln(preSum), postMln: mln(postSum), failMln: mln(failSum) },
-    funnel: ['P10', 'P30', 'P60', 'P80'].map(k => ({ step: k, count: funnel[k].c, sumMln: mln(funnel[k].s), prob: STAGE_PROB[k] * 100 })),
+    book: { preMln: mln(preSum), postMln: mln(postSum), failMln: mln(failSum), pre: preSum, post: postSum, fail: failSum },
+    funnel: ['P10', 'P30', 'P60', 'P80'].map(k => ({ step: k, count: funnel[k].c, sumMln: mln(funnel[k].s), sum: funnel[k].s, prob: STAGE_PROB[k] * 100 })),
     byKam, coverage, topUnassigned, topAccounts, byGroup,
     byDept: toArr(byDept).slice(0, 12),
-    months, noDate: byMonth['—'] ? { count: byMonth['—'].c, sumMln: mln(byMonth['—'].s) } : { count: 0, sumMln: 0 },
+    months, noDate: byMonth['—'] ? { count: byMonth['—'].c, sumMln: mln(byMonth['—'].s), sum: byMonth['—'].s } : { count: 0, sumMln: 0 },
   };
 }
 
@@ -807,6 +910,7 @@ async function listGroups() {
 }
 
 module.exports = {
+  setDealSum, loadStageNames, dealPhase,
   getTree, getProjectTree, getNode, getKamPortfolio, listUnits, resolveGroupMap, uname,
   assignKam, createUnit, deleteUnit, moveCompanyGroup, setDealUnit, setDealProject, listProjectOptions, listUsers, listGroups, listDeals, nodeDeals,
   canManageCompany, dealCompanyId, createProject, companyGroupName,

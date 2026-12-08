@@ -1954,7 +1954,25 @@ async function pendingActionsFor(bid) {
       if (assignee && assignee === bid && !pl.fullyReceived) { items.push(pitem(r, 'receive', 'Ожидает приёмки')); }
     }
   }
-  return { count: items.length, items };
+  // Скрытые пользователем уведомления (крестик в колокольчике): ключ = закупка + вид
+  // действия. Если закупка перейдёт к другому действию — уведомление появится снова.
+  let hidden = new Set();
+  try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_notify_dismissed (bitrix_user_id VARCHAR(20) NOT NULL, item_key VARCHAR(120) NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (bitrix_user_id, item_key))`);
+    const { rows: d } = await pool.query('SELECT item_key FROM ticketsmodule_notify_dismissed WHERE bitrix_user_id=$1', [bid]);
+    hidden = new Set(d.map(x => x.item_key));
+  } catch (_) {}
+  const shown = items.filter(it => { it.key = 'proc:' + it.localId + ':' + it.kind; return !hidden.has(it.key); });
+  return { count: shown.length, items: shown };
+}
+async function dismissPending(bid, key) {
+  bid = String(bid || ''); key = String(key || '').slice(0, 120);
+  if (!bid || !/^proc:\d+:[a-z]+$/.test(key)) throw new Error('Неверное уведомление');
+  await pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_notify_dismissed (bitrix_user_id VARCHAR(20) NOT NULL, item_key VARCHAR(120) NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (bitrix_user_id, item_key))`);
+  await pool.query('INSERT INTO ticketsmodule_notify_dismissed (bitrix_user_id, item_key) VALUES ($1,$2) ON CONFLICT DO NOTHING', [bid, key]);
+  return { ok: true };
 }
 
 // ── Статус-доска (журнал) закупок — админ ───────────────────────────────────
@@ -2080,4 +2098,5 @@ async function backfillServiceParent() {
   return { ok, fail, total: rows.length };
 }
 
-module.exports = { bitrixItemsWithFiles, ENTITY, CATEGORY, TAG_PREFIX, F, DOCS, FLOW, SLOT_KEYS, SLOT_LABELS, getMeta, searchDeals, searchCompanies, resolveBin, listRequests, listByDeal, createRequest, updateRequest, deleteRequest, listDeletions, moveStage, getItemDetail, uploadDoc, addFile, addFilesBatch, filesFor, resolveDocFields, getFileBytes, removeFile, setFullyReceived, getDealShipment, closeDealShipment, reopenDealShipment, addShipFile, getShipFileBytes, removeShipFile, setApproval, requestApproval, setAccountant, setAmount, setPayComment, setPoaSetup, setWarrantySetup, currentStepKey, autoCreateFromService, scanServiceForAutoCreate, backfillServiceParent, pendingActionsFor, statusBoard, itemUrl, dealUrl, ownsRequest, resolveUserBid };
+module.exports = {
+  dismissPending, bitrixItemsWithFiles, ENTITY, CATEGORY, TAG_PREFIX, F, DOCS, FLOW, SLOT_KEYS, SLOT_LABELS, getMeta, searchDeals, searchCompanies, resolveBin, listRequests, listByDeal, createRequest, updateRequest, deleteRequest, listDeletions, moveStage, getItemDetail, uploadDoc, addFile, addFilesBatch, filesFor, resolveDocFields, getFileBytes, removeFile, setFullyReceived, getDealShipment, closeDealShipment, reopenDealShipment, addShipFile, getShipFileBytes, removeShipFile, setApproval, requestApproval, setAccountant, setAmount, setPayComment, setPoaSetup, setWarrantySetup, currentStepKey, autoCreateFromService, scanServiceForAutoCreate, backfillServiceParent, pendingActionsFor, statusBoard, itemUrl, dealUrl, ownsRequest, resolveUserBid };

@@ -128,7 +128,7 @@ const SEARCH = '<script src="/assets/search.js?v=1" defer></script>';
 const TOUR = '<script src="/assets/tour.js?v=1" defer></script>';
 // Мобильная нижняя навигация (app-shell). На всех страницах дизайн-системы,
 // кроме входа; видна только на узких экранах (≤640px).
-const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=14" defer></script>';
+const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=15" defer></script>';
 app.use((req, res, next) => {
   const orig = res.sendFile.bind(res);
   res.sendFile = (fp, opts, cb) => {
@@ -1093,6 +1093,8 @@ initDB().then(() => {
       require('./meet-lib').tick().catch(e => console.error('meet tick error:', e.message));
       // КАМ → статус проектов: ежедневный снимок исполнения (для графика динамики).
       require('./kam-status').tick().catch(e => console.error('kam status tick error:', e.message));
+      // Связи «договор (1036) ↔ сделки» для сопоставления с 1С по коду K-… — раз в сутки.
+      require('./contract-map').tick().catch(e => console.error('contract map tick error:', e.message));
     }, 5 * 60 * 1000);
 
     // Автосинхронизация Компаний из Bitrix — КАЖДЫЙ день в 03:00 UTC (08:00 Алматы).

@@ -137,9 +137,18 @@ async function collect(project) {
   } catch (_) {}
   const { rows: manual } = await pool.query('SELECT id, deal_id, amount, paid_on, note, created_by, created_at FROM ticketsmodule_kam_payments WHERE project_id=$1 ORDER BY paid_on DESC NULLS LAST, id DESC', [project.id]);
 
+  // Договоры (K-…): одна запись 1С на весь договор с несколькими сделками.
+  let contractOf = {}, onecC = {};
+  try {
+    const cm = require('./contract-map');
+    await cm.scanDeals(ids.slice(0, 150));
+    const byDeal = await cm.contractsOfDeals(ids);
+    Object.entries(byDeal).forEach(([d, cs]) => { contractOf[d] = cs[0]; });
+    onecC = await cm.onecByContracts([...new Set(Object.values(contractOf).map(c => c.id))]);
+  } catch (e) { console.warn('kam-status contracts:', e.message); }
   const comments = {};
   await mapLimit(deals, 3, async d => { comments[d.deal_id] = await lastComments(d.deal_id); });
-  return { deals, ordersByDeal, svcByDeal, pay1c, manual, comments };
+  return { deals, ordersByDeal, svcByDeal, pay1c, manual, comments, contractOf, onecC };
 }
 
 // ── Расчёт ────────────────────────────────────────────────────────────────────
@@ -181,6 +190,8 @@ async function compute(project) {
       row.progress = (1 - W_DOCS) * w + W_DOCS * (docs == null ? w : docs);
       if (best) row.logistics = { label: best.milestoneLabel, eta: best.transitEta || null, warehouseDate: best.warehouseDate || null, deadline: best.deadline || null,
         deadlineLeft: best.deadlineLeft, overdue: !!best.deadlineOverdue, soon: !!best.deadlineSoon, stuck: !!best.stuck, customs: best.customsExpected || null, po: best.po || null, purchUrl: best.purchUrl };
+      const ct = raw.contractOf[d.deal_id];
+      if (ct) row.contract = { id: ct.id, key: ct.key, title: ct.title, url: ct.url };
       const p1 = raw.pay1c[String(d.deal_id)];
       row.pay1c = p1 ? { paid: p1.contractSum != null ? Math.max(0, p1.contractSum - p1.debt) : null, debt: p1.debt, overdue: p1.overdue } : null;
     } else if (!lost) {
@@ -217,8 +228,15 @@ async function compute(project) {
   const paid1c = S(postD.filter(r => r.pay1c && r.pay1c.paid != null), r => r.pay1c.paid);
   const debt1c = S(postD.filter(r => r.pay1c), r => r.pay1c.debt);
   const manualSum = raw.manual.reduce((s, m) => s + Number(m.amount || 0), 0);
+  // Договоры с несколькими сделками: 1С ведёт один договор (код K-…) — оплаты/долг на весь договор.
+  const cmap = {};
+  postD.forEach(r => { if (!r.contract) return; const c = cmap[r.contract.id] || (cmap[r.contract.id] = { ...r.contract, dealIds: [], dealsSum: 0, onec: raw.onecC[r.contract.id] || null }); c.dealIds.push(r.id); c.dealsSum += r.sum; });
+  const contracts = Object.values(cmap).sort((a, b) => b.dealsSum - a.dealsSum);
+  const paidC = contracts.reduce((s, c) => s + (c.onec && c.onec.paid != null ? c.onec.paid : 0), 0);
+  const debtC = contracts.reduce((s, c) => s + (c.onec ? c.onec.debt : 0), 0);
+  const covered = new Set(contracts.filter(c => c.onec).flatMap(c => c.dealIds));
   const payments = {
-    paid1c, debt1c, manualSum, paid: paid1c + manualSum, noData: postD.filter(r => !r.pay1c).length,
+    contracts, paid1c: paid1c + paidC, debt1c: debt1c + debtC, manualSum, paid: paid1c + paidC + manualSum, noData: postD.filter(r => !r.pay1c && !covered.has(r.id)).length,
     manual: raw.manual.map(m => ({ id: m.id, dealId: m.deal_id, amount: Number(m.amount), paidOn: m.paid_on ? kzDay(new Date(m.paid_on)) : null, note: m.note || '', by: m.created_by || '' })),
   };
 
@@ -367,7 +385,7 @@ async function patchPayments(project) {
   const pm = data.payments;
   pm.manual = manual.map(m => ({ id: m.id, dealId: m.deal_id, amount: Number(m.amount), paidOn: m.paid_on ? kzDay(new Date(m.paid_on)) : null, note: m.note || '', by: m.created_by || '' }));
   pm.manualSum = pm.manual.reduce((a, m) => a + m.amount, 0);
-  pm.paid = pm.paid1c + pm.manualSum;
+  pm.paid = pm.paid1c + pm.manualSum;   // paid1c уже включает оплаты по договорам K-…
   await pool.query('UPDATE ticketsmodule_kam_status SET data=$2::jsonb WHERE project_id=$1', [project.id, JSON.stringify(data)]);
   return data;
 }
@@ -404,7 +422,7 @@ function exportXlsx(data) {
 
 // Текст для письма (как еженедельный статус).
 function mailText(data) {
-  const s = data.summary, m = v => (v / 1e6).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' млн ₸', p = v => v == null ? '—' : Math.round(v * 100) + '%';
+  const s = data.summary, m = v => Number(v || 0).toLocaleString('ru-RU', { minimumFractionDigits: Math.round(Math.abs(v || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 }).replace(/\u00a0/g, ' ') + ' ₸', p = v => v == null ? '—' : Math.round(v * 100) + '%';
   const L = [`Проект ${data.project.name} — статус на ${data.today.split('-').reverse().join('.')}`, ''];
   if (s.postSum) {
     L.push(`Прогресс исполнения: ${p(s.supply)} по поставке (${p(s.progress)} с учётом документов).`);
@@ -413,6 +431,7 @@ function mailText(data) {
     L.push(`Оплачено: ${m(data.payments.paid)}${data.payments.debt1c ? `, задолженность по 1С: ${m(data.payments.debt1c)}` : ''}.`);
   }
   if (s.preSum) L.push('', `До контракта: ${m(s.preSum)} в работе, взвешенный прогноз ${m(s.preWeighted)}.`);
+  (data.payments.contracts || []).forEach(c => { const o = c.onec; L.push(`Договор ${c.title || '#' + c.id} (код 1С ${c.key}): сделок ${c.dealIds.length} на ${m(c.dealsSum)}${o && o.contractSum != null ? `, в 1С ${m(o.contractSum)}${Math.abs(c.dealsSum - o.contractSum) < 0.5 ? ' — сходится' : ' — расхождение ' + m(Math.abs(c.dealsSum - o.contractSum))}` : ', в 1С код не найден'}.`); });
   if (data.ai && data.ai.summary) L.push('', data.ai.summary);
   if (data.ai && data.ai.risks && data.ai.risks.length) { L.push('', 'Риски:'); data.ai.risks.forEach(r => L.push('• ' + r.title + ' — ' + r.text)); }
   return L.join('\n');
