@@ -17,6 +17,20 @@ function contractKeyOf(v) {
   return m ? parseInt(m[1], 10) : null;
 }
 const keyFor = id => 'K-' + id;
+// Номер договора из названия элемента «Регистрация контрактов»: «№Inst-08122025-124 / »,
+// «ДС №2 … к Договору №Inst-08122025-124 …», «Приложение №1 к договору поставки №Inst-…».
+// На практике у каждой сделки бывает своя запись 1036 с одним и тем же номером договора
+// (BMT: 712, 714, 717–720, 723–725…), поэтому общий ключ договора — его НОМЕР.
+// «Inst-08122025-124», «Inst 2026-230», «№ Inst-2026-230» → INST-2026-230 (для сравнения).
+const NO_RE = /([A-Za-zА-Яа-я]{2,8})[\s-]*(\d{4,8})[\s-]+(\d{1,6})/;
+function contractNoParts(title) { const m = String(title || '').match(NO_RE); return m ? [m[1], m[2], m[3]] : null; }
+function contractNoOf(title) { const p = contractNoParts(title); return p ? (p[0].toUpperCase() + '-' + p[1] + '-' + p[2]) : null; }
+function contractNoShow(title) { const p = contractNoParts(title); return p ? (p[0] + '-' + p[1] + '-' + p[2]) : null; }
+// Ключ для 1С: номер договора (Inst-08122025-124) или K-<ID записи>, если номера нет.
+function normKey(v) {
+  const k = contractKeyOf(v); if (k) return 'K-' + k;
+  const n = contractNoOf(v); return n || null;
+}
 const contractUrl = id => `https://crm.prolabsupport.kz/crm/type/${CONTRACT_TYPE}/details/${id}/`;
 
 let _ready = null;
@@ -89,7 +103,8 @@ async function contractsOfDeals(dealIds) {
   if (!ids.length) return {};
   const { rows } = await pool.query('SELECT contract_id, deal_id, contract_title FROM ticketsmodule_contract_deals WHERE deal_id = ANY($1::int[])', [ids]);
   const by = {};
-  rows.forEach(r => { (by[r.deal_id] = by[r.deal_id] || []).push({ id: r.contract_id, key: keyFor(r.contract_id), title: r.contract_title || '', url: contractUrl(r.contract_id) }); });
+  rows.forEach(r => { const no = contractNoOf(r.contract_title);
+    (by[r.deal_id] = by[r.deal_id] || []).push({ id: r.contract_id, no, key: no || keyFor(r.contract_id), title: no ? '№' + contractNoShow(r.contract_title) : (r.contract_title || ''), recordTitle: r.contract_title || '', url: contractUrl(r.contract_id) }); });
   return by;
 }
 // Все сделки контракта (из сохранённых связей).
@@ -99,23 +114,27 @@ async function dealsOfContract(contractId) {
   return rows.map(r => r.deal_id);
 }
 
-// Сводка 1С по договорам с кодом K-… для набора контрактов: сумма договора, долг, оплачено.
-async function onecByContracts(contractIds) {
-  const want = new Set((contractIds || []).map(Number));
-  if (!want.size) return {};
+// Сводка 1С по договорам: в поле «ID сделки» договора 1С — номер договора
+// (Inst-08122025-124) или K-<ID записи 1036>. groups: [{ key, ids:[1036 id…] }].
+async function onecByContracts(groups) {
+  const byKey = {}, idToKey = {};
+  (groups || []).forEach(g => { byKey[g.key] = null; (g.ids || []).forEach(id => { idToKey[id] = g.key; }); });
+  if (!Object.keys(byKey).length) return {};
   let rows = [];
-  try { ({ rows } = await pool.query("SELECT bitrix_deal_id, contract, contractor, debt, contract_sum, overdue_days FROM ticketsmodule_onec_debt WHERE bitrix_deal_id ~* '^\\s*[KkКк]'")); } catch (_) { return {}; }
-  const by = {};
+  try { ({ rows } = await pool.query("SELECT bitrix_deal_id, contract, contractor, debt, contract_sum, overdue_days FROM ticketsmodule_onec_debt WHERE bitrix_deal_id IS NOT NULL AND bitrix_deal_id !~ '^\\s*\\d+\\s*$'")); } catch (_) { return {}; }
+  const out = {};
   for (const r of rows) {
-    const cid = contractKeyOf(r.bitrix_deal_id);
-    if (!cid || !want.has(cid)) continue;
-    const b = by[cid] || (by[cid] = { contractSum: null, debt: 0, overdue: 0, onecContract: r.contract || '', contractor: r.contractor || '' });
+    let key = null; const kid = contractKeyOf(r.bitrix_deal_id);
+    if (kid && idToKey[kid]) key = idToKey[kid];
+    else { const n = contractNoOf(r.bitrix_deal_id); if (n && n in byKey) key = n; }
+    if (!key) continue;
+    const b = out[key] || (out[key] = { contractSum: null, debt: 0, overdue: 0, onecContract: r.contract || '', contractor: r.contractor || '' });
     b.debt += Number(r.debt) || 0;
     if (r.contract_sum != null) b.contractSum = Math.max(b.contractSum || 0, Number(r.contract_sum) || 0);
     b.overdue = Math.max(b.overdue, Number(r.overdue_days) || 0);
   }
-  Object.values(by).forEach(b => { b.paid = b.contractSum != null ? Math.max(0, b.contractSum - b.debt) : null; });
-  return by;
+  Object.values(out).forEach(b => { b.paid = b.contractSum != null ? Math.max(0, b.contractSum - b.debt) : null; });
+  return out;
 }
 
-module.exports = { CONTRACT_TYPE, contractKeyOf, keyFor, contractUrl, ensure, scanDeals, tick, contractsOfDeals, dealsOfContract, onecByContracts };
+module.exports = { contractNoOf, normKey, CONTRACT_TYPE, contractKeyOf, keyFor, contractUrl, ensure, scanDeals, tick, contractsOfDeals, dealsOfContract, onecByContracts };

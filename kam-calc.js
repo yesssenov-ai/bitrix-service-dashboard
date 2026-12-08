@@ -418,12 +418,15 @@ async function nodeDeals(type, key, project) {
       const stale = postIds.filter(id => !fresh.has(id)).slice(0, 150);
       if (stale.length) await cm.scanDeals(stale);
       const byDeal = await cm.contractsOfDeals(list.map(d => d.deal_id));
-      list.forEach(d => { const c = (byDeal[d.deal_id] || [])[0]; if (c) { cOf[d.deal_id] = c; contracts[c.id] = contracts[c.id] || { ...c }; } });
-      const onec = await cm.onecByContracts(Object.keys(contracts));
-      Object.values(contracts).forEach(c => { c.onec = onec[c.id] || null; });
+      // Группа = номер договора (у разных сделок могут быть разные записи 1036 с одним номером).
+      list.forEach(d => { const c = (byDeal[d.deal_id] || [])[0]; if (!c) return; cOf[d.deal_id] = c;
+        const g = contracts[c.key] || (contracts[c.key] = { id: c.key, key: c.key, title: c.title, ids: [], url: c.url });
+        if (!g.ids.includes(c.id)) g.ids.push(c.id); });
+      const onec = await cm.onecByContracts(Object.values(contracts));
+      Object.values(contracts).forEach(c => { c.onec = onec[c.key] || null; });
     } catch (e) { console.warn('kam contracts:', e.message); }
   }
-  return { deals: list.map(d => { const c = cOf[d.deal_id]; return dealOut(d, c ? { contractId: c.id, contractKey: c.key, contractTitle: c.title } : null); }), contracts,
+  return { deals: list.map(d => { const c = cOf[d.deal_id]; return dealOut(d, c ? { contractId: c.key, contractKey: c.key, contractTitle: c.title, contractRecord: c.id } : null); }), contracts,
     project: meta ? { id: meta.id, name: meta.name, contractSum: meta.contractSum, currency: meta.currency } : null };
 }
 

@@ -144,7 +144,8 @@ async function collect(project) {
     await cm.scanDeals(ids.slice(0, 150));
     const byDeal = await cm.contractsOfDeals(ids);
     Object.entries(byDeal).forEach(([d, cs]) => { contractOf[d] = cs[0]; });
-    onecC = await cm.onecByContracts([...new Set(Object.values(contractOf).map(c => c.id))]);
+    const gs = {}; Object.values(contractOf).forEach(c => { const g = gs[c.key] || (gs[c.key] = { key: c.key, ids: [] }); if (!g.ids.includes(c.id)) g.ids.push(c.id); });
+    onecC = await cm.onecByContracts(Object.values(gs));
   } catch (e) { console.warn('kam-status contracts:', e.message); }
   const comments = {};
   await mapLimit(deals, 3, async d => { comments[d.deal_id] = await lastComments(d.deal_id); });
@@ -191,7 +192,7 @@ async function compute(project) {
       if (best) row.logistics = { label: best.milestoneLabel, eta: best.transitEta || null, warehouseDate: best.warehouseDate || null, deadline: best.deadline || null,
         deadlineLeft: best.deadlineLeft, overdue: !!best.deadlineOverdue, soon: !!best.deadlineSoon, stuck: !!best.stuck, customs: best.customsExpected || null, po: best.po || null, purchUrl: best.purchUrl };
       const ct = raw.contractOf[d.deal_id];
-      if (ct) row.contract = { id: ct.id, key: ct.key, title: ct.title, url: ct.url };
+      if (ct) row.contract = { id: ct.key, key: ct.key, title: ct.title, url: ct.url, record: ct.id };
       const p1 = raw.pay1c[String(d.deal_id)];
       row.pay1c = p1 ? { paid: p1.contractSum != null ? Math.max(0, p1.contractSum - p1.debt) : null, debt: p1.debt, overdue: p1.overdue } : null;
     } else if (!lost) {
@@ -230,7 +231,7 @@ async function compute(project) {
   const manualSum = raw.manual.reduce((s, m) => s + Number(m.amount || 0), 0);
   // Договоры с несколькими сделками: 1С ведёт один договор (код K-…) — оплаты/долг на весь договор.
   const cmap = {};
-  postD.forEach(r => { if (!r.contract) return; const c = cmap[r.contract.id] || (cmap[r.contract.id] = { ...r.contract, dealIds: [], dealsSum: 0, onec: raw.onecC[r.contract.id] || null }); c.dealIds.push(r.id); c.dealsSum += r.sum; });
+  postD.forEach(r => { if (!r.contract) return; const c = cmap[r.contract.id] || (cmap[r.contract.id] = { ...r.contract, dealIds: [], dealsSum: 0, onec: raw.onecC[r.contract.key] || null }); c.dealIds.push(r.id); c.dealsSum += r.sum; });
   const contracts = Object.values(cmap).sort((a, b) => b.dealsSum - a.dealsSum);
   const paidC = contracts.reduce((s, c) => s + (c.onec && c.onec.paid != null ? c.onec.paid : 0), 0);
   const debtC = contracts.reduce((s, c) => s + (c.onec ? c.onec.debt : 0), 0);

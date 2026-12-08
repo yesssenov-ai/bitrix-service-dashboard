@@ -185,26 +185,30 @@ a.pj-card{text-decoration:none}
 .dcdate{display:flex;flex-direction:column;gap:3px;flex:0 1 170px;min-width:140px}
 .dcdate>span{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--text-3)}
 .dcdate b{font-size:13px;font-weight:700;height:32px;display:flex;align-items:center}
-/* группы по отделам: ± сворачивание */
-.dgrp{border:1px solid var(--line);border-radius:10px;margin-bottom:7px;background:var(--surface)}
-.dgrp-h{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;user-select:none}
-.dgrp-h:hover{background:var(--surface-2);border-radius:10px}
-.pm-t{width:20px;height:20px;border:1px solid var(--line-2);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text-2);background:var(--surface)}
-.pm-t svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
-.dgrp-n{font-weight:700;font-size:13px;flex:1;min-width:0}
-.dgrp-c{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.dgrp-s{font-size:14.5px;font-weight:800;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:150px;text-align:right}
-.dgrp-b{padding:0 12px 4px;border-top:1px solid var(--line)}
+.dgrp{border:1px solid var(--line);border-radius:8px;margin-bottom:5px;background:var(--surface)}
+.dgrp-h{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;user-select:none;min-height:34px}
+.dgrp-h:hover{background:var(--surface-2);border-radius:8px}
+.pm-t{width:16px;height:16px;border:1px solid var(--line-2);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text-2);background:var(--surface)}
+.pm-t svg{width:9px;height:9px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
+.dgrp-n{font-weight:650;font-size:12.5px;flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dgrp-c{font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dgrp-s{font-size:13px;font-weight:750;letter-spacing:-.2px;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:120px;text-align:right}
+.dgrp-b{padding:6px 8px 2px;border-top:1px solid var(--line)}
+.dgrp .dgrp{margin-bottom:4px}
 .dgrp.closed .dgrp-b{display:none}
-.dgrp.ctr{border-color:var(--line-2);margin-bottom:10px}
-.dgrp.ctr>.dgrp-h .dgrp-n{font-size:13.5px;font-weight:800}
-.dgrp.ctr>.dgrp-b{padding-top:9px}
-.ctr-sub{display:block;font-size:11.5px;font-weight:500;color:var(--text-3);margin-top:2px}
-.ctr-key{font-weight:800;color:var(--text);border-bottom:1px dashed var(--line-2);cursor:copy}
-.ctr-1c.ok{color:#178a5b;font-weight:700}.ctr-1c.bad{color:#b03a2e;font-weight:700}.ctr-1c.none{color:var(--text-3)}
-.dgrp-all{display:flex;gap:8px;justify-content:flex-end;margin:-2px 0 8px}
-.dgrp-all button{border:0;background:none;color:var(--text-3);font:600 11.5px var(--f-ui);cursor:pointer;padding:2px 4px}
-.dgrp-all button:hover{color:var(--accent)}
+.gbar{display:flex;align-items:center;gap:8px;margin:0 0 8px;flex-wrap:wrap}
+.gbar .gl{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--text-3)}
+.gseg{display:inline-flex;border:1px solid var(--line);border-radius:7px;padding:2px;background:var(--surface-2)}
+.gseg button{border:0;background:none;padding:3px 10px;border-radius:5px;font:600 11.5px var(--f-ui);color:var(--text-3);cursor:pointer}
+.gseg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(16,22,36,.08)}
+.gsp{flex:1}
+.glink{border:0;background:none;color:var(--text-3);font:600 11.5px var(--f-ui);cursor:pointer;padding:2px 4px}
+.glink:hover{color:var(--accent)}
+.dgrp.ctr{border-color:var(--line-2)}
+.dgrp.ctr>.dgrp-h .dgrp-n{font-weight:750}
+.ctr-sub{font-size:11px;font-weight:500;color:var(--text-3)}
+.ctr-key{font-weight:700;color:var(--text);border-bottom:1px dashed var(--line-2);cursor:copy}
+.ctr-1c.ok{color:#178a5b;font-weight:650}.ctr-1c.bad{color:#b03a2e;font-weight:650}.ctr-1c.none{color:var(--text-3)}
 .recon{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:2px 16px 10px 44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;background:var(--surface)}
 .recon b{font-variant-numeric:tabular-nums}
 .recon.bad{border-color:#e7b4ae;background:#fdf2f0}.recon.bad .rd{color:#b03a2e;font-weight:800}
@@ -614,7 +618,11 @@ async function toggleProj(card,proj){
 }
 // Блок списка сделок: переключатель фаз (Все/Доконтрактные/Постконтрактные/Проваленные)
 // + поиск + строки. Используется и в проектах/компаниях, и во вкладке «Стадии».
+// Блок сделок: фильтр фаз + поиск + группировка (Отдел — по умолчанию / Менеджер / Договор).
+// Все группы сворачиваются ±; суммы и количество — по текущему фильтру.
+window._DB={}; let _dbSeq=0;
 function dealsBlock(deals,contracts){
+  const id='db'+(++_dbSeq); window._DB[id]={deals,contracts:contracts||{}};
   const cnt={all:deals.length,pre:0,post:0,failed:0};
   deals.forEach(x=>{ const p=x.phase||(x.post?'post':'pre'); if(cnt[p]!=null)cnt[p]++; });
   const bar=`<div class="dfilter">
@@ -623,31 +631,44 @@ function dealsBlock(deals,contracts){
     <button class="dfbtn post" type="button" data-ph="post" onclick="filterPhase(this)">Постконтрактные · ${cnt.post}</button>
     <button class="dfbtn fail" type="button" data-ph="failed" onclick="filterPhase(this)">Проваленные · ${cnt.failed}</button>
   </div>`;
-  // По отделам: группы свёрнуты, ± раскрывает сделки отдела; сумма/число — по текущему фильтру.
-  const deptGroups=list=>{ const by={}; list.forEach(x=>{ const k=x.dept||'Не указан'; (by[k]=by[k]||[]).push(x); });
-    return Object.entries(by).sort((a,b)=>b[1].reduce((s,x)=>s+(x.sum||0),0)-a[1].reduce((s,x)=>s+(x.sum||0),0))
-      .map(([k,ds])=>`<div class="dgrp closed" data-dept="${esc(k)}"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">${esc(k)}</span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${ds.map(dealRow).join('')}</div></div>`).join(''); };
-  // В проекте: сначала по договорам (каждый свёрнут ±), внутри — по отделам.
   const hasC=contracts&&deals.some(x=>x.contractId);
-  let gh;
-  if(hasC){
-    const byC={}; deals.forEach(x=>{ const k=x.contractId?String(x.contractId):'_none'; (byC[k]=byC[k]||[]).push(x); });
-    const order=Object.keys(byC).sort((a,b)=>a==='_none'?1:b==='_none'?-1:byC[b].reduce((s,x)=>s+(x.sum||0),0)-byC[a].reduce((s,x)=>s+(x.sum||0),0));
-    gh=order.map(k=>{ const ds=byC[k];
-      if(k==='_none') return `<div class="dgrp ctr closed"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">Без договора<small class="ctr-sub">до контракта, провал или договор не выбран</small></span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${deptGroups(ds)}</div></div>`;
-      const c=contracts[k]||{id:k,key:'K-'+k,title:ds[0].contractTitle||''};
-      const postSum=ds.filter(x=>x.phase==='post').reduce((s,x)=>s+(x.sum||0),0);
-      const o=c.onec; let onec='<span class="ctr-1c none">в 1С код не найден</span>';
-      if(o&&o.contractSum!=null){ const d=postSum-o.contractSum; const ok=Math.abs(d)<0.5;
-        onec=`<span class="ctr-1c ${ok?'ok':'bad'}">1С: ${money(o.contractSum)} ₸${ok?' · сходится':' · '+(d<0?'не хватает ':'лишние ')+money(Math.abs(d))+' ₸'}${o.paid!=null?' · оплачено '+money(o.paid)+' ₸':''}</span>`; }
-      return `<div class="dgrp ctr closed"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">Договор ${esc(c.title||('#'+c.id))}<small class="ctr-sub">код для 1С: <b class="ctr-key" title="Скопировать" onclick="event.stopPropagation();copyKey('${esc(c.key)}')">${esc(c.key)}</b> · ${onec}</small></span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${deptGroups(ds)}</div></div>`; }).join('');
-  } else gh=deptGroups(deals);
-  return bar+`<div class="dsearch"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Поиск сделки…" oninput="filterDeals(this)"></div>
-    <div class="dgrp-all"><button type="button" onclick="grpAll(this,true)">Развернуть все отделы</button><button type="button" onclick="grpAll(this,false)">Свернуть все</button></div><div class="drows">${gh}</div>`;
+  const modes=[['dept','Отдел'],['owner','Менеджер']].concat(hasC?[['contract','Договор']]:[]);
+  const gbar=`<div class="gbar"><span class="gl">Группировать</span><span class="gseg">${modes.map(([k,l],i)=>`<button type="button" class="${i?'':'on'}" onclick="regroup(this,'${k}')">${l}</button>`).join('')}</span>
+    <span class="gsp"></span><button type="button" class="glink" onclick="grpAll(this,true)">Развернуть все</button><button type="button" class="glink" onclick="grpAll(this,false)">Свернуть все</button></div>`;
+  return `<div class="dblock" data-db="${id}">${bar}<div class="dsearch"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input placeholder="Поиск сделки…" oninput="filterDeals(this)"></div>
+    ${gbar}<div class="drows">${groupHtml(deals,contracts||{},'dept')}</div></div>`;
 }
-function copyKey(k){ try{ navigator.clipboard.writeText(k); toast('Код '+k+' скопирован — его вписывают в поле «ID сделки» договора в 1С'); }catch(e){ prompt('Код для 1С:',k); } }
+function grpBox(title,sub,inner,cls){
+  return `<div class="dgrp closed ${cls||''}"><div class="dgrp-h" onclick="toggleGrp(this)"><span class="pm-t">${PM_SVG.p}</span><span class="dgrp-n">${title}${sub?`<span class="ctr-sub">${sub}</span>`:''}</span><span class="dgrp-c"></span><span class="dgrp-s"></span></div><div class="dgrp-b">${inner}</div></div>`;
+}
+function groupBy(list,keyFn){ const by={}; list.forEach(x=>{ const k=keyFn(x); (by[k]=by[k]||[]).push(x); });
+  return Object.entries(by).sort((a,b)=>b[1].reduce((s,x)=>s+(x.sum||0),0)-a[1].reduce((s,x)=>s+(x.sum||0),0)); }
+function groupHtml(deals,contracts,mode){
+  if(mode==='owner') return groupBy(deals,x=>x.owner||'Без ответственного').map(([k,ds])=>grpBox(esc(k),'',ds.map(dealRow).join(''))).join('');
+  const deptHtml=list=>groupBy(list,x=>x.dept||'Отдел не указан').map(([k,ds])=>grpBox(esc(k),'',ds.map(dealRow).join(''))).join('');
+  if(mode!=='contract') return deptHtml(deals);
+  // По договору: договор → отделы → сделки; «Без договора» внизу.
+  const ent=groupBy(deals,x=>x.contractId?String(x.contractId):'_none').sort((a,b)=>a[0]==='_none'?1:b[0]==='_none'?-1:0);
+  return ent.map(([k,ds])=>{
+    if(k==='_none') return grpBox('Без договора','до контракта, провал или договор не выбран',deptHtml(ds),'ctr');
+    const c=contracts[k]||{key:k,title:ds[0].contractTitle||k};
+    const postSum=ds.filter(x=>x.phase==='post').reduce((s,x)=>s+(x.sum||0),0);
+    const o=c.onec; let onec='<span class="ctr-1c none">в 1С не найден</span>';
+    if(o&&o.contractSum!=null){ const d=postSum-o.contractSum, ok=Math.abs(d)<0.5;
+      onec=`<span class="ctr-1c ${ok?'ok':'bad'}">1С ${money(o.contractSum)} ₸${ok?' · сходится':' · '+(d<0?'не хватает ':'лишние ')+money(Math.abs(d))+' ₸'}${o.paid!=null?' · оплачено '+money(o.paid)+' ₸':''}</span>`; }
+    const sub=`код для 1С <b class="ctr-key" title="Скопировать" onclick="event.stopPropagation();copyKey('${esc(c.key)}')">${esc(c.key)}</b>${(c.ids||[]).length>1?' · записей регистрации '+c.ids.length:''} · ${onec}`;
+    return grpBox('Договор '+esc(c.title||c.key),sub,deptHtml(ds),'ctr');
+  }).join('');
+}
+function regroup(btn,mode){
+  const blk=btn.closest('.dblock'), box=btn.closest('.pdeals')||blk; const db=window._DB[blk.dataset.db]; if(!db)return;
+  blk.querySelectorAll('.gseg button').forEach(b=>b.classList.toggle('on',b===btn));
+  blk.querySelector('.drows').innerHTML=groupHtml(db.deals,db.contracts,mode);
+  applyDealFilters(box);
+}
+function copyKey(k){ try{ navigator.clipboard.writeText(k); toast('Скопировано: '+k+' — вписать в поле «ID сделки» договора в 1С'); }catch(e){ prompt('Код для 1С:',k); } }
 function toggleGrp(h){ const g=h.closest('.dgrp'); const c=g.classList.toggle('closed'); h.querySelector('.pm-t').innerHTML=c?PM_SVG.p:PM_SVG.m; }
-function grpAll(btn,open){ const box=btn.closest('.pdeals')||btn.parentElement.parentElement; box.querySelectorAll('.dgrp').forEach(g=>{ if(g.style.display==='none')return; g.classList.toggle('closed',!open); g.querySelector('.pm-t').innerHTML=open?PM_SVG.m:PM_SVG.p; }); }
+function grpAll(btn,open){ const box=btn.closest('.dblock')||btn.closest('.pdeals')||btn.parentElement.parentElement; box.querySelectorAll('.dgrp').forEach(g=>{ if(g.style.display==='none')return; g.classList.toggle('closed',!open); g.querySelector('.pm-t').innerHTML=open?PM_SVG.m:PM_SVG.p; }); }
 function grpTotals(box){ box.querySelectorAll('.dgrp').forEach(g=>{ let n=0,sum=0; g.querySelectorAll('.drow').forEach(r=>{ if(r.style.display!=='none'){ n++; sum+=Number(r.dataset.sum)||0; } });
   g.style.display=n?'':'none'; g.querySelector('.dgrp-c').textContent=n+' сд.'; g.querySelector('.dgrp-s').innerHTML=moneyH(sum); }); }
 function applyDealFilters(box){ const q=(box._q||'').toLowerCase(); const ph=box._ph||'all';
