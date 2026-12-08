@@ -102,6 +102,11 @@ a{color:var(--info);text-decoration:none}
 .kpi{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
 .kpi .n{font-size:20px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.kpi .l{font-size:10.5px;color:var(--text-3);font-weight:600;margin-top:3px;text-transform:uppercase;letter-spacing:.04em}
 .kpi.hl .n{color:var(--accent)}
+/* сумма pipeline полностью — в одну строку: колонка шире, шрифт подстраивается */
+.head-card .kpis{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.9fr)}
+.kpi .n{white-space:nowrap}
+.kpi.hl .n{font-size:clamp(15px,1.45vw,20px)}
+.kpi.hl .n small{font-size:.65em!important}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:18px 0 10px}.sec-h h3{font-size:16px;font-weight:750}.sec-h .cnt{font-size:12px;color:var(--text-3)}
 .barleg{display:flex;gap:14px;font-size:11px;color:var(--text-3);margin-bottom:9px}.barleg i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:4px;vertical-align:-1px}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
@@ -246,7 +251,7 @@ a.pj-card{text-decoration:none}
 .seg{box-shadow:0 1px 2px rgba(0,0,0,.05) inset}
 .adm-grp-h{background:linear-gradient(180deg,color-mix(in srgb,var(--surface-2) 70%,var(--surface)),var(--surface-2))}
 .ttype{box-shadow:0 1px 0 0 color-mix(in srgb,#fff 6%,transparent) inset}
-@media(max-width:900px){.cols{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.pgrid{grid-template-columns:1fr}.ttl small,.allmod{display:none}.seg button{padding:6px 10px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.kpis,.head-card .kpis{grid-template-columns:repeat(2,1fr)}.head-card .kpi.hl{grid-column:1/-1}.pgrid{grid-template-columns:1fr}.ttl small,.allmod{display:none}.seg button{padding:6px 10px}
   #v-co.drill .nav{display:none} #v-co.drill .mob-back{display:inline-flex} #v-co:not(.drill) #detail{display:none} .tree{max-height:none}}
 /* У КАМ есть свой переключатель темы (#themeBtn справа) — прячем дублирующий
    инъектируемый из cup-theme.js, который наезжал на навигацию. */
@@ -403,6 +408,7 @@ a.pj-card{text-decoration:none}
   <div class="cols">
     <aside class="panel nav">
       <div class="search"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="treeSearch" placeholder="Поиск: группа, компания…"></div>
+      <div id="poolTop"></div>
       <div class="nav-h" style="display:flex;align-items:center;justify-content:space-between;gap:8px">Иерархия клиентов<button class="treecol" type="button" onclick="toggleTreeCollapse()">−</button></div>
       <div class="tree" id="tree"><div class="spin">Загрузка…</div></div>
     </aside>
@@ -539,22 +545,24 @@ function coRow(c,gkey){
 function renderTree(){
   const root=document.getElementById('tree'); const groups=(TREE&&TREE.groups)||[];
   const real=groups.filter(g=>g.name!=='Без группы'); const pool=groups.find(g=>g.name==='Без группы');
-  let h='';
+  // Сверху — поиск по пулу «для разбора», ниже — иерархия групп.
+  let h='', ph='';
+  if(pool){
+    ph=`<div class="poolbox" style="margin:10px 0 12px"><div class="ph"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Найти компанию в пуле для разбора</div>
+        <div class="search" style="margin-bottom:6px"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="poolSearch" placeholder="Название компании…"></div>
+        <div class="pool-res" id="poolRes"><div class="tmeta" style="padding:6px">Начните вводить — покажу совпадения.</div></div></div>`;
+    window._pool=pool;
+  }
   real.forEach(g=>{
     h+=`<div class="trow" data-sel="group:${encodeURIComponent(g.name)}">
       <span class="caret open" data-tog="g:${encodeURIComponent(g.name)}">▶</span>
       <span class="ttype g">Группа</span><span class="tname">${esc(g.name)}</span><span class="tmeta">${g.companiesCount} комп.</span>${g.kamName?avats(g.kamList,g.kamName):''}</div>
       <div class="kids" id="gk-${encodeURIComponent(g.name)}">${(g.companies||[]).map(c=>coRow(c,g.name)).join('')}</div>`;
   });
-  if(pool){
-    h+=`<div class="trow" style="margin-top:6px" data-sel="group:${encodeURIComponent('Без группы')}">
+  if(pool) h+=`<div class="trow" style="margin-top:6px" data-sel="group:${encodeURIComponent('Без группы')}">
       <span class="caret leaf"></span><span class="ttype" style="background:var(--surface-3);color:var(--text-3)">Пул</span>
-      <span class="tname">Без группы</span><span class="tmeta">${pool.companiesCount}</span></div>
-      <div class="poolbox"><div class="ph"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg> Найти компанию в пуле для разбора</div>
-        <div class="search" style="margin-bottom:6px"><svg class="sico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="poolSearch" placeholder="Название компании…"></div>
-        <div class="pool-res" id="poolRes"><div class="tmeta" style="padding:6px">Начните вводить — покажу совпадения.</div></div></div>`;
-    window._pool=pool;
-  }
+      <span class="tname">Без группы</span><span class="tmeta">${pool.companiesCount}</span></div>`;
+  const pt=document.getElementById('poolTop'); if(pt){ const prev=document.getElementById('poolSearch'); const q=prev?prev.value:''; pt.innerHTML=ph; const ni=document.getElementById('poolSearch'); if(ni&&q){ ni.value=q; } }
   root.innerHTML=h;
   root.querySelectorAll('[data-tog]').forEach(c=>c.addEventListener('click',e=>{e.stopPropagation();
     const k=c.dataset.tog; const id=k.startsWith('g:')?'gk-'+k.slice(2):'cok-'+k.slice(3);
@@ -562,7 +570,7 @@ function renderTree(){
   root.querySelectorAll('[data-sel]').forEach(r=>r.addEventListener('click',()=>{
     const [t,k]=r.dataset.sel.split(':'); selNode(t,decodeURIComponent(k),r)}));
   const ps=document.getElementById('poolSearch');
-  if(ps)ps.addEventListener('input',()=>poolFilter(ps.value));
+  if(ps){ ps.addEventListener('input',()=>poolFilter(ps.value)); if(ps.value)poolFilter(ps.value); }
   const ts=document.getElementById('treeSearch');
   if(ts)ts.addEventListener('input',()=>treeFilter(ts.value));
 }
