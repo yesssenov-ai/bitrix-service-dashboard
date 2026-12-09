@@ -200,7 +200,7 @@ router.put('/:id(\\d+)/status', requireAuth(['admin', 'superadmin']), express.js
     const prev = await pool.query('SELECT status, user_id, kind, text FROM ticketsmodule_feedback WHERE id=$1', [id]);
     const fb = prev.rows[0];
     await ensureFbSchema();
-    await pool.query(`UPDATE ticketsmodule_feedback SET status=$1, resolved_at=CASE WHEN $1='done' THEN COALESCE(resolved_at, NOW()) ELSE resolved_at END WHERE id=$2`, [st, id]);
+    await pool.query(`UPDATE ticketsmodule_feedback SET status=$1::varchar, resolved_at=CASE WHEN $1::varchar='done' THEN COALESCE(resolved_at, NOW()) ELSE resolved_at END WHERE id=$2`, [st, id]);
     if (st === 'done' && fb && fb.status !== 'done') {
       notifyAuthorResolved(fb).catch(() => {}); // best-effort, не блокирует ответ
     }

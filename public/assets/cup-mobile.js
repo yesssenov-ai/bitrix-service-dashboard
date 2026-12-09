@@ -19,7 +19,7 @@
     '#pls-toolbar{position:fixed;top:11px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;z-index:99999;opacity:0;pointer-events:none;transition:opacity .18s}' +
     // Док показываем, только когда страница дорисовалась и место выбрано — без «прыжков».
     '#pls-toolbar.pls-ready{opacity:1;pointer-events:auto}' +
-    '#pls-toolbar>*{position:static!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:30px!important;height:30px!important;min-width:0!important;margin:0!important;transform:none!important;box-shadow:none!important;border-radius:9px!important}' +
+    '#pls-toolbar>*{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:30px!important;height:30px!important;min-width:0!important;margin:0!important;transform:none!important;box-shadow:none!important;border-radius:9px!important}' +
     '#pls-toolbar>* svg{width:16px;height:16px}' +
     '.pls-tb-ic{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-2,#d6dbe4);background:var(--surface,#fff);color:var(--text-2,#384254);text-decoration:none;cursor:pointer}' +
     '.pls-tb-ic:hover{color:var(--accent,#C53B2F);border-color:var(--accent,#C53B2F)}' +
