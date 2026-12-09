@@ -350,4 +350,18 @@ router.delete('/status/:id/payments/:pid', VIEW, async (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── Дашборд проекта (паспорт · сроки · размещение · деньги) ────────────────────
+const kd = require('../kam-dashboard');
+router.get('/dashboard/:id', VIEW, async (req, res) => {
+  try { res.set('Cache-Control', 'no-store'); const p = await statusProject(req, res); if (!p) return; res.json(await kd.build(p)); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+router.post('/dashboard/:id/settings', VIEW, express.json({ limit: '256kb' }), async (req, res) => {
+  try {
+    const p = await statusProject(req, res); if (!p) return;
+    await kd.saveCfg(p, req.user, req.body || {});
+    res.json(await kd.build(await kp.get(req.params.id)));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 module.exports = { router };

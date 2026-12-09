@@ -853,7 +853,7 @@ async function renderProjView(force){
         <span class="pj-meta">${p.companiesCount} комп. · ${p.dealsCount} сд.</span>
         <span class="pj-sum">${moneyH(p.sum)}</span>
         ${m?`<button class="pj-card" type="button" onclick="event.stopPropagation();openProjCard('${esc(m.id)}')">Карточка</button>`:''}
-        ${m?`<a class="pj-card" href="/kam-status.html?id=${encodeURIComponent(m.id)}" onclick="event.stopPropagation()" title="Исполнение, вероятность, оплаты, риски и задачи по проекту">Статус</a>`:''}
+        ${m?`<a class="pj-card" href="/kam-status.html?id=${encodeURIComponent(m.id)}" onclick="event.stopPropagation()" title="Исполнение, вероятность, оплаты, риски и задачи по проекту">Статус</a><a class="pj-card" href="/kam-dashboard.html?id=${encodeURIComponent(m.id)}" onclick="event.stopPropagation()" title="Паспорт, сроки, размещение заказов, движение денег">Дашборд</a>`:''}
       </div>
       ${info?`<div class="pj-info">${info}</div>`:''}
       ${m?reconHtml(p,m):''}

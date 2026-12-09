@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЦУП — Дашборд проекта</title>
+<meta name="theme-color" content="#f6f7f9">
+<script>(function(){try{var m=localStorage.getItem('pls-theme');document.documentElement.setAttribute('data-theme',m==='dark'?'dark':'light');}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<link rel="stylesheet" href="/assets/cup-ui.css">
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:var(--f-ui);color:var(--text);font-size:13px;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.hdr{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.hdr::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--accent),transparent 60%)}
+.logo{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;letter-spacing:-.3px}
+.logo .mk{width:22px;height:22px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900}
+.allmod{font-size:12.5px;color:var(--text-3);border:1px solid var(--line-2);padding:6px 11px;border-radius:7px;white-space:nowrap}
+.allmod:hover{border-color:var(--accent);color:var(--accent)}
+.ttl{font-weight:800;font-size:15px;letter-spacing:-.2px;margin-left:4px}.ttl small{color:var(--text-3);font-weight:600;font-size:12px;margin-left:5px}
+.gi{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 20px 48px}
+.phd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.phd h1{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+.sub{font-size:12px;color:var(--text-3);margin-top:5px;display:flex;gap:14px;flex-wrap:wrap}
+.sub span{display:inline-flex;align-items:center;gap:5px}
+.sp{flex:1}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:600 12.5px var(--f-ui);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--line-2)}
+.btn.pri{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn.sm{height:26px;padding:0 9px;font-size:11.5px}
+.btn:disabled{opacity:.55;cursor:default}
+.note{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:12px;font-size:12.5px;color:var(--text-2);line-height:1.45}
+.note.warn{border-color:#ecd9a6;background:color-mix(in srgb,#d4a72c 8%,var(--surface))}
+.note .gi{margin-top:1px}
+.spin{width:14px;height:14px;border:2px solid var(--line-2);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;margin-bottom:16px}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ch .no{width:22px;height:22px;border-radius:6px;background:var(--surface-2);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.ch h3{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);margin:0}
+.ch .r{margin-left:auto;font-size:11.5px;color:var(--text-3)}
+.kp{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.4fr;gap:0}
+.kp>div{padding:14px 16px;border-right:1px solid var(--line);min-width:0}
+.kp>div:last-child{border-right:0}
+.l{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.v{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v small{font-size:12px;color:var(--text-3);font-weight:600;margin-left:3px}
+.v.t{font-size:19px;white-space:normal;line-height:1.3}
+.h{font-size:11.5px;color:var(--text-3);margin-top:4px;line-height:1.4}
+/* шкала «из 100%» с контрольными линиями */
+.gauge{position:relative;margin:14px 16px 6px;height:30px}
+.gauge .tr{position:absolute;left:0;right:0;top:8px;height:14px;border-radius:7px;background:var(--surface-2);overflow:hidden}
+.gauge .fl{position:absolute;left:0;top:0;bottom:0;background:#178a5b;border-radius:7px}
+.gauge .tk{position:absolute;top:4px;bottom:4px;width:1px;background:var(--line-2)}
+.gauge .ctl{position:absolute;top:0;bottom:0;width:2px;background:var(--text);border-radius:1px}
+.gauge .ctl b{position:absolute;top:-2px;left:6px;font-size:10.5px;font-weight:700;color:var(--text-2);white-space:nowrap}
+.gscale{display:flex;justify-content:space-between;margin:0 16px 14px;font-size:10.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.tot td{font-weight:800;background:var(--surface-2)}
+.num{text-align:right;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.p4{background:#e6f4ec;color:#146c47}.p3{background:#e7f0f9;color:#245f94}.p2{background:#faf1d9;color:#8a6510}.p1{background:#eef0f3;color:#5b6472}.pr{background:#fbe9e7;color:#a93226}
+.pb{position:relative;height:8px;border-radius:4px;background:var(--surface-2);min-width:120px}
+.pb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#3b82c4}
+.pb i.d{background:#178a5b}
+.pbw{display:flex;align-items:center;gap:8px}.pbw b{width:40px;text-align:right;font-size:12px}
+.mut{color:var(--text-3);font-size:12px}
+.nm{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.nm:hover{color:var(--accent)}
+.lnk{color:var(--accent);font-weight:600;cursor:pointer;font-size:12px}
+.chart{padding:12px 14px 4px}
+.chart svg{display:block;width:100%;height:auto}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-3);padding:4px 16px 12px}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.lg i.ln{height:2px;width:14px;border-radius:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.row2 .card{margin-bottom:0}
+.empty{padding:40px 20px;text-align:center;color:var(--text-3)}
+.empty h3{color:var(--text);margin:0 0 6px;font-size:15px}
+.hint{padding:16px;color:var(--text-3);font-size:12.5px;line-height:1.5}
+.left.bad{color:#c0392b;font-weight:700}.left.soon{color:#a5760b;font-weight:700}.left.ok{color:#178a5b;font-weight:600}
+select.cat{height:26px;border:1px solid var(--line);border-radius:6px;padding:0 6px;font:500 12px var(--f-ui);background:var(--surface);color:var(--text)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90;max-width:90vw}
+#toast.on{opacity:1}
+/* настройки */
+.ov{position:fixed;inset:0;background:rgba(15,20,30,.42);display:none;align-items:center;justify-content:center;z-index:80;padding:20px}
+.ov.on{display:flex}
+.dlg{background:var(--surface);border-radius:14px;width:100%;max-width:860px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg .dh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800}
+.dlg .db{overflow:auto;padding:6px 16px 10px}
+.dlg .df{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.x{border:0;background:none;color:var(--text-3);cursor:pointer;padding:2px 6px;font-size:14px}
+.x:hover{color:#c0392b}
+.fs{margin-top:14px}
+.fs h4{margin:0 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
+.fs p{margin:0 0 8px;font-size:11.5px;color:var(--text-3);line-height:1.45}
+.fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:10.5px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em}
+.dlg input,.dlg select{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 9px;font:500 12.5px var(--f-ui);background:var(--surface);color:var(--text);min-width:0;width:100%}
+.et td{padding:4px 4px;border:0}
+.et th{padding:4px;border:0}
+.addr{margin-top:6px}
+@media(max-width:1020px){.kp{grid-template-columns:1fr 1fr}.kp>div:nth-child(2){border-right:0}.kp>div:nth-child(-n+2){border-bottom:1px solid var(--line)}.row2{grid-template-columns:minmax(0,1fr)}.row2 .card{margin-bottom:16px}}
+@media(max-width:600px){
+  .wrap{padding:12px 10px 40px}
+  .hdr .ttl small{display:none}
+  .kp{grid-template-columns:1fr}.kp>div{border-right:0;border-bottom:1px solid var(--line)}
+  .v{font-size:19px}
+  .acts{width:100%}.acts .btn{flex:1;justify-content:center;padding:0 8px}
+  .fg{grid-template-columns:1fr 1fr}
+  .ov{padding:0;align-items:flex-end}.dlg{border-radius:16px 16px 0 0;max-height:94vh}
+  .et tr:first-child{display:none}
+  .et,.et tbody{display:block}
+  .et tr{display:grid;grid-template-columns:1fr 1fr 30px;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .et td{display:block;padding:0}
+  .et td:first-child{grid-column:1/3}
+  .et td:last-child{grid-column:3;grid-row:1;display:flex;align-items:center}
+  .et td:nth-last-child(2){grid-column:1/3}
+  .nm{max-width:200px}
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <a href="/" class="logo"><span class="mk">PLS</span>ProLabSupport</a>
+  <a href="/kam.html" class="allmod">← КАМ</a>
+  <span class="ttl">Дашборд проекта<small>паспорт · сроки · размещение · деньги</small></span>
+</header>
+<div class="wrap" id="root"><div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Загрузка…</div></div>
+<div class="ov" id="setOv"><div class="dlg"><div class="dh">Настройки дашборда<span class="sp"></span><button class="x" onclick="closeSet()" aria-label="Закрыть">✕</button></div>
+  <div class="db" id="setBody"></div>
+  <div class="df"><button class="btn" onclick="closeSet()">Отмена</button><button class="btn pri" id="setSave" onclick="saveSet()">Сохранить</button></div></div></div>
+<div id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="ref" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+<symbol id="bld" viewBox="0 0 24 24"><path d="M4 21V5l8-2v18M12 8h8v13M2 21h20"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+<symbol id="set" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="st" viewBox="0 0 24 24"><path d="M4 19h16M4 15l4-5 4 3 6-8"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+</defs></svg>
+<script>
+const ID=new URLSearchParams(location.search).get('id')||'';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const gi=(n,st)=>`<svg class="gi"${st?` style="${st}"`:''}><use href="#${n}"/></svg>`;
+const money=v=>{ if(v==null)return '—'; const n=Number(v||0); const fr=Math.round(Math.abs(n)*100)%100!==0; return n.toLocaleString('ru-RU',{minimumFractionDigits:fr?2:0,maximumFractionDigits:2}); };
+const mlnS=v=>v==null?'—':(Math.abs(v)>=1e6?(v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн':Math.round(v).toLocaleString('ru-RU'));
+const pct=v=>v==null?'—':(v*100).toLocaleString('ru-RU',{maximumFractionDigits:1})+'%';
+const dmy=s=>s?String(s).slice(0,10).split('-').reverse().join('.'):'';
+const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const monL=m=>{ if(!m)return '—'; const [y,mm]=m.split('-'); return MON[+mm-1]+' '+y; };
+const monS=m=>{ if(!m)return ''; const [y,mm]=m.split('-'); return MON[+mm-1].slice(0,3)+' '+y.slice(2); };
+let D=null,POLL=null;
+function toast(t,ms){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms||3000);}
+async function api(method,path,body){
+  try{const r=await fetch('/api/kam/dashboard/'+encodeURIComponent(ID)+path,{method,credentials:'include',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    const j=await r.json().catch(()=>({}));if(!r.ok)return{error:j.error||('Ошибка '+r.status)};return j;}catch(e){return{error:'Нет связи с сервером'};}
+}
+async function load(){
+  if(!ID){$('#root').innerHTML='<div class="card empty"><h3>Проект не выбран</h3>Откройте дашборд из статуса проекта в модуле КАМ.</div>';return;}
+  const r=await api('GET','');
+  if(r.error){$('#root').innerHTML=`<div class="card empty"><h3>Дашборд недоступен</h3>${esc(r.error)}</div>`;return;}
+  clearTimeout(POLL);
+  if(!r.passport){ $('#root').innerHTML=`<div class="card empty"><div class="spin" style="margin:0 auto 12px"></div><h3>Собираю данные проекта</h3>Сделки, закупки, оплаты — обычно до минуты. Страница обновится сама.</div>`; POLL=setTimeout(load,5000); return; }
+  D=r; render();
+  if(r.state==='computing') POLL=setTimeout(load,8000);
+}
+function leftCls(n){ return n==null?'':n<0?'bad':n<=14?'soon':'ok'; }
+function leftTxt(n){ return n==null?'—':n<0?'просрочено на '+(-n)+' дн.':n===0?'сегодня':'через '+n+' дн.'; }
+
+function render(){
+  const p=D.project,ps=D.passport,pl=D.placement,cs=D.cash;
+  let h=`<div class="phd"><div><h1>${esc(p.name)}</h1><div class="sub">${p.companyName?`<span>${gi('bld')}${esc(p.companyName)}</span>`:''}<span>${gi('cal')}Данные на ${dmy(D.today)}, ${new Date(D.computedAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>${D.cfgBy?`<span class="mut">настройки: ${esc(D.cfgBy)}</span>`:''}</div></div><span class="sp"></span>
+    <div class="acts"><a class="btn" href="/kam-status.html?id=${encodeURIComponent(ID)}">${gi('st')}Статус проекта</a><button class="btn" onclick="load()">${gi('ref')}Обновить</button><button class="btn pri" onclick="openSet()">${gi('set')}Настроить</button></div></div>`;
+  if(D.state==='computing') h+=`<div class="note"><span class="spin"></span>Данные пересчитываются — ниже последний расчёт, страница обновится сама.</div>`;
+  const warns=[];
+  if(!ps.onecFound) warns.push(`Поступления в 1С по договору <b>${esc(ps.contractKey||'—')}</b> не найдены. Проверьте номер договора в 1С (модуль «Авансы») или укажите номер в настройках. Оплаты можно добавить вручную в «Статусе проекта».`);
+  if(ps.contractSum==null) warns.push(`Сумма договора не задана — сейчас показана сумма сделок проекта (${money(ps.dealsSum)} ₸). Укажите сумму в настройках.`);
+  else if(Math.abs(ps.contractSum-ps.dealsSum)>1) warns.push(`Сумма договора ${money(ps.contractSum)} ₸ не совпадает с суммой сделок проекта ${money(ps.dealsSum)} ₸ (разница ${money(ps.contractSum-ps.dealsSum)} ₸) — не все позиции заведены сделками или привязаны к проекту.`);
+  if(ps.onecContractSum!=null&&ps.contractSum!=null&&Math.abs(ps.onecContractSum-ps.contractSum)>1) warns.push(`В 1С сумма договора ${money(ps.onecContractSum)} ₸, а по проекту ${money(ps.contractSum)} ₸ — сверить с бухгалтерией.`);
+  warns.forEach(w=>{ h+=`<div class="note warn">${gi('warn')}<div>${w}</div></div>`; });
+
+  // ── 1. Паспорт
+  const sch=(cs.schedule||[]); const curM=D.today.slice(0,7);
+  const planToDate=sch.filter(s=>s.month&&s.month<=curM).reduce((a,s)=>a+s.amount,0);
+  const ctlPct=ps.sum&&planToDate?Math.min(1,planToDate/ps.sum):null;
+  const fill=Math.min(1,Math.max(0,ps.receivedPct||0));
+  h+=`<div class="card"><div class="ch"><span class="no">1</span><h3>Паспорт проекта</h3>${ps.contractUrl?`<a class="r lnk" href="${esc(ps.contractUrl)}" target="_blank" rel="noopener">договор в Битрикс24 ${gi('ext','width:12px;height:12px;vertical-align:-2px')}</a>`:''}</div>
+    <div class="kp">
+      <div><div class="l">Договор</div><div class="v t">${esc(ps.contractNo||'—')}</div><div class="h" title="${esc(ps.contractTitle||'')}">${ps.contractDate?'от '+dmy(ps.contractDate):''}</div></div>
+      <div><div class="l">Сумма с НДС</div><div class="v">${money(ps.sum)}<small>₸</small></div><div class="h">источник: ${esc(ps.contractSumSource)}</div></div>
+      <div><div class="l">Без НДС (${ps.vat}%)</div><div class="v">${money(Math.round(ps.sumNoVat*100)/100)}<small>₸</small></div><div class="h">НДС ${money(Math.round((ps.sum-ps.sumNoVat)*100)/100)} ₸</div></div>
+      <div><div class="l">Поступило от заказчика</div><div class="v">${money(ps.received)}<small>₸</small></div><div class="h"><b style="color:var(--text)">${pct(ps.receivedPct)}</b> от суммы договора${ps.manualSum?` · вручную ${money(ps.manualSum)} ₸`:''}${ps.received1c!=null?` · 1С ${money(ps.received1c)} ₸`:''}</div></div>
+    </div>
+    <div class="gauge"><div class="tr"><div class="fl" style="width:${(fill*100).toFixed(2)}%"></div></div>
+      ${[0.25,0.5,0.75].map(t=>`<div class="tk" style="left:${t*100}%"></div>`).join('')}
+      ${ctlPct!=null?`<div class="ctl" style="left:calc(${(ctlPct*100).toFixed(2)}% - 1px)"><b>план на ${monS(curM)}: ${pct(ctlPct)}</b></div>`:''}
+    </div>
+    <div class="gscale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100% · ${mlnS(ps.sum)} ₸</span></div></div>`;
+
+  // ── 2. Сроки + 3. Размещение
+  const terms=D.terms||[];
+  let t2=`<div class="card"><div class="ch"><span class="no">2</span><h3>Договорные сроки</h3><span class="r">${D.advanceDate?'аванс получен '+dmy(D.advanceDate):'<span class="lnk" onclick="openSet()">укажите дату аванса</span>'}</span></div>`;
+  if(!terms.length) t2+=`<div class="hint">Сроки по договору не заданы. В настройках укажите дату поступления аванса и категории со сроками в календарных днях (например: основная поставка — 90, доп. оборудование — 120, услуги — 90). Даты посчитаются сами.</div>`;
+  else t2+=`<div class="tw"><table><tr><th>Категория</th><th class="num">Дней по договору</th><th>Дата</th><th>Осталось</th><th>Примечание</th></tr>${terms.map(t=>`<tr><td><b>${esc(t.cat)}</b></td><td class="num">${t.days!=null?t.days+' календ.':'—'}</td><td>${t.date?dmy(t.date):'<span class="mut">нет даты аванса</span>'}</td><td><span class="left ${leftCls(t.left)}">${leftTxt(t.left)}</span></td><td class="mut">${esc(t.note)}</td></tr>`).join('')}</table></div>`;
+  t2+='</div>';
+
+  const T=pl.total;
+  let t3=`<div class="card"><div class="ch"><span class="no">3</span><h3>Статус размещения заказов</h3><span class="r">размещено <b style="color:var(--text)">${pct(T.pct)}</b> позиций · ${pct(T.sumPct)} по сумме</span></div>
+    <div class="tw"><table><tr><th>Категория</th><th class="num">Позиций</th><th class="num">Заказано</th><th class="num">На складе / передано</th><th class="num">Стоимость, ₸</th><th>Размещено</th></tr>
+    ${pl.rows.map(r=>{ const a=r.positions?r.ordered/r.positions:0, d=r.positions?r.delivered/r.positions:0; return `<tr><td><b>${esc(r.cat)}</b><div class="mut">${r.deals} сд.</div></td><td class="num">${r.positions}</td><td class="num">${r.ordered}</td><td class="num">${r.delivered}</td><td class="num">${money(r.sum)}</td><td><div class="pbw"><div class="pb" style="flex:1"><i style="width:${(a*100).toFixed(1)}%"></i><i class="d" style="width:${(d*100).toFixed(1)}%"></i></div><b>${pct(a)}</b></div></td></tr>`; }).join('')}
+    <tr class="tot"><td>Итого</td><td class="num">${T.positions}</td><td class="num">${T.ordered}</td><td class="num">${T.delivered}</td><td class="num">${money(T.sum)}</td><td><div class="pbw"><div class="pb" style="flex:1"><i style="width:${((T.pct||0)*100).toFixed(1)}%"></i><i class="d" style="width:${(T.positions?T.delivered/T.positions*100:0).toFixed(1)}%"></i></div><b>${pct(T.pct)}</b></div></td></tr></table></div>
+    <div class="lg"><span><i style="background:#3b82c4"></i>заказ размещён</span><span><i style="background:#178a5b"></i>на складе / передано</span><span class="lnk" onclick="toggleDeals()">${window._showDeals?'скрыть сделки':'сделки и категории'}</span></div>
+    ${window._showDeals?dealsTable():''}</div>`;
+  h+=`<div class="row2">${t3}${t2}</div>`;
+
+  // ── 4. Движение денег
+  h+=`<div class="card" style="margin-top:16px"><div class="ch"><span class="no">4</span><h3>Движение денежных средств</h3><span class="r">${cs.schedule.length?`график оплат ${money(cs.scheduleTotal)} ₸${ps.sum&&Math.abs(cs.scheduleTotal-ps.sum)>1?` · <span style="color:#a5760b">не равен сумме договора</span>`:''}`:''}</span></div>`;
+  if(!cs.months.length) h+=`<div class="hint">График оплат и план расходов не заданы. В настройках внесите оплаты по договору (сумма, месяц, условие) и потребность в финансировании по месяцам — здесь появится приход/расход и остаток. Факт поступлений подтягивается из 1С.</div>`;
+  else{
+    h+=`<div class="chart">${cashChart(cs.months)}</div><div class="lg"><span><i style="background:#b9d4ec"></i>приход · план</span><span><i style="background:#178a5b"></i>приход · факт</span><span><i style="background:#e8a39b"></i>расход · план</span><span><i class="ln" style="background:var(--text)"></i>остаток нарастающим</span></div>
+    <div class="tw"><table><tr><th></th>${cs.months.map(m=>`<th class="num">${monL(m.month)}</th>`).join('')}<th class="num">Итого</th></tr>
+      ${row('Приход · план',cs.months.map(m=>m.inPlan))}${row('Приход · факт',cs.months.map(m=>m.inFact),'#146c47')}${row('Расход · план',cs.months.map(m=>m.outPlan),'#a93226')}
+      <tr class="tot"><td>Остаток (нарастающим)</td>${cs.months.map(m=>`<td class="num" style="${m.cum<0?'color:#c0392b':''}">${money(Math.round(m.cum))}</td>`).join('')}<td></td></tr></table></div>`;
+    if(cs.schedule.length) h+=`<div class="tw" style="border-top:1px solid var(--line)"><table><tr><th>Платёж заказчика</th><th>Месяц</th><th>Условие</th><th class="num">Сумма, ₸</th><th class="num">Поступило, ₸</th><th>Статус</th></tr>
+      ${cs.schedule.map(s=>`<tr><td><b>${esc(s.label)}</b></td><td>${monL(s.month)}</td><td class="mut">${esc(s.cond)}</td><td class="num">${money(s.amount)}</td><td class="num">${money(Math.round(s.paid))}</td><td>${s.status==='paid'?'<span class="pill p4">оплачено</span>':s.status==='part'?'<span class="pill p2">частично</span>':'<span class="pill p1">ожидается</span>'}</td></tr>`).join('')}</table></div>`;
+    if(cs.unscheduled>1) h+=`<div class="note" style="margin:10px 16px 14px">Поступило на ${money(Math.round(cs.unscheduled))} ₸ больше, чем расписано в графике оплат.</div>`;
+  }
+  h+='</div>';
+  $('#root').innerHTML=h;
+}
+function row(lbl,vals,col){ const t=vals.reduce((a,v)=>a+v,0); return `<tr><td><b>${lbl}</b></td>${vals.map(v=>`<td class="num" style="${col&&v?'color:'+col:''}">${v?money(Math.round(v)):'<span class="mut">—</span>'}</td>`).join('')}<td class="num"><b>${money(Math.round(t))}</b></td></tr>`; }
+function cashChart(ms){
+  const W=innerWidth<600?Math.max(360,ms.length*95):Math.max(1000,ms.length*150),H=230,pl=64,pr=14,pt=14,pb=28,ih=H-pt-pb,iw=W-pl-pr;
+  const vals=ms.flatMap(m=>[m.inPlan,m.inFact,m.outPlan,m.cum]);
+  const max=Math.max(1,...vals),min=Math.min(0,...vals);
+  const y=v=>pt+ih*(max-v)/(max-min), y0=y(0), gw=iw/ms.length, bw=Math.min(26,gw/4.2);
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet">`;
+  const step=niceStep((max-min)/4);
+  for(let v=Math.ceil(min/step)*step; v<=max+1; v+=step){ s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="10.5" fill="var(--text-3)">${mlnS(v)}</text>`; }
+  ms.forEach((m,i)=>{ const cx=pl+gw*i+gw/2;
+    [[m.inPlan,'#b9d4ec',-1.5],[m.inFact,'#178a5b',-0.5],[m.outPlan,'#e8a39b',0.5]].forEach(([v,c,o])=>{ if(!v)return; const x=cx+o*bw-bw/2+ (o>0?2:o<-1?-2:0); s+=`<rect x="${x}" y="${Math.min(y(v),y0)}" width="${bw}" height="${Math.max(1,Math.abs(y0-y(v)))}" rx="2" fill="${c}"><title>${monL(m.month)}: ${money(Math.round(v))} ₸</title></rect>`; });
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--text-2)">${monS(m.month)}</text>`; });
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y0}" y2="${y0}" stroke="var(--line-2)" stroke-width="1"/>`;
+  const pts=ms.map((m,i)=>`${pl+gw*i+gw/2},${y(m.cum)}`).join(' ');
+  s+=`<polyline points="${pts}" fill="none" stroke="var(--text)" stroke-width="2"/>`+ms.map((m,i)=>`<circle cx="${pl+gw*i+gw/2}" cy="${y(m.cum)}" r="3.5" fill="var(--surface)" stroke="var(--text)" stroke-width="2"><title>Остаток: ${money(Math.round(m.cum))} ₸</title></circle>`).join('');
+  return s+'</svg>';
+}
+function niceStep(r){ const p=Math.pow(10,Math.floor(Math.log10(Math.max(r,1)))); const n=r/p; return (n<=1?1:n<=2?2:n<=5?5:10)*p; }
+function dealsTable(){
+  const ds=D.placement.deals.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||b.sum-a.sum);
+  return `<div class="tw" style="border-top:1px solid var(--line)"><table><tr><th>Сделка</th><th>Категория</th><th class="num">Позиций</th><th>Статус</th><th class="num">Сумма, ₸</th></tr>
+    ${ds.map(d=>`<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(d.title)}</a><div class="mut">${esc(d.resp||'')}</div></td>
+      <td><select class="cat" onchange="setCat(${d.id},this.value)">${D.cats.map(c=>`<option ${c===d.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>${d.catAuto?'<div class="mut" style="font-size:10.5px">авто</div>':''}</td>
+      <td class="num">${d.positions}${d.positionsReal?'':'<div class="mut" style="font-size:10.5px">нет товаров</div>'}</td>
+      <td>${d.phase==='pre'?'<span class="pill pr">до контракта</span>':d.supply>=0.9?`<span class="pill p4">${esc(d.supplyLabel)}</span>`:d.supply>=0.5?`<span class="pill p3">${esc(d.supplyLabel)}</span>`:`<span class="pill p1">${esc(d.supplyLabel||'Не размещён')}</span>`}</td>
+      <td class="num">${money(d.sum)}</td></tr>`).join('')}</table></div>
+    <div class="hint" style="padding-top:8px">Позиции — строки товаров сделки в Битрикс24. «До контракта» — сделка ещё не на стадии исполнения: её нужно перевести в «Contract, размещение», чтобы она считалась в размещении.</div>`;
+}
+function toggleDeals(){ window._showDeals=!window._showDeals; render(); }
+async function setCat(id,cat){ const dc={...(D.cfg.dealCat||{})}; dc[id]=cat; const r=await api('POST','/settings',{dealCat:dc}); if(r.error)return toast(r.error); D=r; render(); toast('Категория сохранена'); }
+
+// ── Настройки
+let ED=null;
+function openSet(){
+  const c=D.cfg||{};
+  ED={ contractNo:c.contractNo||'', contractSum:c.contractSum!=null?c.contractSum:(D.passport.contractSum!=null?D.passport.contractSum:''), vat:c.vat!=null?c.vat:16, advanceDate:c.advanceDate||'',
+    terms:(c.terms||[]).map(x=>({...x})), schedule:(c.schedule||[]).map(x=>({...x})), outflow:(c.outflow||[]).map(x=>({...x})) };
+  if(!ED.terms.length) ED.terms=[{cat:'Основная поставка',days:90,note:''},{cat:'Доп. оборудование',days:120,note:''},{cat:'Услуги',days:90,note:''}];
+  drawSet(); $('#setOv').classList.add('on');
+}
+function closeSet(){ $('#setOv').classList.remove('on'); }
+function drawSet(){
+  const inp=(path,v,type,ph)=>`<input ${type?`type="${type}"`:''} value="${esc(v==null?'':v)}" placeholder="${esc(ph||'')}" oninput="setv('${path}',this.value)">`;
+  const del=(arr,i)=>`<button class="x" onclick="delRow('${arr}',${i})" aria-label="Удалить">✕</button>`;
+  $('#setBody').innerHTML=`
+  <div class="fs"><h4>Договор</h4><p>Номер — как в 1С (для поступлений). Пусто — берётся основной договор из сделок проекта (${esc(D.passport.contractKey||'не найден')}).</p>
+    <div class="fg"><label>Номер договора${inp('contractNo',ED.contractNo,'','Inst-2026-222')}</label><label>Сумма с НДС, ₸${inp('contractSum',ED.contractSum,'','386 773 189')}</label><label>НДС, %${inp('vat',ED.vat,'number')}</label><label>Дата аванса${inp('advanceDate',ED.advanceDate,'date')}</label></div></div>
+  <div class="fs"><h4>Договорные сроки</h4><p>Срок в календарных днях от даты аванса — дата посчитается сама. Можно указать дату вручную.</p>
+    <table class="et"><tr><th>Категория</th><th style="width:110px">Дней</th><th style="width:150px">или дата</th><th>Примечание</th><th></th></tr>
+    ${ED.terms.map((t,i)=>`<tr><td>${inp('terms.'+i+'.cat',t.cat)}</td><td>${inp('terms.'+i+'.days',t.days,'number')}</td><td>${inp('terms.'+i+'.date',t.date,'date')}</td><td>${inp('terms.'+i+'.note',t.note,'','напр. Epsilon 4')}</td><td>${del('terms',i)}</td></tr>`).join('')}</table>
+    <button class="btn sm addr" onclick="addRow('terms')">+ срок</button></div>
+  <div class="fs"><h4>График оплат заказчика (приход)</h4><p>Платежи по договору. Факт поступлений из 1С распределяется по ним по порядку.</p>
+    <table class="et"><tr><th style="width:120px">Платёж</th><th style="width:160px">Сумма, ₸</th><th style="width:150px">Месяц</th><th>Условие</th><th></th></tr>
+    ${ED.schedule.map((s,i)=>`<tr><td>${inp('schedule.'+i+'.label',s.label,'','Оплата '+(i+1))}</td><td>${inp('schedule.'+i+'.amount',s.amount)}</td><td>${inp('schedule.'+i+'.month',s.month,'month')}</td><td>${inp('schedule.'+i+'.cond',s.cond,'','напр. к отгрузке с завода')}</td><td>${del('schedule',i)}</td></tr>`).join('')}</table>
+    <button class="btn sm addr" onclick="addRow('schedule')">+ платёж</button></div>
+  <div class="fs"><h4>Потребность в финансировании (расход)</h4><p>Оплаты поставщикам по месяцам: авансы за размещение, доплаты к отгрузке и т. п.</p>
+    <table class="et"><tr><th style="width:150px">Месяц</th><th style="width:160px">Сумма, ₸</th><th>Комментарий</th><th></th></tr>
+    ${ED.outflow.map((s,i)=>`<tr><td>${inp('outflow.'+i+'.month',s.month,'month')}</td><td>${inp('outflow.'+i+'.amount',s.amount)}</td><td>${inp('outflow.'+i+'.note',s.note,'','напр. аванс Agilent, Malvern')}</td><td>${del('outflow',i)}</td></tr>`).join('')}</table>
+    <button class="btn sm addr" onclick="addRow('outflow')">+ расход</button></div>`;
+}
+function setv(path,v){ const k=path.split('.'); if(k.length===1)ED[k[0]]=v; else ED[k[0]][+k[1]][k[2]]=v; }
+function addRow(a){ ED[a].push(a==='terms'?{cat:'',days:'',note:''}:a==='schedule'?{label:'',amount:'',month:'',cond:''}:{month:'',amount:'',note:''}); drawSet(); }
+function delRow(a,i){ ED[a].splice(i,1); drawSet(); }
+async function saveSet(){
+  const b=$('#setSave'); b.disabled=true; b.textContent='Сохраняю…';
+  const r=await api('POST','/settings',ED);
+  b.disabled=false; b.textContent='Сохранить';
+  if(r.error) return toast(r.error,4000);
+  D=r; closeSet(); render(); toast('Настройки сохранены');
+}
+load();
+</script>
+</body>
+</html>

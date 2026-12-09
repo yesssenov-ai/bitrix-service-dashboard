@@ -137,4 +137,4 @@ async function onecByContracts(groups) {
   return out;
 }
 
-module.exports = { contractNoOf, normKey, CONTRACT_TYPE, contractKeyOf, keyFor, contractUrl, ensure, scanDeals, tick, contractsOfDeals, dealsOfContract, onecByContracts };
+module.exports = { contractNoOf, contractNoShow, normKey, CONTRACT_TYPE, contractKeyOf, keyFor, contractUrl, ensure, scanDeals, tick, contractsOfDeals, dealsOfContract, onecByContracts };

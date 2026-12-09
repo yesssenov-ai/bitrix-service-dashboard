@@ -215,6 +215,7 @@ app.get('/plansales.html', requireModule('SALE'), (_, res) => res.sendFile(path.
 app.get('/nct.html', requireModule('NKT'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'nct.html')));
 app.get('/meet.html', requirePageAuth(), (_, res) => res.sendFile(path.join(__dirname, 'public', 'meet.html')));
 app.get('/kam.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam.html')));
+app.get('/kam-dashboard.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam-dashboard.html')));
 app.get('/kam-status.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam-status.html')));
 app.get('/projects.html', requireModule('PROJ'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'projects.html')));
 app.get('/logistics.html', requireModule('LOG'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics.html')));
