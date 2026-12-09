@@ -102,6 +102,7 @@ h1{font-family:var(--font-display);font-size:22px;font-weight:600;}
 .ms-panel .ms-opt input:checked::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #0d1013;border-width:0 2px 2px 0;transform:rotate(43deg);}
 .ms-panel .ms-opt .ms-txt{flex:1;min-width:0;}
 .ms-panel .ms-opt:has(input:checked){color:var(--text);}
+.ms-panel .ms-hint{padding:7px 12px 3px;font-size:11px;color:var(--text-dim);opacity:.75;border-top:1px solid var(--line-2);margin-top:4px;}
 .ms-panel .ms-all{border-bottom:1px solid var(--line);border-radius:0;margin:2px 2px 5px;padding-bottom:9px;color:var(--text-faint);font-weight:600;}
 .ms-panel .ms-empty{padding:10px;color:var(--text-faint);font-size:12px;text-align:center;text-transform:none;letter-spacing:normal;}
 
@@ -418,6 +419,7 @@ function can(cap){ return !!(window.ACCESS && (window.ACCESS.isAdmin || (window.
 function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms);};}
 
 // Компактный мультивыбор с чекбоксами (используется для всех списочных фильтров).
+const TOUCH=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function makeMS(id,{allLabel='Все',searchable=false}={}){
   const root=document.getElementById(id); if(!root) return null;
   root.classList.add('ms');
@@ -438,11 +440,24 @@ function makeMS(id,{allLabel='Все',searchable=false}={}){
     const vis=items.filter(i=>!q||String(i.name).toLowerCase().includes(q));
     let html=`<label class="ms-opt ms-all"><input type="checkbox" data-all="1" ${selected.size===0?'checked':''}><span class="ms-txt">${esc(allLabel)}</span></label>`;
     html+=vis.length?vis.map(i=>`<label class="ms-opt"><input type="checkbox" value="${esc(String(i.id))}" ${selected.has(String(i.id))?'checked':''}><span class="ms-txt">${esc(i.name)}</span></label>`).join(''):'<div class="ms-empty">Нет вариантов</div>';
+    if(!TOUCH) html+='<div class="ms-hint">Ctrl/⌘ + клик — выбрать несколько</div>';
     listEl.innerHTML=html;
+    // Обычный клик — выбирается ОДИН пункт (прежние снимаются), панель закрывается.
+    // Ctrl/⌘/Shift + клик — добавить/убрать пункт к выбранным (как везде).
+    // На телефоне (нет Ctrl) — как раньше: каждый тап отмечает/снимает пункт.
+    let multi=false;
+    listEl.querySelectorAll('.ms-opt').forEach(l=>l.addEventListener('click',e=>{ multi=TOUCH||e.ctrlKey||e.metaKey||e.shiftKey; },true));
     listEl.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{
-      if(inp.dataset.all){ selected.clear(); }
-      else { if(inp.checked) selected.add(inp.value); else selected.delete(inp.value); }
+      let close=false;
+      if(inp.dataset.all){ selected.clear(); close=!multi; }
+      else if(multi){ if(inp.checked) selected.add(inp.value); else selected.delete(inp.value); }
+      else {
+        const only=selected.size===1&&selected.has(inp.value);
+        selected=only?new Set():new Set([inp.value]); close=true;
+      }
+      multi=false;
       renderLabel(); renderList(); onChangeFn();
+      if(close){ panel.classList.remove('open'); root.classList.remove('ms-open'); }
     });
   }
   btn.onclick=e=>{ e.stopPropagation(); if(disabled) return;
