@@ -77,6 +77,8 @@ select:focus,input:focus{border-color:var(--brand)}
 .xerr{padding:7px 14px;font-size:12px;color:var(--bad);border-bottom:1px solid var(--border);background:var(--bad-l)}
 .trow .sub{color:var(--text-4);font-size:11px;margin-left:6px}
 .dl{color:var(--brand);text-decoration:none;font-size:11px;margin-left:4px}
+/* Телефон: таблицы 1С/Excel листаются вбок внутри панели (заголовок панели стоит на месте) */
+@media(max-width:640px){.pane{overflow-x:auto}.p4>*{min-width:560px}.p3>*{min-width:520px}.p4>.pane-h,.p3>.pane-h{min-width:0;position:sticky;left:0}.reconbar{flex-wrap:wrap}}
 </style>
 </head>
 <body>

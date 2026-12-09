@@ -76,6 +76,25 @@ const PIPELINES = {
   3: { name:'Сервис',        stageEntityId:'DEAL_STAGE_3', stages:['C3:FINAL_INVOICE','C3:UC_YYTFYG','C3:2'] },
 };
 
+// «Завершена» (стадия с семантикой S): с 2026-12 входит в модуль — нужна для
+// выгрузки завершённых сделок (расчёт бонусов). Берём только закрытые не раньше
+// 1 января прошлого года, чтобы не тянуть всю историю. По умолчанию в таблице,
+// KPI и флагах завершённые НЕ показываются — только когда стадия «Завершена»
+// выбрана в фильтре; в воронке по стадиям у неё своя плитка.
+const WON_FALLBACK = { 0: 'WON', 1: 'C1:WON', 2: 'C2:WON', 3: 'C3:WON' };
+function wonSince() { return `${new Date().getFullYear() - 1}-01-01`; }
+function wonIdsOf(meta, categoryId) {
+  const ids = Object.values((meta && meta.byId) || {}).filter(s => s.semantics === 'S').map(s => s.id);
+  return ids.length ? ids : [WON_FALLBACK[categoryId]].filter(Boolean);
+}
+// Стадии, входящие в модуль: исполнение + «Завершена».
+async function scopeStages(categoryId) {
+  const cfg = PIPELINES[categoryId];
+  if (!cfg) return [];
+  const meta = await getPipelineStages(categoryId);
+  return [...cfg.stages, ...wonIdsOf(meta, categoryId)];
+}
+
 const STALE_DAYS = 14; // no movement for this many days → flagged as "завис"
 
 // ── Live stage metadata (name / colour / semantics / order), cached 1h ───────
@@ -102,6 +121,10 @@ async function getPipelineStages(categoryId) {
     .map(id => byId[id] || { id, name: id, color: '#8a8886', semantics: 'P', sort: 9999 })
     .filter(s => s.semantics !== 'S' && s.semantics !== 'F')
     .sort((a, b) => a.sort - b.sort);
+  // + «Завершена» последней плиткой.
+  const won = Object.values(byId).filter(s => s.semantics === 'S').sort((a, b) => a.sort - b.sort);
+  if (won.length) list.push(...won);
+  else if (WON_FALLBACK[categoryId]) list.push({ id: WON_FALLBACK[categoryId], name: 'Завершена', color: '#16a37a', semantics: 'S', sort: 99999 });
   const entry = { at: Date.now(), list, byId };
   stageMetaCache.set(categoryId, entry);
   return entry;
@@ -409,11 +432,18 @@ async function fetchDeals(filters = {}) {
       }
     }
 
+    // Отдельный проход по «Завершена» (только недавно закрытые) — см. wonSince().
+    const passes = [filter];
+    if (!filters.stageId && !filters.noWon) {
+      const wonIds = wonIdsOf(await getPipelineStages(categoryId), categoryId);
+      if (wonIds.length) passes.push({ ...filter, '@STAGE_ID': wonIds, '>=CLOSEDATE': wonSince() });
+    }
+    for (const pf of passes) {
     let start = 0;
     while (true) {
       let resp;
       try {
-        resp = await b24('crm.deal.list', { filter, select: selectFields(), order: { DATE_MODIFY: 'DESC' }, start });
+        resp = await b24('crm.deal.list', { filter: pf, select: selectFields(), order: { DATE_MODIFY: 'DESC' }, start });
       } catch (e) {
         console.error(`fetchDeals(cat ${categoryId}) error:`, e.message);
         break;
@@ -422,6 +452,7 @@ async function fetchDeals(filters = {}) {
       all.push(...items.map(d => ({ ...d, __categoryId: categoryId })));
       if (resp.next === undefined || resp.next === null) break;
       start = resp.next;
+    }
     }
   }
   return all;
@@ -508,7 +539,7 @@ function buildFunnel(rows, stageMeta, categoryIds) {
   return {
     mode: 'pipelines',
     cells: (categoryIds && categoryIds.length ? categoryIds : Object.keys(PIPELINES).map(Number)).map(cat => {
-      const inCat = rows.filter(r => r.categoryId === cat);
+      const inCat = rows.filter(r => r.categoryId === cat && !r.isDone); // сводка по воронкам — только в работе
       return { key: cat, name: PIPELINES[cat]?.name || cat, color: '#35d0c0', sum: inCat.reduce((a, r) => a + r.opportunity, 0), count: inCat.length };
     }),
   };
@@ -544,7 +575,7 @@ function dbRowToBoard(r, stageMeta, userMap = {}) {
   if (overdueDelivery) flags.push('overdue');
   if (!isDone && !isLost && stale !== null && stale >= STALE_DAYS) flags.push('stale');
   // «Не успеваем отгрузить» — только пока НЕ поставлено (после установки вопрос снят).
-  if (onTime === false && !delivered) flags.push('late-ship');
+  if (onTime === false && !delivered && !isDone) flags.push('late-ship');
   if ((r.open_processes || 0) > 0) flags.push('open-proc');
   if ((r.overdue_tasks || 0) > 0) flags.push('overdue-task');
   if ((r.open_bp || 0) > 0) flags.push('open-bp');
@@ -621,7 +652,10 @@ async function getBoard(filters = {}) {
   }
 
   const userMap = await getUserMap();
-  const rows = dbRows.map(r => dbRowToBoard(r, stageMeta, userMap));
+  const allRows = dbRows.map(r => dbRowToBoard(r, stageMeta, userMap));
+  // Завершённые показываем в таблице/KPI только если «Завершена» выбрана в фильтре стадии.
+  const wantWon = !!(filters.stageIds && filters.stageIds.some(id => cats.some(c => wonIdsOf(stageMeta[c], c).includes(id))));
+  const rows = wantWon ? allRows : allRows.filter(r => !r.isDone);
   // ОРМ (воронка «Расходка»): статус позиций заказа поставщику со склада (Склад → Заказы).
   try {
     const orm = rows.filter(r => r.categoryId === 1);
@@ -630,7 +664,7 @@ async function getBoard(filters = {}) {
       orm.forEach(r => { if (po[r.id]) r.po = po[r.id]; });
     }
   } catch (e) { console.warn('po status for deals:', e.message); }
-  const funnel = buildFunnel(rows, stageMeta, cats);
+  const funnel = buildFunnel(allRows, stageMeta, cats);
 
   // Filter dropdown options are built from the WHOLE pipeline scope (only the
   // selected воронки), NOT from the already-filtered rows — otherwise choosing a
@@ -946,7 +980,7 @@ module.exports = {
   F, PIPELINES, DEPARTMENT_LABELS, ENUM_FIELDS, STALE_DAYS, PAY_SUPPLIER_LABELS, CLIENT_PAY_LABELS,
   getEditMeta, getAllStages,
   getBoard, getDealDetail, getChildProcesses, getDealTasks, getDealComments,
-  getPipelineStages, fetchDeals, buildRow, buildEnumMap, resolveCompanies,
+  getPipelineStages, fetchDeals, scopeStages, wonIdsOf, buildRow, buildEnumMap, resolveCompanies,
   getSyncMeta, dbRowToBoard,
   getClientPayMap, getBizprocTemplates, getActiveBizproc, matchActiveBp, getActiveBpDetailed,
   getBizprocTasksByWorkflow, invalidateDealDetail,

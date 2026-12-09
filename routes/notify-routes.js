@@ -50,6 +50,13 @@ router.get('/module-counts', requireAuth(), async (req, res) => {
       if (n > 0) counts.MSG = n;
     }
   } catch (e) { /* best-effort */ }
+  // ADM — «Управление»: новые обращения обратной связи (только суперадмину).
+  try {
+    if (bid) {
+      const n = await require('../pending-actions').feedbackNewForBid(bid);
+      if (n > 0) counts.ADM = n;
+    }
+  } catch (e) { /* best-effort */ }
   // Новые источники по другим модулям добавляй здесь по тому же шаблону.
   res.json({ ok: true, counts });
 });

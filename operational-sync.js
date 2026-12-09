@@ -15,7 +15,7 @@ const { b24 } = require('./bitrix');
 const { pool } = require('./auth');
 const {
   F, PIPELINES, ENUM_FIELDS, PAY_SUPPLIER_LABELS, CLIENT_PAY_LABELS,
-  getPipelineStages, buildEnumMap, resolveCompanies, fetchDeals,
+  getPipelineStages, scopeStages, buildEnumMap, resolveCompanies, fetchDeals,
   getClientPayMap, getBizprocTemplates, getActiveBizproc, matchActiveBp, invalidateDealDetail,
   getBizprocTasksByWorkflow, getDealDetail,
 } = require('./operational');
@@ -208,7 +208,7 @@ async function syncOneDeal(dealId) {
   const d = result;
   const categoryId = Number(d.CATEGORY_ID);
   const cfg = PIPELINES[categoryId];
-  const inScope = cfg && cfg.stages.includes(d.STAGE_ID);
+  const inScope = cfg && (await scopeStages(categoryId)).includes(d.STAGE_ID);
   if (!inScope) {
     await pool.query('DELETE FROM ticketsmodule_operational_deals WHERE deal_id=$1', [dealId]).catch(() => {});
     await invalidateDealDetail(dealId);
@@ -279,11 +279,13 @@ async function fullSync(opts = {}) {
     const ctx = { stageMeta, enumMaps, companyMap, clientPayMap };
 
     const seen = [];
+    const seenOpen = []; // без «Завершена»: автоматизации и предсборка деталей — только по сделкам в работе
     for (const d of allDeals) {
       try {
         const rec = await buildDealRecord(d, ctx);
         await upsertDealLevel(rec);
         seen.push(rec.deal_id);
+        if (rec.stage_semantic !== 'S') seenOpen.push(rec.deal_id);
       } catch (e) { console.error(`fullSync upsert (deal ${d.ID}):`, e.message); }
     }
 
@@ -309,7 +311,7 @@ async function fullSync(opts = {}) {
       let bp = null;
       try { bp = { tpl: await getBizprocTemplates(), instances: await getActiveBizproc(true), taskMap: await getBizprocTasksByWorkflow() }; }
       catch (e) { console.error('bizproc prefetch:', e.message); }
-      for (const id of seen) {
+      for (const id of seenOpen) {
         try { await updateAutomation(id, await computeAutomation(id, bp)); } catch (e) { /* best-effort */ }
         await sleep(80);
       }
@@ -318,13 +320,13 @@ async function fullSync(opts = {}) {
     // Предсборка деталей: собираем drill-down каждой сделки в кэш (force=true →
     // buildDealDetailLive + запись в ticketsmodule_operational_detail). После этого
     // GET /deal/:id отдаёт кэш мгновенно, без обращения к Битриксу.
-    if (withDetails && seen.length) {
+    if (withDetails && seenOpen.length) {
       let built = 0;
-      for (const id of seen) {
+      for (const id of seenOpen) {
         try { await getDealDetail(id, true); built++; } catch (e) { /* по одной сделке — не валим весь прогон */ }
         await sleep(60);
       }
-      console.log(`operational fullSync (${source}): предсобрано деталей ${built}/${seen.length}`);
+      console.log(`operational fullSync (${source}): предсобрано деталей ${built}/${seenOpen.length}`);
     }
 
     const mins = ((Date.now() - startedAt) / 60000).toFixed(1);
@@ -348,7 +350,7 @@ async function fullSync(opts = {}) {
 // Recompute automation counts for every cached deal (background pass after a
 // fast manual refresh, so the button returns quickly but counts still update).
 async function runAutomationSweep() {
-  const { rows } = await pool.query('SELECT deal_id FROM ticketsmodule_operational_deals');
+  const { rows } = await pool.query("SELECT deal_id FROM ticketsmodule_operational_deals WHERE COALESCE(stage_semantic,'P') <> 'S'");
   let bp = null;
   try { bp = { tpl: await getBizprocTemplates(), instances: await getActiveBizproc(true), taskMap: await getBizprocTasksByWorkflow() }; }
   catch (e) { console.error('bizproc prefetch:', e.message); }

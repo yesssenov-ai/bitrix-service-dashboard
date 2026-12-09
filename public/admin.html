@@ -60,6 +60,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14
 .tabs{display:flex;gap:4px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:20px;box-shadow:var(--shadow-sm);}
 .tab{padding:8px 16px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text-3);font-family:var(--font);transition:all .15s;}
 .tab:hover{background:var(--bg);color:var(--text);}
+.fb-tab-badge{display:inline-block;margin-left:6px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--accent,#C53B2F);color:#fff;font-size:10.5px;font-weight:700;line-height:18px;text-align:center;vertical-align:1px}
 .tab.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
 
 .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;}
@@ -194,7 +195,7 @@ th:last-child,td:last-child{text-align:right;}
     <button class="tab" onclick="showTab('totp',this)">🔐 Настройка 2FA</button>
     <button class="tab" onclick="showTab('tglinks',this)">🔔 Telegram-уведомления</button>
     <button class="tab" onclick="showTab('notiflog',this)">📨 Лог уведомлений</button>
-    <button class="tab" onclick="showTab('feedback',this)">💬 Обратная связь</button>
+    <button class="tab" id="tabBtnFeedback" onclick="showTab('feedback',this)">💬 Обратная связь<span id="fbTabBadge" class="fb-tab-badge" style="display:none"></span></button>
     <button class="tab" id="tabBtnDrive" onclick="showTab('drive',this)">Google Диск ЦУП</button>
   </div>
 
@@ -598,6 +599,18 @@ async function selectDrive() {
   toast('Общий диск выбран: ' + d.drive.name, 'success'); loadDrive();
 }
 async function disconnectDrive() { await fetch('/admin/drive/disconnect', { method: 'POST' }); loadDrive(); }
+// Красный счётчик новых обращений на вкладке «Обратная связь» (+ обновить колокольчик).
+async function refreshFbBadge(){
+  try {
+    const r = await fetch('/api/feedback/open'); const d = await r.json(); if (!d.ok) return;
+    const n = (d.items||[]).filter(i => (i.status||'new') === 'new').length;
+    const b = document.getElementById('fbTabBadge'); if (!b) return;
+    if (n > 0) { b.textContent = n > 99 ? '99+' : String(n); b.style.display = ''; } else b.style.display = 'none';
+    if (window.cupLoadPending) window.cupLoadPending();
+  } catch(e){}
+}
+refreshFbBadge();
+if (location.hash === '#feedback') setTimeout(() => { const b = document.getElementById('tabBtnFeedback'); if (b) showTab('feedback', b); }, 300);
 if (location.hash === '#drive' || new URLSearchParams(location.search).get('drive')) setTimeout(() => { const b = document.getElementById('tabBtnDrive'); if (b) showTab('drive', b); }, 300);
 
 const FB_KIND = { idea: '💡 Идея', problem: '🐞 Проблема' };
@@ -615,6 +628,7 @@ async function loadFeedback(){
     if (!d.ok) { wrap.innerHTML = `<div class="empty">${esc(d.error||'Ошибка')}</div>`; return; }
     const fk = document.getElementById('fbKind').value, fs = document.getElementById('fbStatus').value;
     let items = (d.items || []).filter(i => (!fk || i.kind === fk) && (!fs || (i.status || 'new') === fs));
+    refreshFbBadge();
     if (!items.length) { wrap.innerHTML = '<div class="empty">Пока нет обращений по фильтру.</div>'; return; }
     wrap.innerHTML = `<table>
       <thead><tr><th>Время</th><th>Тип</th><th>От кого</th><th>Модуль</th><th>Сообщение</th><th>Статус</th><th></th></tr></thead>

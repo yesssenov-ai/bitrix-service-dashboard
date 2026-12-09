@@ -39,6 +39,18 @@ async function msgUnreadForBid(bid) {
   } catch (e) { return 0; }
 }
 
+// Новые (необработанные) обращения «Обратной связи» — только для суперадминов
+// (я и Дима). Для остальных 0. Статус 'new' сбрасывается кнопкой «Просмотрено».
+async function feedbackNewForBid(bid) {
+  try {
+    const { pool } = require('./auth');
+    const u = await pool.query("SELECT role FROM ticketsmodule_users WHERE bitrix_user_id=$1 AND active=true LIMIT 1", [bid]);
+    if (!u.rows.length || u.rows[0].role !== 'superadmin') return 0;
+    const r = await pool.query("SELECT COUNT(*)::int AS n FROM ticketsmodule_feedback WHERE COALESCE(status,'new')='new'");
+    return r.rows[0].n || 0;
+  } catch (e) { return 0; }
+}
+
 // Итоговое число невыполненных действий пользователя + разбивка по источникам.
 async function pendingForBid(bid) {
   bid = bid ? String(bid) : '';
@@ -49,14 +61,16 @@ async function pendingForBid(bid) {
   try { tasks = await bitrixTaskCount(bid); } catch (e) { /* best-effort */ }
   let messages = 0;
   try { messages = await msgUnreadForBid(bid); } catch (e) { /* best-effort */ }
-  const count = (proc.count || 0) + (tasks || 0) + (messages || 0);
+  let feedback = 0;
+  try { feedback = await feedbackNewForBid(bid); } catch (e) { /* best-effort */ }
+  const count = (proc.count || 0) + (tasks || 0) + (messages || 0) + (feedback || 0);
   return {
     count,
-    breakdown: { procurement: proc.count || 0, tasks: tasks || 0, messages: messages || 0 },
+    breakdown: { procurement: proc.count || 0, tasks: tasks || 0, messages: messages || 0, feedback: feedback || 0 },
     items: proc.items || [],
     // Задачи — это задачи Битрикс24 (в доске ЦУП их нет): ведём прямо в список задач сотрудника.
     tasksUrl: (() => { try { return new URL(process.env.BITRIX_WEBHOOK).origin + '/company/personal/user/' + bid + '/tasks/'; } catch (e) { return null; } })(),
   };
 }
 
-module.exports = { pendingForBid, bitrixTaskCount, msgUnreadForBid };
+module.exports = { pendingForBid, bitrixTaskCount, msgUnreadForBid, feedbackNewForBid };

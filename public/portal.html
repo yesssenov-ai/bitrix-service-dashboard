@@ -566,10 +566,11 @@ function renderSystem(){
   items.push(`<a class="sys-chip" href="/calendar.html">${SYS_ICON.cal}Календарь</a>`);
   items.push(`<a class="sys-chip" href="${ACCOUNT_CARD.href}">${SYS_ICON.cab}Мой кабинет</a>`);
   items.push(`<a class="sys-chip" href="/help.html">${SYS_ICON.help}Справка</a>`);
-  if (IS_SUPERADMIN) items.push(`<a class="sys-chip" href="/admin.html">${SYS_ICON.adm}Управление</a>`);
+  if (IS_SUPERADMIN) items.push(`<a class="sys-chip" href="/admin.html" style="position:relative">${SYS_ICON.adm}Управление<span class="modbadge" data-badge="ADM" style="display:none" title="Новые обращения обратной связи"></span></a>`);
   if (IS_SUPERADMIN) items.push(`<a class="sys-chip" href="/cup-admin.html">${SYS_ICON.acc}Доступ к модулям</a>`);
   if (IS_SUPERADMIN) items.push(`<a class="sys-chip" href="/monitoring.html">${SYS_ICON.mon}Мониторинг</a>`);
   document.getElementById('sysrow').innerHTML = items.join('');
+  applyModuleBadges(lastModuleCounts);
   document.getElementById('sysBlock').style.display = '';
 }
 

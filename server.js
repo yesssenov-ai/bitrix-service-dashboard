@@ -67,7 +67,7 @@ app.use('/auth/totp', authLimiter);
 // (45–90 МБ). Глобальный лимит 1 МБ иначе режет их 413-й до роутов — на iOS это
 // всплывает как «The string did not match the expected pattern». Пропускаем их.
 const _globalJson = express.json({ limit: '1mb' });
-const _bigUploadRe = /\/(files|files-batch|ship-close|ship-file|excel-upload)$/;
+const _bigUploadRe = /\/(files|files-batch|ship-close|ship-file|excel-upload|debt\/comments)$/;
 app.use((req, res, next) => {
   if (req.method === 'POST' && _bigUploadRe.test(req.path)) return next();
   return _globalJson(req, res, next);
@@ -128,7 +128,7 @@ const SEARCH = '<script src="/assets/search.js?v=1" defer></script>';
 const TOUR = '<script src="/assets/tour.js?v=1" defer></script>';
 // Мобильная нижняя навигация (app-shell). На всех страницах дизайн-системы,
 // кроме входа; видна только на узких экранах (≤640px).
-const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=15" defer></script>';
+const MOBILE_NAV = '<script src="/assets/cup-mobile.js?v=17" defer></script>';
 app.use((req, res, next) => {
   const orig = res.sendFile.bind(res);
   res.sendFile = (fp, opts, cb) => {

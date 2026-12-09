@@ -28,7 +28,7 @@
     '#pls-toolbar.pls-tb-collapsed.open>*{display:inline-flex!important}' +
     '@media(max-width:640px){#pls-toolbar{display:none!important}}' +
     // Колокольчик и его панель — свои стили, чтобы работали и на страницах без cup-ui.css.
-    '.cup-bell-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.42); display:flex;align-items:flex-start;justify-content:center;padding:64px 14px 14px} .cup-bell-card{width:100%;max-width:520px;max-height:76vh;overflow:auto;background:var(--surface,#fff); border:1px solid var(--line,#e3e6ec);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)} .cup-bell-h{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line,#e3e6ec); position:sticky;top:0;background:var(--surface,#fff)} .cup-bell-h b{font-size:15px} .cup-bell-cnt{background:var(--accent,#C53B2F);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px} .cup-bell-x{margin-left:auto;width:32px;height:32px;border:1px solid var(--line,#e3e6ec);border-radius:9px;background:var(--surface,#fff); color:var(--text-3,#7b8494);display:flex;align-items:center;justify-content:center;cursor:pointer} .cup-bell-x svg{width:16px;height:16px} .cup-bell-rows{padding:9px 10px 2px} .cup-bell-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line,#e3e6ec);border-radius:11px; text-decoration:none;color:var(--text,#1b1f27);margin-bottom:7px} .cup-bell-row span{flex:1} .cup-bell-row b{font-variant-numeric:tabular-nums;color:var(--accent,#C53B2F)} .cup-bell-list{padding:0 10px 10px} .cup-bell-itw{display:flex;align-items:center;border-top:1px solid var(--line,#e3e6ec)} .cup-bell-it{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px; text-decoration:none;color:var(--text,#1b1f27)} .cup-bell-dis{flex:none;width:30px;height:30px;margin-right:4px;border:0;border-radius:8px;background:none;color:var(--text-3,#7b8494);display:flex;align-items:center;justify-content:center;cursor:pointer} .cup-bell-dis:hover{background:var(--surface-2,#f1f3f6);color:var(--accent,#C53B2F)} .cup-bell-dis svg{width:14px;height:14px} .cup-bell-it-t{font-size:13.5px} .cup-bell-it-s{font-size:12px;color:var(--text-3,#7b8494)} .cup-bell-empty{padding:42px 16px;text-align:center;color:var(--text-3,#7b8494);font-size:14px}#pls-toolbar>#pls-tb-bell{position:relative!important}#pls-tb-bell .cup-bell-badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--accent,#C53B2F);color:#fff;font:700 9.5px/15px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff)}';
+    '.cup-bell-ov{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.42); display:flex;align-items:flex-start;justify-content:center;padding:64px 14px 14px} .cup-bell-card{width:100%;max-width:520px;max-height:76vh;overflow:auto;background:var(--surface,#fff); border:1px solid var(--line,#e3e6ec);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.35)} .cup-bell-h{display:flex;align-items:center;gap:9px;padding:14px 16px;border-bottom:1px solid var(--line,#e3e6ec); position:sticky;top:0;background:var(--surface,#fff)} .cup-bell-h b{font-size:15px} .cup-bell-cnt{background:var(--accent,#C53B2F);color:#fff;font-size:11px;font-weight:800;border-radius:9px;padding:1px 7px} .cup-bell-x{margin-left:auto;width:32px;height:32px;border:1px solid var(--line,#e3e6ec);border-radius:9px;background:var(--surface,#fff); color:var(--text-3,#7b8494);display:flex;align-items:center;justify-content:center;cursor:pointer} .cup-bell-x svg{width:16px;height:16px} .cup-bell-rows{padding:9px 10px 2px} .cup-bell-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line,#e3e6ec);border-radius:11px; text-decoration:none;color:var(--text,#1b1f27);margin-bottom:7px} .cup-bell-row span{flex:1} .cup-bell-row b{font-variant-numeric:tabular-nums;color:var(--accent,#C53B2F)} .cup-bell-list{padding:0 10px 10px} .cup-bell-itw{display:flex;align-items:center;border-top:1px solid var(--line,#e3e6ec)} .cup-bell-it{flex:1;display:flex;flex-direction:column;gap:2px;padding:10px 12px; text-decoration:none;color:var(--text,#1b1f27)} .cup-bell-dis{flex:none;width:30px;height:30px;margin-right:4px;border:0;border-radius:8px;background:none;color:var(--text-3,#7b8494);display:flex;align-items:center;justify-content:center;cursor:pointer} .cup-bell-dis:hover{background:var(--surface-2,#f1f3f6);color:var(--accent,#C53B2F)} .cup-bell-dis svg{width:14px;height:14px} .cup-bell-it-t{font-size:13.5px} .cup-bell-it-s{font-size:12px;color:var(--text-3,#7b8494)} .cup-bell-empty{padding:42px 16px;text-align:center;color:var(--text-3,#7b8494);font-size:14px}#pls-toolbar>#pls-tb-bell{position:relative!important}#pls-tb-bell .cup-bell-badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--accent,#C53B2F);color:#fff;font:700 9.5px/15px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff)}.cup-fb-badge{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--accent,#C53B2F);color:#fff;font:700 9.5px/15px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--surface,#fff);pointer-events:none}';
   (document.head || document.documentElement).appendChild(st);
   var SVG = {
     msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 20l1.8-4.9A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>',
@@ -228,21 +228,28 @@
     var bs=document.querySelectorAll('.cup-tb-bell');
     for(var i=0;i<bs.length;i++){ var b=bs[i]; var old=b.querySelector('.cup-bell-badge'); if(old) old.remove();
       if(BELL.count>0){ var s=document.createElement('span'); s.className='cup-bell-badge';
-        s.textContent=BELL.count>99?'99+':String(BELL.count); b.appendChild(s); } }
+        s.textContent=BELL.count>99?'99+':String(BELL.count); b.appendChild(s); } }    // Обратная связь: красная точка с числом новых обращений на кнопке-облачке (только суперадмину).
+    var fbn=(BELL.breakdown&&BELL.breakdown.feedback)||0;
+    var fbs=document.querySelectorAll('#pls-fb-btn, .cup-tb-ic[data-act="fb"]');
+    for(var k=0;k<fbs.length;k++){ var f=fbs[k]; var o=f.querySelector('.cup-fb-badge'); if(o) o.remove();
+      if(fbn>0){ if(getComputedStyle(f).position==='static') f.style.position='relative';
+        var d=document.createElement('span'); d.className='cup-fb-badge'; d.textContent=fbn>99?'99+':String(fbn); f.appendChild(d);
+        f.title='Новые обращения обратной связи: '+fbn+'. Просмотреть — Управление → Обратная связь'; } }
   }
   function loadPending(){
     try{ fetch('/api/notify/pending-count').then(function(r){return r.json();}).then(function(d){
-      BELL={count:(d&&d.count)||0, breakdown:(d&&d.breakdown)||{}, items:(d&&d.items)||[], tasksUrl:(d&&d.tasksUrl)||''}; refreshBells();
+      BELL={count:(d&&d.count)||0, breakdown:(d&&d.breakdown)||{}, items:(d&&d.items)||[], tasksUrl:(d&&d.tasksUrl)||''}; refreshBells(); setTimeout(refreshBells,1500);
       if(document.getElementById('cupBellOv')) openBell();
     }).catch(function(){}); }catch(e){}
   }
-  window.cupRefreshBells=refreshBells;
+  window.cupRefreshBells=refreshBells; window.cupLoadPending=loadPending;
   function closeBell(){ var e=document.getElementById('cupBellOv'); if(e) e.remove(); }
   function openBell(){
     closeBell();
     var bd=BELL.breakdown||{}; var rows='';
     if(bd.messages) rows+='<a class="cup-bell-row" href="/messenger.html"><span>Непрочитанные сообщения</span><b>'+bd.messages+'</b></a>';
     if(bd.tasks) rows+='<a class="cup-bell-row" href="'+esc(BELL.tasksUrl||'/board.html')+'" target="_blank" rel="noopener"><span>Задачи Битрикс24 в работе <small style="display:block;color:var(--text-3);font-size:11.5px">ждут выполнения — на вас ответственным</small></span><b>'+bd.tasks+'</b></a>';
+    if(bd.feedback) rows+='<a class="cup-bell-row" href="/admin.html#feedback"><span>Обратная связь — новые обращения <small style="display:block;color:var(--text-3);font-size:11.5px">идеи и проблемы от сотрудников</small></span><b>'+bd.feedback+'</b></a>';
     if(bd.procurement) rows+='<a class="cup-bell-row" href="/procurement.html"><span>Закупки — ждут вашего действия</span><b>'+bd.procurement+'</b></a>';
     var items=(BELL.items&&BELL.items.length)?BELL.items.slice(0,12).map(function(it){
       var t=esc(it.title||it.label||it.name||'Действие'); var href=it.url||it.href||'';
@@ -647,4 +654,82 @@
     document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') loadPending(); }); }
   if(document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
+})();
+
+/* Кнопка «Назад» (телефон: жест/кнопка Android, iOS-свайп) закрывает открытое окно,
+   а не уводит со страницы. Любое всплывающее окно/панель (комментарии в Дебиторке,
+   карточки КАМ, колокольчик и т.п.) при появлении кладёт запись в историю; «Назад»
+   её снимает и закрывает окно — пользователь остаётся в модуле. Если окно закрыли
+   крестиком — лишнюю запись истории тихо убираем. Работает на всех страницах. */
+(function () {
+  if (window.__cupOvBack) return; window.__cupOvBack = 1;
+  var SEL = '[class*="ov"],[id*="ov"],[class*="Ov"],[id*="Ov"],[class*="modal"],[id*="modal"],[class*="Modal"],[id*="Modal"],' +
+            '[class*="overlay"],[class*="drawer"],[id*="drawer"],[class*="sheet"],[class*="backdrop"],[role="dialog"]';
+  var open = [], ignorePop = 0, leaving = false, timer = null;
+  // Что видно сразу после загрузки (каркас страницы с position:fixed, фон и т.п.) —
+  // не окно: такие элементы не отслеживаем никогда.
+  var base = null;
+  window.addEventListener('beforeunload', function () { leaving = true; });
+  window.addEventListener('pagehide', function () { leaving = true; });
+  function isOv(el) {
+    if (!el || !el.isConnected || el.id === 'pls-toolbar') return false;
+    var cs = getComputedStyle(el);
+    if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none' || parseFloat(cs.opacity) < 0.05) return false;
+    var r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    return r.width >= vw * 0.5 && r.height >= vh * 0.5;
+  }
+  function current() {
+    var list = [], c = document.querySelectorAll(SEL);
+    for (var i = 0; i < c.length; i++) if (isOv(c[i])) list.push(c[i]);
+    return list.filter(function (e) { return !list.some(function (o) { return o !== e && o.contains(e); }); });
+  }
+  function scan() {
+    timer = null;
+    if (leaving) return;
+    var cur = current();
+    if (!base) { base = cur; return; }
+    cur = cur.filter(function (e) { return base.indexOf(e) < 0; });
+    // закрытые (крестиком/фоном) — убираем их запись из истории
+    for (var i = open.length - 1; i >= 0; i--) {
+      if (cur.indexOf(open[i]) < 0) {
+        open.splice(i, 1);
+        if (history.state && history.state.cupOv) { ignorePop++; history.back(); }
+      }
+    }
+    cur.forEach(function (e) {
+      if (open.indexOf(e) < 0) { open.push(e); try { history.pushState({ cupOv: Date.now() }, ''); } catch (_) {} }
+    });
+  }
+  function later() { if (!timer) timer = setTimeout(scan, 150); }
+  function closeEl(el) {
+    var btn = el.querySelector('[aria-label*="акрыть"],[title*="акрыть"],[class*="close"],[class*="-x"],.x,.close');
+    if (!btn) {
+      var bs = el.querySelectorAll('button,a,span,div');
+      for (var i = 0; i < bs.length && !btn; i++) {
+        var t = (bs[i].textContent || '').trim();
+        if (bs[i].children.length <= 1 && /^(×|✕|✖|✗|закрыть|отмена)$/i.test(t)) btn = bs[i];
+      }
+    }
+    if (btn) { try { btn.click(); } catch (_) {} }
+    setTimeout(function () {
+      if (!isOv(el)) return;
+      // нет крестика — «клик по фону» (почти все окна закрываются так)
+      try { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); } catch (_) {}
+      setTimeout(function () {
+        if (!isOv(el)) return;
+        ['open', 'show', 'active', 'on', 'visible'].forEach(function (c) { el.classList.remove(c); });
+        if (isOv(el)) el.style.display = 'none';
+      }, 60);
+    }, 60);
+  }
+  window.addEventListener('popstate', function () {
+    if (ignorePop > 0) { ignorePop--; return; }
+    var el = open.pop();
+    if (el && el.isConnected) closeEl(el);
+  });
+  function start() {
+    try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] }); } catch (_) {}
+    setTimeout(scan, 1200); // базовый снимок — когда страница дорисовалась
+  }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

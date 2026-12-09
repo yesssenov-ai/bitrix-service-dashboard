@@ -295,6 +295,16 @@ body #pls-fb-btn{left:calc(50% + 29px);top:13px}
   .cup-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .cup-tabs::-webkit-scrollbar{display:none}
   .cup-steps{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* фильтры: длинные варианты в списках (контрагенты и т.п.) не распирают экран */
+  select{max-width:100%}
+  .filters>div{flex:1 1 140px;min-width:0}
+  .filters select,.filters input[type=text],.filters input[type=search]{min-width:0!important;width:100%}
+  .tools{flex-wrap:wrap;row-gap:6px}
+  /* элементы сеток не растягивают колонку шире экрана (таблица внутри скроллится сама) */
+  .grid2>*,.kpis>*,.wrap>*,.panes>*,.ovw2>*{min-width:0}
+  /* ряды кнопок в шапке модуля и сегменты — переносом/прокруткой, а не за край */
+  .page-head>div{flex-wrap:wrap}
+  .seg2,.fchips{max-width:100%;overflow-x:auto;scrollbar-width:none}
   /* кнопка темы — ближе к краю, не наезжает на контент */
   #themeToggle{top:52px;right:10px;width:32px;height:32px}
 }
