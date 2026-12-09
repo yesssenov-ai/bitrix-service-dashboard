@@ -33,8 +33,29 @@ async function superadminBids() {
   } catch (e) { console.error('feedback superadminBids:', e.message); return []; }
 }
 
-// Автору обращения: Telegram (по привязке) + веб-пуш в ЦУП, когда обращение
-// отработано. Возвращает тихо (best-effort), ошибки не роняют статус-апдейт.
+// Когда обращение отработано (для уведомления автора в колокольчике ЦУП).
+let fbSchemaReady = false;
+async function ensureFbSchema() {
+  if (fbSchemaReady) return;
+  await pool.query('ALTER TABLE ticketsmodule_feedback ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ').catch(() => {});
+  fbSchemaReady = true;
+}
+
+// Почта автора: логин, если это e-mail, иначе e-mail из профиля Битрикс24.
+async function authorEmail(row) {
+  if (row.username && /@/.test(row.username)) return row.username;
+  if (!row.bid) return null;
+  try {
+    const { b24 } = require('../bitrix');
+    const r = await b24('user.get', { ID: row.bid });
+    const u = (r && r.result && r.result[0]) || {};
+    return u.EMAIL || null;
+  } catch (e) { return null; }
+}
+
+// Автору обращения, когда оно отработано: колокольчик ЦУП (всегда, до закрытия
+// крестиком), Telegram (если привязан), почта (всегда, если адрес известен) и
+// веб-пуш (если подписан). Best-effort: ошибки не роняют статус-апдейт.
 async function notifyAuthorResolved(fb) {
   if (!fb) return;
   const kindLbl = fb.kind === 'problem' ? 'проблема' : 'идея';
@@ -45,9 +66,17 @@ async function notifyAuthorResolved(fb) {
          FROM ticketsmodule_users u
          LEFT JOIN ticketsmodule_telegram_links tl ON tl.bitrix_user_id = u.bitrix_user_id
         WHERE u.id = $1`, [fb.user_id]);
+    const u2 = await pool.query('SELECT username FROM ticketsmodule_users WHERE id=$1', [fb.user_id]).catch(() => ({ rows: [] }));
     const row = rows[0] || {};
     if (row.chat && notif && notif.tgTo) {
       await notif.tgTo(String(row.chat), `✅ Ваше обращение отработано\nТип: ${kindLbl}\n\n«${short}»\n\nСпасибо за обратную связь!`).catch(() => {});
+    }
+    const mail = await authorEmail({ username: (u2.rows[0] || {}).username, bid: row.bid });
+    if (mail && notif && notif.sendEmailTo) {
+      await notif.sendEmailTo(mail, `ЦУП: ваше обращение отработано`,
+        `<div style="font-family:Arial,sans-serif;max-width:560px"><p><b>Ваше обращение в ЦУП отработано.</b></p>` +
+        `<p style="color:#6a7488">Тип: ${esc(kindLbl)}</p><blockquote style="margin:0;padding:8px 12px;border-left:3px solid #C53B2F;background:#f6f7f9">${esc(short)}</blockquote>` +
+        `<p>Спасибо за обратную связь!</p><p><a href="https://nms.prolabsupport.kz/portal.html">Открыть ЦУП</a></p></div>`).catch(() => {});
     }
     if (row.bid && push && push.sendToUser) {
       await push.sendToUser(row.bid, { type: 'alert', notify: { title: '✅ Обращение отработано', body: `Ваша ${kindLbl}: ${short.slice(0, 90)}` }, url: '/portal.html' }).catch(() => {});
@@ -170,7 +199,8 @@ router.put('/:id(\\d+)/status', requireAuth(['admin', 'superadmin']), express.js
     // Текущее состояние — чтобы уведомить автора ровно один раз, на переходе в done.
     const prev = await pool.query('SELECT status, user_id, kind, text FROM ticketsmodule_feedback WHERE id=$1', [id]);
     const fb = prev.rows[0];
-    await pool.query('UPDATE ticketsmodule_feedback SET status=$1 WHERE id=$2', [st, id]);
+    await ensureFbSchema();
+    await pool.query(`UPDATE ticketsmodule_feedback SET status=$1, resolved_at=CASE WHEN $1='done' THEN COALESCE(resolved_at, NOW()) ELSE resolved_at END WHERE id=$2`, [st, id]);
     if (st === 'done' && fb && fb.status !== 'done') {
       notifyAuthorResolved(fb).catch(() => {}); // best-effort, не блокирует ответ
     }

@@ -16,7 +16,9 @@
   if (window.__cupTopbar) return; window.__cupTopbar = 1;
   var st = document.createElement('style');
   st.textContent =
-    '#pls-toolbar{position:fixed;top:11px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;z-index:99999}' +
+    '#pls-toolbar{position:fixed;top:11px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:center;z-index:99999;opacity:0;pointer-events:none;transition:opacity .18s}' +
+    // Док показываем, только когда страница дорисовалась и место выбрано — без «прыжков».
+    '#pls-toolbar.pls-ready{opacity:1;pointer-events:auto}' +
     '#pls-toolbar>*{position:static!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:30px!important;height:30px!important;min-width:0!important;margin:0!important;transform:none!important;box-shadow:none!important;border-radius:9px!important}' +
     '#pls-toolbar>* svg{width:16px;height:16px}' +
     '.pls-tb-ic{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line-2,#d6dbe4);background:var(--surface,#fff);color:var(--text-2,#384254);text-decoration:none;cursor:pointer}' +
@@ -44,7 +46,16 @@
   function bar() { var b = document.getElementById('pls-toolbar'); if (!b) { b = document.createElement('div'); b.id = 'pls-toolbar'; document.body.appendChild(b); } return b; }
   function mk(id, href, title, svg, cur) { if (document.getElementById(id)) return document.getElementById(id); var a = document.createElement('a'); a.id = id; a.href = href; a.title = title; a.className = 'pls-tb-ic' + (cur ? ' cur' : ''); a.innerHTML = svg; return a; }
   function toRight(b, px) { b.style.left = 'auto'; b.style.transform = 'none'; b.style.right = px + 'px'; }
-  function align(b) {
+  // Стабильность: место выбирается, пока док скрыт (страница догружается). После показа
+  // док больше не «ищет место получше» — двигается, только если на него наехал контент
+  // шапки (или изменили размер окна).
+  var placed = false, ready = false;
+  function collides(b, h, r) {
+    var br = b.getBoundingClientRect();
+    return busyIntervals(b, h, r).some(function (x) { return x[0] < br.right - 2 && x[1] > br.left + 2; });
+  }
+  function align(b, force) {
+    if (!ready) force = true;
     var h = null, cands = document.querySelectorAll('.topbar, header, .header, .hdr, .top, .appbar');
     for (var ci = 0; ci < cands.length; ci++) { var cr = cands[ci].getBoundingClientRect(); if (cands[ci].id !== 'pls-toolbar' && cr.height >= 24 && cr.top < 120 && cr.bottom > 0 && cr.width > window.innerWidth * 0.5) { h = cands[ci]; break; } }
     if (!h) { b.style.top = '11px'; toRight(b, 16); return; }
@@ -60,8 +71,17 @@
     // текст и кнопки. Собираем занятые участки (листовые элементы строки шапки),
     // ищем промежутки, куда док влезает, и берём самый правый (ближе к кнопкам
     // справа). Не влезает — уменьшаем иконки; всё равно нет — самый широкий промежуток.
-    try { placeInGap(b, h, r); } catch (e) { toRight(b, 16); }
+    if (placed && !force) { try { if (!collides(b, h, r)) return; } catch (e) { return; } }
+    try { placeInGap(b, h, r); placed = true; } catch (e) { toRight(b, 16); }
   }
+  function makeReady() {
+    if (ready) return;
+    var b = document.getElementById('pls-toolbar'); if (!b) return;
+    align(b, true); ready = true; b.classList.add('pls-ready');
+  }
+  if (document.readyState === 'complete') setTimeout(makeReady, 500);
+  else window.addEventListener('load', function () { setTimeout(makeReady, 500); });
+  setTimeout(makeReady, 3500); // страховка: медленная загрузка — всё равно показать
   // Занятые участки строки шапки — по тому, что реально нарисовано на экране:
   // пробегаем строку по горизонтали (elementFromPoint) и смотрим, что под точкой.
   // Точка занята, если там текст, кнопка, ссылка, картинка, поле ввода; пустое место
@@ -143,7 +163,7 @@
   }
   try { fetch('/auth/me').then(function (r) { return r.json(); }).then(function (d) { var role = (d && d.user && d.user.role) || ''; isAdmin = (role === 'admin' || role === 'superadmin'); build(); }).catch(function () {}); } catch (e) {}
   [150, 500, 1200, 2500, 4000].forEach(function (t) { setTimeout(build, t); });
-  window.addEventListener('resize', function () { var b = document.getElementById('pls-toolbar'); if (b) align(b); });
+  window.addEventListener('resize', function () { var b = document.getElementById('pls-toolbar'); if (b) align(b, true); });
   // Шапка меняется на лету («Обновляю… (до ~1–2 мин)», время синка) — перепроверяем место раз в 1.5 с.
   setInterval(function () { if (document.hidden) return; var b = document.getElementById('pls-toolbar'); if (b) align(b); }, 1500);
   // Когда открыт правый слайд-овер или полноэкранная модалка (фикс., поверх шапки) —

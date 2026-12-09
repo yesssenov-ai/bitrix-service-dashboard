@@ -51,6 +51,29 @@ async function feedbackNewForBid(bid) {
   } catch (e) { return 0; }
 }
 
+// Автору: его обращения обратной связи, отмеченные «Отработано» за последние 14 дней
+// и не закрытые крестиком в колокольчике (ключ fb:<id>).
+async function feedbackResolvedForBid(bid) {
+  try {
+    const { pool } = require('./auth');
+    await pool.query('ALTER TABLE ticketsmodule_feedback ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ').catch(() => {});
+    await pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_notify_dismissed (bitrix_user_id VARCHAR(20) NOT NULL, item_key VARCHAR(120) NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (bitrix_user_id, item_key))`).catch(() => {});
+    const r = await pool.query(`
+      SELECT f.id, f.kind, f.text FROM ticketsmodule_feedback f
+        JOIN ticketsmodule_users u ON u.id = f.user_id AND u.bitrix_user_id = $1
+       WHERE f.status = 'done' AND f.resolved_at > NOW() - INTERVAL '14 days'
+         AND NOT EXISTS (SELECT 1 FROM ticketsmodule_notify_dismissed d WHERE d.bitrix_user_id = $2 AND d.item_key = 'fb:' || f.id)
+       ORDER BY f.resolved_at DESC LIMIT 10`, [bid, String(bid)]);
+    return r.rows.map(x => ({
+      key: 'fb:' + x.id,
+      title: 'Ваше обращение отработано',
+      subtitle: (x.kind === 'problem' ? 'Проблема: ' : 'Идея: ') + String(x.text || '').replace(/\s+/g, ' ').slice(0, 90),
+      url: '#',
+    }));
+  } catch (e) { return []; }
+}
+
 // Итоговое число невыполненных действий пользователя + разбивка по источникам.
 async function pendingForBid(bid) {
   bid = bid ? String(bid) : '';
@@ -63,11 +86,13 @@ async function pendingForBid(bid) {
   try { messages = await msgUnreadForBid(bid); } catch (e) { /* best-effort */ }
   let feedback = 0;
   try { feedback = await feedbackNewForBid(bid); } catch (e) { /* best-effort */ }
-  const count = (proc.count || 0) + (tasks || 0) + (messages || 0) + (feedback || 0);
+  let fbDone = [];
+  try { fbDone = await feedbackResolvedForBid(bid); } catch (e) { /* best-effort */ }
+  const count = (proc.count || 0) + (tasks || 0) + (messages || 0) + (feedback || 0) + fbDone.length;
   return {
     count,
     breakdown: { procurement: proc.count || 0, tasks: tasks || 0, messages: messages || 0, feedback: feedback || 0 },
-    items: proc.items || [],
+    items: fbDone.concat(proc.items || []),
     // Задачи — это задачи Битрикс24 (в доске ЦУП их нет): ведём прямо в список задач сотрудника.
     tasksUrl: (() => { try { return new URL(process.env.BITRIX_WEBHOOK).origin + '/company/personal/user/' + bid + '/tasks/'; } catch (e) { return null; } })(),
   };

@@ -1968,7 +1968,7 @@ async function pendingActionsFor(bid) {
 }
 async function dismissPending(bid, key) {
   bid = String(bid || ''); key = String(key || '').slice(0, 120);
-  if (!bid || !/^proc:\d+:[a-z]+$/.test(key)) throw new Error('Неверное уведомление');
+  if (!bid || !/^(proc:\d+:[a-z]+|fb:\d+)$/.test(key)) throw new Error('Неверное уведомление');
   await pool.query(`CREATE TABLE IF NOT EXISTS ticketsmodule_notify_dismissed (bitrix_user_id VARCHAR(20) NOT NULL, item_key VARCHAR(120) NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(), PRIMARY KEY (bitrix_user_id, item_key))`);
   await pool.query('INSERT INTO ticketsmodule_notify_dismissed (bitrix_user_id, item_key) VALUES ($1,$2) ON CONFLICT DO NOTHING', [bid, key]);
