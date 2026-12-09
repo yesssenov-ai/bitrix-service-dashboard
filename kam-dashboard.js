@@ -158,7 +158,16 @@ async function build(project) {
     const positions = counts[d.id] || 1;
     const supply = d.phase === 'post' ? (d.supply || 0) : 0;
     return { id: d.id, title: d.title, url: d.url, sum: d.sum, phase: d.phase, stage: d.stage, resp: d.resp, cat, catAuto: !(cfg.dealCat || {})[d.id],
-      positions, positionsReal: !!counts[d.id], supply, supplyLabel: d.phase === 'post' ? d.supplyLabel : 'До контракта' };
+      positions, positionsReal: !!counts[d.id], supply, supplyLabel: d.phase === 'post' ? d.supplyLabel : 'До контракта',
+      // для раскрытия категории: где сделка, закупка/логистика, сервисные процессы
+      stageId: d.stageId || null, supplySrc: d.supplySrc || null, contractDate: d.contractDate || null,
+      contract: d.contract ? { title: d.contract.title, url: d.contract.url } : null,
+      logistics: d.logistics || null,
+      docs: d.docs != null ? d.docs : null,
+      processes: (d.docItems || []).map(x => ({ id: x.id, types: x.types, stage: x.stage, sem: x.sem, resp: x.resp, updated: x.updated,
+        url: 'https://crm.prolabsupport.kz/crm/type/1058/details/' + x.id + '/' })),
+      lastComment: d.lastComment || null,
+      prob: d.phase === 'pre' && d.prob != null ? d.prob : null };
   });
   const byCat = CATS.map(cat => {
     const r = drows.filter(x => x.cat === cat);

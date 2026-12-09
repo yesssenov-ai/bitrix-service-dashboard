@@ -75,6 +75,20 @@ tr.tot td{font-weight:800;background:var(--surface-2)}
 .nm{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .nm:hover{color:var(--accent)}
 .lnk{color:var(--accent);font-weight:600;cursor:pointer;font-size:12px}
+tr.crow{cursor:pointer}tr.crow:hover td{background:var(--surface-2)}tr.crow.op td{background:var(--surface-2)}
+.chev{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;border:1px solid var(--line-2);border-radius:4px;font-size:12px;line-height:1;margin-right:6px;color:var(--text-2);vertical-align:-2px}
+tr.xrow>td{padding:0;background:var(--surface-2)}
+.xin{padding:6px 10px 12px 26px;overflow-x:auto}
+.xt{background:var(--surface);border:1px solid var(--line);border-radius:10px;border-collapse:separate;border-spacing:0;min-width:980px}
+.xt th{background:var(--surface)}
+.xt td{vertical-align:top;font-size:12.5px}
+.xt .nm{max-width:340px;font-weight:600}
+.cm{font-size:11.5px;color:var(--text-2);margin-top:4px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.procs{display:flex;flex-direction:column;gap:4px}
+.proc{display:inline-flex;flex-direction:column;font-size:11.5px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:3px 7px;color:var(--text-2);max-width:260px}
+.proc i{font-style:normal;font-weight:500;color:var(--text-3);font-size:11px}
+.proc.ok{background:#e6f4ec;border-color:#cfe8da;color:#146c47}.proc.fl{text-decoration:line-through;opacity:.7}
+.proc:hover{border-color:var(--accent)}
 .chart{padding:12px 14px 4px}
 .chart svg{display:block;width:100%;height:auto}
 .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text-3);padding:4px 16px 12px}
@@ -215,13 +229,13 @@ function render(){
   t2+='</div>';
 
   const T=pl.total;
-  let t3=`<div class="card"><div class="ch"><span class="no">3</span><h3>Статус размещения заказов</h3><span class="r">размещено <b style="color:var(--text)">${pct(T.pct)}</b> позиций · ${pct(T.sumPct)} по сумме</span></div>
+  let t3=`<div class="card"><div class="ch"><span class="no">3</span><h3>Статус размещения заказов</h3><span class="r">размещено <b style="color:var(--text)">${pct(T.pct)}</b> позиций · ${pct(T.sumPct)} по сумме · <span class="lnk" onclick="allCats()">${OPEN.size?'свернуть все':'раскрыть все'}</span></span></div>
     <div class="tw"><table><tr><th>Категория</th><th class="num">Позиций</th><th class="num">Заказано</th><th class="num">На складе / передано</th><th class="num">Стоимость, ₸</th><th>Размещено</th></tr>
-    ${pl.rows.map(r=>{ const a=r.positions?r.ordered/r.positions:0, d=r.positions?r.delivered/r.positions:0; return `<tr><td><b>${esc(r.cat)}</b><div class="mut">${r.deals} сд.</div></td><td class="num">${r.positions}</td><td class="num">${r.ordered}</td><td class="num">${r.delivered}</td><td class="num">${money(r.sum)}</td><td><div class="pbw"><div class="pb" style="flex:1"><i style="width:${(a*100).toFixed(1)}%"></i><i class="d" style="width:${(d*100).toFixed(1)}%"></i></div><b>${pct(a)}</b></div></td></tr>`; }).join('')}
+    ${pl.rows.map(r=>{ const a=r.positions?r.ordered/r.positions:0, d=r.positions?r.delivered/r.positions:0, op=OPEN.has(r.cat); return `<tr class="crow${op?' op':''}" onclick="toggleCat('${esc(r.cat)}')"><td><span class="chev">${op?'−':'+'}</span><b>${esc(r.cat)}</b><div class="mut" style="margin-left:20px">${r.deals} сд.</div></td><td class="num">${r.positions}</td><td class="num">${r.ordered}</td><td class="num">${r.delivered}</td><td class="num">${money(r.sum)}</td><td><div class="pbw"><div class="pb" style="flex:1"><i style="width:${(a*100).toFixed(1)}%"></i><i class="d" style="width:${(d*100).toFixed(1)}%"></i></div><b>${pct(a)}</b></div></td></tr>${op?`<tr class="xrow"><td colspan="6">${catDeals(r.cat)}</td></tr>`:''}`; }).join('')}
     <tr class="tot"><td>Итого</td><td class="num">${T.positions}</td><td class="num">${T.ordered}</td><td class="num">${T.delivered}</td><td class="num">${money(T.sum)}</td><td><div class="pbw"><div class="pb" style="flex:1"><i style="width:${((T.pct||0)*100).toFixed(1)}%"></i><i class="d" style="width:${(T.positions?T.delivered/T.positions*100:0).toFixed(1)}%"></i></div><b>${pct(T.pct)}</b></div></td></tr></table></div>
     <div class="lg"><span><i style="background:#3b82c4"></i>заказ размещён</span><span><i style="background:#178a5b"></i>на складе / передано</span><span class="lnk" onclick="toggleDeals()">${window._showDeals?'скрыть сделки':'сделки и категории'}</span></div>
     ${window._showDeals?dealsTable():''}</div>`;
-  h+=`<div class="row2">${t3}${t2}</div>`;
+  h+=t3+t2;
 
   // ── 4. Движение денег
   h+=`<div class="card" style="margin-top:16px"><div class="ch"><span class="no">4</span><h3>Движение денежных средств</h3><span class="r">${cs.schedule.length?`график оплат ${money(cs.scheduleTotal)} ₸${ps.sum&&Math.abs(cs.scheduleTotal-ps.sum)>1?` · <span style="color:#a5760b">не равен сумме договора</span>`:''}`:''}</span></div>`;
@@ -265,6 +279,35 @@ function dealsTable(){
       <td>${d.phase==='pre'?'<span class="pill pr">до контракта</span>':d.supply>=0.9?`<span class="pill p4">${esc(d.supplyLabel)}</span>`:d.supply>=0.5?`<span class="pill p3">${esc(d.supplyLabel)}</span>`:`<span class="pill p1">${esc(d.supplyLabel||'Не размещён')}</span>`}</td>
       <td class="num">${money(d.sum)}</td></tr>`).join('')}</table></div>
     <div class="hint" style="padding-top:8px">Позиции — строки товаров сделки в Битрикс24. «До контракта» — сделка ещё не на стадии исполнения: её нужно перевести в «Contract, размещение», чтобы она считалась в размещении.</div>`;
+}
+// ── Раскрытие категории: все сделки строками — стадия, размещение, закупка, процессы
+const OPEN=new Set();
+function toggleCat(c){ OPEN.has(c)?OPEN.delete(c):OPEN.add(c); render(); }
+function allCats(){ if(OPEN.size) OPEN.clear(); else D.placement.rows.forEach(r=>OPEN.add(r.cat)); render(); }
+function supPill(d){ return d.phase==='pre'?'<span class="pill pr">до контракта</span>':d.supply>=0.9?`<span class="pill p4">${esc(d.supplyLabel)}</span>`:d.supply>=0.5?`<span class="pill p3">${esc(d.supplyLabel)}</span>`:`<span class="pill p1">${esc(d.supplyLabel||'Не размещён')}</span>`; }
+function logCell(d){
+  const L=d.logistics;
+  if(!L) return d.phase==='pre'?'<span class="mut">—</span>':'<span class="mut">закупка не создана</span>';
+  const bits=[];
+  if(L.po) bits.push((/^PO/i.test(String(L.po))?'':'PO ')+esc(L.po));
+  if(L.eta) bits.push('прибытие '+dmy(L.eta));
+  if(L.warehouseDate) bits.push('на складе '+dmy(L.warehouseDate));
+  if(L.customs) bits.push('таможня '+dmy(L.customs));
+  let dl='';
+  if(L.deadline) dl=`<div class="${L.overdue?'left bad':L.soon?'left soon':'mut'}" style="font-size:11.5px">срок ${dmy(L.deadline)}${L.overdue?' · просрочено':L.deadlineLeft!=null?' · '+L.deadlineLeft+' дн.':''}</div>`;
+  return `${L.purchUrl?`<a class="lnk" href="${esc(L.purchUrl)}" target="_blank" rel="noopener">${esc(L.label||'Закупка')}</a>`:`<b>${esc(L.label||'Закупка')}</b>`}${L.stuck?' <span class="pill pr">стоит</span>':''}${bits.length?`<div class="mut" style="font-size:11.5px">${bits.join(' · ')}</div>`:''}${dl}`;
+}
+function procCell(d){
+  const ps=d.processes||[]; if(!ps.length) return '<span class="mut">нет заявок</span>';
+  return ps.map(p=>`<a class="proc ${p.sem==='S'?'ok':p.sem==='F'?'fl':''}" href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc((p.resp||'')+(p.updated?' · '+dmy(p.updated):''))}">${esc((p.types||[]).join(', '))}<i>${esc(p.stage||'')}</i></a>`).join('');
+}
+function catDeals(cat){
+  const ds=D.placement.deals.filter(d=>d.cat===cat).sort((a,b)=>(b.phase==='post')-(a.phase==='post')||b.sum-a.sum);
+  return `<div class="xin"><table class="xt"><tr><th>Сделка</th><th>Стадия сделки</th><th>Размещение</th><th>Закупка / логистика</th><th>Процессы (сервисные заявки)</th><th class="num">Сумма, ₸</th></tr>
+  ${ds.map(d=>`<tr><td><a class="nm" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.title)}">${esc(d.title)}</a><div class="mut" style="font-size:11.5px">${esc(d.resp||'')}${d.positionsReal?' · '+d.positions+' поз.':''}${d.contractDate?' · договор от '+dmy(d.contractDate):''}</div>${d.lastComment?`<div class="cm" title="${esc(d.lastComment.text)}">${dmy(d.lastComment.at)} · ${esc(d.lastComment.text)}</div>`:''}</td>
+    <td>${esc(d.stage||'')}${d.prob!=null?`<div class="mut" style="font-size:11.5px">вероятность ${Math.round(d.prob*100)}%</div>`:''}</td>
+    <td>${supPill(d)}${d.supplySrc&&d.phase==='post'?`<div class="mut" style="font-size:10.5px;margin-top:3px">${esc(d.supplySrc)}</div>`:''}</td>
+    <td>${logCell(d)}</td><td><div class="procs">${procCell(d)}</div></td><td class="num">${money(d.sum)}</td></tr>`).join('')}</table></div>`;
 }
 function toggleDeals(){ window._showDeals=!window._showDeals; render(); }
 async function setCat(id,cat){ const dc={...(D.cfg.dealCat||{})}; dc[id]=cat; const r=await api('POST','/settings',{dealCat:dc}); if(r.error)return toast(r.error); D=r; render(); toast('Категория сохранена'); }
