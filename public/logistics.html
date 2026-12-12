@@ -123,6 +123,24 @@ tr.r:last-child td{border-bottom:0}
 .docs a{font:600 11.5px var(--f);border:1px solid var(--line-2);border-radius:7px;padding:5px 9px;color:var(--text-2);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
 .docs a:hover{border-color:var(--accent);color:var(--accent)}
 .ff label .auto{align-self:flex-start;margin:0}
+.fv-ovl{position:fixed;inset:0;z-index:1000;background:rgba(8,12,20,.62);display:flex;align-items:center;justify-content:center;padding:24px}
+.fv-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;width:min(1200px,100%);height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.fv-hd{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.fv-ttl{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-ext{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);border:1px solid var(--line);border-radius:5px;padding:2px 6px;margin-right:8px;vertical-align:1px}
+.fv-act{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer;white-space:nowrap}
+.fv-act:hover{background:var(--surface-2);border-color:var(--line-2)}
+.fv-act svg{width:15px;height:15px;flex:none}
+.fv-x{width:32px;padding:0;justify-content:center}
+.fv-bd{position:relative;flex:1;min-height:0;background:var(--surface-2)}
+.fv-bd iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.fv-bd .fv-img{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:auto;padding:16px}
+.fv-bd .fv-img img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+.fv-msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-3);font-size:13px;text-align:center;padding:24px}
+.fv-foot{padding:7px 16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--text-3)}
+@media(max-width:700px){.fv-ovl{padding:0}.fv-box{border-radius:0;height:100%}.fv-act .fv-lbl{display:none}.fv-act{padding:0 9px}}
+
+
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--surface);padding:9px 16px;border-radius:9px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:90}
 #toast.on{opacity:1}
 @media(max-width:700px){.wrap{padding:12px 10px 40px}.kpis{grid-template-columns:repeat(2,1fr)}.srch{width:100%}.top h1{font-size:19px}.hdr .sub{display:none}.ff{grid-template-columns:1fr}}
@@ -263,7 +281,7 @@ function openP(key){
       ${A('Закупка',x.purchStage,x.purchUrl)}${A('Логистика',x.logiStage)}${A('Менеджер сделки',x.managerDeal)}${A('Закупщик',x.managerPurch)}
       ${A('Дата договора',dmy(x.contractDate))}${A('Срок по договору',x.deadline?dmy(x.deadline)+(x.deadlineLeft!=null?' ('+(x.deadlineLeft<0?'просрочен на '+(-x.deadlineLeft):'осталось '+x.deadlineLeft)+' дн.)':''):'')}
       ${A('Ожидаемая таможня',dmy(x.customsExpected))}${A('Город / страна',x.cityCountry)}${x.licensed?A('Лицензируемый','да — срок 180 дней'):''}</div>`;
-    if(x.docs&&x.docs.length) h+=`<div class="fsec">Документы</div><div class="docs">${x.docs.map(d=>`<a href="/api/logistics/file?e=${d.e}&id=${d.id}&f=${encodeURIComponent(d.f)}" target="_blank" rel="noopener">${gi('doc')}${esc(d.label)}</a>`).join('')}</div>`;
+    if(x.docs&&x.docs.length) h+=`<div class="fsec">Документы</div><div class="docs">${x.docs.map((d,i)=>`<a href="#" onclick="event.preventDefault();openDoc(${i})">${gi('doc')}${esc(d.label)}</a>`).join('')}</div>`;
   }
   h+=`<div class="fsec">Логистика · заполняют логисты</div><div class="ff">${FL.map(([k,l,t,w])=>`<label class="${w?'w':''}">${l}${x.kind==='cup'&&x.auto&&x.auto[k]&&x[k]===x.auto[k]?'<span class="auto">из ЦУП</span>':''}${t==='ta'?`<textarea id="f_${k}">${esc(x[k])}</textarea>`:`<input id="f_${k}" ${t==='date'?'type="date"':''} value="${esc(x[k])}">`}</label>`).join('')}</div>`;
   if(x.kind==='cup') h+=`<div class="ed" style="margin-top:10px">Заказ уходит в «Растаможено» сам, когда заполнены «Выпуск» и «№ ДТ» или логистика дошла до оприходования на склад.</div>`;
@@ -275,6 +293,51 @@ function openP(key){
   document.getElementById('pF').innerHTML=btns.join('');
   document.getElementById('ov').classList.add('open');
 }
+// ── Просмотр документов внутри ЦУП: PDF и картинки — сразу, Word/Excel — через Office Online,
+// прочее — скачивание. Файл берётся из Битрикса свежей ссылкой на момент клика.
+const OFFICE=['doc','docx','xls','xlsx','ppt','pptx'], IMG=['png','jpg','jpeg','gif','webp'];
+let FV=null;
+function fvClose(){ if(!FV) return; if(FV.url) URL.revokeObjectURL(FV.url); FV.el.remove(); FV=null; }
+function fvShell(title){
+  fvClose();
+  const el=document.createElement('div'); el.className='fv-ovl';
+  el.innerHTML=`<div class="fv-box" role="dialog" aria-modal="true"><div class="fv-hd"><div class="fv-ttl" id="fvT">${esc(title)}</div><a class="fv-act" id="fvDl" style="display:none" download>${gi('exp')}<span class="fv-lbl">Скачать</span></a><button class="fv-act fv-x" onclick="fvClose()" title="Закрыть" aria-label="Закрыть">${gi('x')}</button></div><div class="fv-bd" id="fvB"><div class="fv-msg"><span class="spin"></span>Загружаю документ из Битрикса…</div></div><div class="fv-foot" id="fvF" style="display:none"></div></div>`;
+  el.addEventListener('click',e=>{ if(e.target===el) fvClose(); });
+  document.body.appendChild(el); FV={el,url:null};
+}
+function fnameOf(cd,fallback){
+  const m=/filename\*\s*=\s*[^']*''([^;]+)/i.exec(cd||'')||/filename\s*=\s*"?([^";]+)"?/i.exec(cd||'');
+  if(m){ try{ return decodeURIComponent(m[1].trim()); }catch(e){ return m[1].trim(); } }
+  return fallback;
+}
+async function openDoc(i){
+  const x=CUR, d=x&&x.docs&&x.docs[i]; if(!d) return;
+  const q=`e=${d.e}&id=${d.id}&f=${encodeURIComponent(d.f)}`;
+  fvShell(d.label);
+  try{
+    const r=await fetch('/api/logistics/file?'+q+'&inline=1',{credentials:'include'});
+    if(!r.ok){ const t=await r.text(); throw new Error((/^\s*\{/.test(t)?(JSON.parse(t).error||t):t)||('Ошибка '+r.status)); }
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    const name=fnameOf(r.headers.get('content-disposition'), d.label);
+    const ext=(/\.([a-z0-9]{1,5})$/i.exec(name)||[])[1]||(ct.includes('pdf')?'pdf':ct.includes('image/')?ct.split('/')[1]:'');
+    const blob=await r.blob(); if(!FV) return;
+    FV.url=URL.createObjectURL(blob);
+    document.getElementById('fvT').innerHTML=`<span class="fv-ext">${esc(ext||'файл')}</span>${esc(d.label)} · ${esc(name)}`;
+    const dl=document.getElementById('fvDl'); dl.href=FV.url; dl.download=name; dl.style.display='';
+    const B=document.getElementById('fvB');
+    if(ext==='pdf'||ct.includes('pdf')){ B.innerHTML=`<iframe src="${FV.url}" title="${esc(name)}"></iframe>`; return; }
+    if(IMG.includes(ext.toLowerCase())||ct.startsWith('image/')){ B.innerHTML=`<div class="fv-img"><img src="${FV.url}" alt="${esc(name)}"></div>`; return; }
+    if(OFFICE.includes(ext.toLowerCase())){
+      const pr=await fetch('/api/logistics/preview-link?'+q+'&name='+encodeURIComponent(name),{credentials:'include'}); const pj=await pr.json();
+      if(!pj.ok) throw new Error(pj.error||'нет ссылки для просмотра');
+      B.innerHTML=`<iframe src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(pj.url)}" title="${esc(name)}"></iframe>`;
+      const F=document.getElementById('fvF'); F.textContent='Документ показан через просмотрщик Microsoft Office Online. Если не отобразился — нажмите «Скачать».'; F.style.display='';
+      return;
+    }
+    B.innerHTML=`<div class="fv-msg">Этот формат (${esc(ext||ct||'неизвестный')}) нельзя показать в браузере.<a class="btn" href="${FV.url}" download="${esc(name)}">${gi('exp')}Скачать файл</a></div>`;
+  }catch(e){ if(FV) document.getElementById('fvB').innerHTML=`<div class="fv-msg">Не удалось открыть документ: ${esc(e.message)}</div>`; }
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&FV){ e.stopPropagation(); fvClose(); } },true);
 function closeP(){ document.getElementById('ov').classList.remove('open'); CUR=null; }
 async function saveP(extra){
   const x=CUR; if(!x) return;
