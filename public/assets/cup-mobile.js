@@ -313,6 +313,7 @@
     {c:'NKT',n:'НКТ',h:'/nct.html',g:'supply'},
     {c:'PROJ',n:'КАМ',h:'/kam.html',g:'sales'},
     {c:'LOG',n:'Логистика',h:'/logistics.html',g:'supply'},
+    {c:'LGX',n:'Logistics',h:'/logistics-legacy.html',g:'supply'},
     {c:'OPS',n:'Реализация',h:'/operational.html',g:'supply'},
     {c:'PROC',n:'Закупки',h:'/procurement.html',g:'supply'},
     {c:'CAM',n:'Рассылки',h:'/campaigns.html',g:'analytics'},

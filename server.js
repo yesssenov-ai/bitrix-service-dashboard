@@ -67,7 +67,7 @@ app.use('/auth/totp', authLimiter);
 // (45–90 МБ). Глобальный лимит 1 МБ иначе режет их 413-й до роутов — на iOS это
 // всплывает как «The string did not match the expected pattern». Пропускаем их.
 const _globalJson = express.json({ limit: '1mb' });
-const _bigUploadRe = /\/(files|files-batch|ship-close|ship-file|excel-upload|debt\/comments)$/;
+const _bigUploadRe = /\/(files|files-batch|ship-close|ship-file|excel-upload|debt\/comments|logx\/import)$/;
 app.use((req, res, next) => {
   if (req.method === 'POST' && _bigUploadRe.test(req.path)) return next();
   return _globalJson(req, res, next);
@@ -219,6 +219,8 @@ app.get('/kam-dashboard.html', requireAnyModule(['PROJ'], ['admin', 'superadmin'
 app.get('/kam-status.html', requireAnyModule(['PROJ'], ['admin', 'superadmin', 'coordinator', 'manager', 'sales', 'sales_head']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'kam-status.html')));
 app.get('/projects.html', requireModule('PROJ'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'projects.html')));
 app.get('/logistics.html', requireModule('LOG'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics.html')));
+// Прежний модуль логистики (самолёт, вехи) — переименован в «Logistics», только админам.
+app.get('/logistics-legacy.html', requirePageAuth(['admin']), (_, res) => res.sendFile(path.join(__dirname, 'public', 'logistics-legacy.html')));
 app.get('/operational.html', requireModule('OPS'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'operational.html')));
 app.get('/procurement.html', requireModule('PROC'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'procurement.html')));
 app.get('/campaigns.html', requireModule('CAM'), (_, res) => res.sendFile(path.join(__dirname, 'public', 'campaigns.html')));
@@ -267,6 +269,7 @@ app.use('/api/msg', require('./routes/messenger-routes').router);
 app.use('/api/kb', require('./routes/knowledge-routes').router);
 app.use('/api/plsai', require('./routes/plsai-routes').router);
 app.use('/api/logistics', require('./routes/logistics-routes').router);
+app.use('/api/logx', require('./routes/logx-routes').router); // новый модуль «Логистика»
 app.use('/api/operational', require('./routes/operational-routes').router);
 app.use('/api/procurement', require('./routes/procurement-routes').router);
 app.use('/api/campaigns', require('./routes/campaigns-routes').router);

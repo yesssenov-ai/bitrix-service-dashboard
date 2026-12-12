@@ -299,6 +299,12 @@ async function computeBoard() {
       return {
         id: p.id, po,
         dealId: deal ? deal.deal_id : (p.parentId2 || null),
+        // для нового модуля «Логистика» (logx.js): воронка сделки, логистика, оприходование
+        dealCategory: deal && deal.category_id != null ? Number(deal.category_id) : null,
+        logiId: l ? l.id : null,
+        postedDate: l ? ymd(l[F1070.postedDate]) : null,
+        companyId: deal ? deal.company_id || null : null,
+        purchTitle: p.title || '',
         dealTitle: deal ? (deal.deal_title || '') : '',
         purchUrl: o ? `${o}/crm/type/1066/details/${p.id}/` : null,
         dealUrl: o && deal ? `${o}/crm/deal/details/${deal.deal_id}/` : null,
