@@ -139,7 +139,7 @@ async function getBoard(force) {
     const tone = customs ? 'customs' : (ls || (packSort != null && ps.sort >= packSort)) ? 'orange' : 'white';
     // Склад/оприходование или сделка уже дальше склада (подготовка к отгрузке и т.д.)
     const md = o.milestoneDates || {};
-    const autoRelease = o.postedDate || o.warehouseDate || (o.milestone >= 8 ? (md[7] || md[8] || null) : null);
+    const autoRelease = o.postedDate || o.warehouseDate || (o.milestone >= 8 ? (md[7] || md[8] || null) : null) || ((ls && /оприход|доставка осуществ/i.test(ls.name || '')) ? (md[7] || md[6] || (o.movedTime || '').slice(0, 10) || null) : null);
     const row = {
       id: o.id, logiId: o.logiId, dealId: o.dealId,
       po: o.po || o.purchTitle || '', purchTitle: o.purchTitle,
@@ -156,7 +156,9 @@ async function getBoard(force) {
       tracking: f.tracking || o.trackingUrl || o.tracking || '', dt_no: f.dt_no || '', incoterms: f.incoterms || '',
       clearedManual: !!f.cleared, edited: !!f.updated_by, editedBy: f.updated_by || null, editedAt: f.updated_at || null,
     };
-    const isCleared = !!f.cleared || !!(f.release && f.dt_no) || !!autoRelease || o.milestone >= 8;
+    // Логистика дошла до «Оприходование на склад» / «Доставка осуществлена» — растаможено.
+    const logiDone = !!(ls && /оприход|доставка осуществ/i.test(ls.name || ''));
+    const isCleared = !!f.cleared || !!(f.release && f.dt_no) || !!autoRelease || logiDone || o.milestone >= 8;
     if (!isCleared) cur.push(row);
     else if (f.updated_by || (row.release && row.release >= CUP_CLEARED_FROM)) cleared.push(row);
   }
@@ -225,4 +227,25 @@ async function saveSeed(seedId, body, user) {
   return { ok: true };
 }
 
-module.exports = { ensure, getBoard, saveFields, saveHist, saveSeed, importSeed };
+// Импорт из файла Excel логистов: лист 1 — текущие («Для CC»), лист 2 — растаможенные.
+// Колонки A–J: PO, коносамент, ответственный, ETD, выпуск, лицензии, комментарий, tracking, № ДТ, Incoterms.
+function importXlsx(buf, force) {
+  const X = require('xlsx');
+  const wb = X.read(buf, { type: 'buffer', cellDates: true });
+  const K = ['po', 'konosament', 'resp', 'etd', 'release', 'licenses', 'comment', 'tracking', 'dt_no', 'incoterms'];
+  const conv = v => {
+    if (v instanceof Date) { if (isNaN(v)) return ''; const d = new Date(v.getTime() + 12 * 3600e3); if (d.getUTCFullYear() < 2000) return ''; const p = n => String(n).padStart(2, '0'); return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`; }  // xlsx даёт полночь со сдвигом пояса — округляем до суток
+    return v == null ? '' : String(v).trim();
+  };
+  const read = ws => {
+    if (!ws) return [];
+    const aoa = X.utils.sheet_to_json(ws, { header: 1, range: 'A2:J20000', defval: null, raw: true });
+    return aoa.filter(r => r && r.some(v => v != null && String(v).trim() !== '')).map(r => { const o = {}; K.forEach((k, i) => { o[k] = conv(r[i]); }); return o; });
+  };
+  const names = wb.SheetNames;
+  return importSeed({ cur: read(wb.Sheets[names[0]]), hist: read(wb.Sheets[names[1]]) }, force);
+}
+
+async function histCount() { await ensure(); const r = await pool.query('SELECT COUNT(*)::int n FROM ticketsmodule_logx_hist'); return r.rows[0].n; }
+
+module.exports = { ensure, getBoard, saveFields, saveHist, saveSeed, importSeed, importXlsx, histCount };
